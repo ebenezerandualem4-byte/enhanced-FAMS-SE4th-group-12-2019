@@ -148,6 +148,12 @@ fun CoordinatorDashboard(
                             contentDescription = "Toggle theme"
                         )
                     }
+                    IconButton(onClick = { showSettings = !showSettings }) {
+                        Icon(
+                            imageVector = Icons.Default.Settings,
+                            contentDescription = strings.settings
+                        )
+                    }
                     IconButton(onClick = onSignOut) {
                         Icon(Icons.Default.Logout, contentDescription = "Sign out")
                     }
@@ -261,28 +267,6 @@ fun CoordinatorDashboard(
                         onAcademicStructureChanged = { viewModel.loadAll() },
                         onNavigateToSections = { selectedTab = CoordinatorTab.Sections }
                     )
-                    }
-                }
-            }
-            if (!showSettings) {
-                Surface(
-                    onClick = { showSettings = true },
-                    modifier = Modifier
-                        .align(Alignment.CenterEnd)
-                        .padding(end = 6.dp)
-                        .size(44.dp),
-                    shape = CircleShape,
-                    color = MaterialTheme.colorScheme.primary,
-                    contentColor = MaterialTheme.colorScheme.onPrimary,
-                    border = BorderStroke(2.dp, DbuGold),
-                    shadowElevation = 6.dp
-                ) {
-                    Box(contentAlignment = Alignment.Center) {
-                        Icon(
-                            imageVector = Icons.Default.Settings,
-                            contentDescription = strings.settings,
-                            modifier = Modifier.size(22.dp)
-                        )
                     }
                 }
             }
