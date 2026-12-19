@@ -1,6 +1,9 @@
 package com.fams.app.ui.screens.coordinator
 
+import android.widget.Toast
 import androidx.activity.compose.BackHandler
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
@@ -9,17 +12,22 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.fams.app.data.export.ReportExporter
 import com.fams.app.domain.model.AcademicTrack
+import com.fams.app.domain.model.CocExam
+import com.fams.app.domain.model.CocQuestion
 import com.fams.app.domain.model.PlacementApplication
 import com.fams.app.domain.model.PlacementCycleStatus
 import com.fams.app.domain.model.PlacementOption
@@ -35,6 +43,7 @@ fun PlacementManagerScreen(
     viewModel: PlacementViewModel = viewModel(factory = PlacementViewModel.Factory)
 ) {
     val uiState by viewModel.uiState.collectAsState()
+    val context = LocalContext.current
     val snackbarHostState = remember { SnackbarHostState() }
     var selectedTab by remember { mutableIntStateOf(0) }
     var showCreateDialog by remember { mutableStateOf(false) }
@@ -44,6 +53,37 @@ fun PlacementManagerScreen(
     var trackFilter by remember { mutableStateOf<AcademicTrack?>(null) }
     var cocOnlyFilter by remember { mutableStateOf(false) }
     var searchQuery by remember { mutableStateOf("") }
+    var pendingExportDept by remember { mutableStateOf<String?>(null) }
+
+    val excelExportLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.CreateDocument(
+            "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+        )
+    ) { uri ->
+        val cycle = uiState.selectedCycle
+        if (uri != null && cycle != null) {
+            val sourceApps = uiState.previewResult?.updatedApplications ?: uiState.applications
+            val result = runCatching {
+                context.contentResolver.openOutputStream(uri)?.use { out ->
+                    ReportExporter.exportDepartmentDistributionExcel(
+                        outputStream = out,
+                        cycle = cycle,
+                        applications = sourceApps,
+                        usersById = uiState.studentsById,
+                        departmentFilter = pendingExportDept
+                    )
+                } ?: error("Unable to open output stream.")
+            }
+            val msg = if (result.isSuccess) {
+                if (pendingExportDept != null) "$pendingExportDept Excel (.xlsx) saved!"
+                else "All-Departments Distribution Excel (.xlsx) saved!"
+            } else {
+                "Excel export failed: ${result.exceptionOrNull()?.message}"
+            }
+            Toast.makeText(context, msg, Toast.LENGTH_LONG).show()
+        }
+        pendingExportDept = null
+    }
 
     BackHandler(onBack = onBack)
 
@@ -150,17 +190,22 @@ fun PlacementManagerScreen(
                     Tab(
                         selected = selectedTab == 0,
                         onClick = { selectedTab = 0 },
-                        text = { Text("Setup & Quotas") }
+                        text = { Text("Quotas") }
                     )
                     Tab(
                         selected = selectedTab == 1,
                         onClick = { selectedTab = 1 },
-                        text = { Text("Applicants (${uiState.applications.size})") }
+                        text = { Text("COC Portal") }
                     )
                     Tab(
                         selected = selectedTab == 2,
                         onClick = { selectedTab = 2 },
-                        text = { Text("Run & Publish") }
+                        text = { Text("Applicants (${uiState.applications.size})") }
+                    )
+                    Tab(
+                        selected = selectedTab == 3,
+                        onClick = { selectedTab = 3 },
+                        text = { Text("Publish") }
                     )
                 }
 
@@ -241,7 +286,15 @@ fun PlacementManagerScreen(
                         }
                     }
 
-                    1 -> {
+                    1 -> CocPortalSetupTab(
+                        cycleId = cycle.id,
+                        cycleTitle = cycle.title.ifBlank { cycle.stage.label },
+                        existingExam = uiState.cocExam,
+                        isLoading = uiState.isLoading,
+                        onSave = viewModel::saveCocExam
+                    )
+
+                    2 -> {
                         val cocOptionNames = cycle.options.filter { it.requiresCoc }.map { it.streamName.lowercase() }.toSet()
                         val filteredApps = uiState.applications.filter { app ->
                             val matchesTrack = trackFilter == null || app.parentTrack == trackFilter
@@ -323,10 +376,12 @@ fun PlacementManagerScreen(
                                                     style = MaterialTheme.typography.bodySmall,
                                                     color = MaterialTheme.colorScheme.onSurfaceVariant
                                                 )
+                                                val tabWarn = if (app.cocTabSwitches > 0) " • ${app.cocTabSwitches} tab switches" else ""
                                                 Text(
-                                                    "Mark: ${app.academicMark} • COC: ${app.cocScore?.toString() ?: "Pending"}",
+                                                    "Mark: ${app.academicMark} • COC: ${app.cocScore?.toString() ?: "Pending"}$tabWarn",
                                                     style = MaterialTheme.typography.labelSmall,
-                                                    color = MaterialTheme.colorScheme.primary
+                                                    color = if (app.cocTabSwitches > 0) MaterialTheme.colorScheme.error
+                                                    else MaterialTheme.colorScheme.primary
                                                 )
                                                 if (app.assignedOption.isNotBlank()) {
                                                     Text(
@@ -344,19 +399,31 @@ fun PlacementManagerScreen(
                         }
                     }
 
-                    2 -> LazyColumn(
+                    3 -> LazyColumn(
                         contentPadding = PaddingValues(16.dp),
                         verticalArrangement = Arrangement.spacedBy(12.dp)
                     ) {
                         item {
-                            Button(
-                                onClick = { viewModel.runPreview() },
+                            Row(
                                 modifier = Modifier.fillMaxWidth(),
-                                enabled = !uiState.isLoading
+                                horizontalArrangement = Arrangement.spacedBy(8.dp)
                             ) {
-                                Icon(Icons.Default.AutoAwesome, contentDescription = null)
-                                Spacer(Modifier.width(8.dp))
-                                Text("Run Placement Preview")
+                                OutlinedButton(
+                                    onClick = { viewModel.sharePrivateRanks() },
+                                    modifier = Modifier.weight(1f),
+                                    enabled = !uiState.isLoading
+                                ) {
+                                    Text("Share Ranks", maxLines = 1)
+                                }
+                                Button(
+                                    onClick = { viewModel.runPreview() },
+                                    modifier = Modifier.weight(1f),
+                                    enabled = !uiState.isLoading
+                                ) {
+                                    Icon(Icons.Default.AutoAwesome, contentDescription = null, modifier = Modifier.size(16.dp))
+                                    Spacer(Modifier.width(6.dp))
+                                    Text("Preview", maxLines = 1)
+                                }
                             }
                         }
                         val preview = uiState.previewResult
@@ -414,6 +481,73 @@ fun PlacementManagerScreen(
                                 }
                             }
                         }
+
+                        val placedApps = (preview?.updatedApplications ?: uiState.applications)
+                            .filter { it.assignedOption.isNotBlank() }
+                        val deptGroups = placedApps.groupBy { it.assignedOption }
+                            .toSortedMap(String.CASE_INSENSITIVE_ORDER)
+
+                        if (deptGroups.isNotEmpty()) {
+                            item {
+                                HorizontalDivider(modifier = Modifier.padding(vertical = 4.dp))
+                                Text(
+                                    "Department Student Distribution (Excel .xlsx)",
+                                    style = MaterialTheme.typography.titleSmall,
+                                    fontWeight = FontWeight.Bold
+                                )
+                                Text(
+                                    "Generate Excel files per department (e.g. Software Engineering) to send to each department.",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                            }
+                            item {
+                                OutlinedButton(
+                                    onClick = {
+                                        pendingExportDept = null
+                                        val safeTitle = cycle.title.replace(Regex("[^A-Za-z0-9]+"), "_").trim('_')
+                                        excelExportLauncher.launch("${safeTitle}_All_Departments.xlsx")
+                                    },
+                                    modifier = Modifier.fillMaxWidth()
+                                ) {
+                                    Icon(Icons.Default.TableView, contentDescription = null, modifier = Modifier.size(18.dp))
+                                    Spacer(Modifier.width(8.dp))
+                                    Text("Export All Departments (${placedApps.size} students)")
+                                }
+                            }
+                            items(deptGroups.keys.toList(), key = { "export_$it" }) { deptName ->
+                                val count = deptGroups[deptName]?.size ?: 0
+                                Card(modifier = Modifier.fillMaxWidth()) {
+                                    Row(
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .padding(horizontal = 14.dp, vertical = 10.dp),
+                                        horizontalArrangement = Arrangement.SpaceBetween,
+                                        verticalAlignment = Alignment.CenterVertically
+                                    ) {
+                                        Column(modifier = Modifier.weight(1f)) {
+                                            Text(deptName, style = MaterialTheme.typography.titleSmall)
+                                            Text(
+                                                "$count placed student${if (count == 1) "" else "s"}",
+                                                style = MaterialTheme.typography.bodySmall,
+                                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                                            )
+                                        }
+                                        FilledTonalButton(
+                                            onClick = {
+                                                pendingExportDept = deptName
+                                                val safeDept = deptName.replace(Regex("[^A-Za-z0-9]+"), "_").trim('_')
+                                                excelExportLauncher.launch("${safeDept}_Students.xlsx")
+                                            }
+                                        ) {
+                                            Icon(Icons.Default.Download, contentDescription = null, modifier = Modifier.size(16.dp))
+                                            Spacer(Modifier.width(6.dp))
+                                            Text("Excel")
+                                        }
+                                    }
+                                }
+                            }
+                        }
                     }
                 }
             }
@@ -468,6 +602,286 @@ fun PlacementManagerScreen(
             }
         )
     }
+}
+
+@Composable
+private fun CocPortalSetupTab(
+    cycleId: String,
+    cycleTitle: String,
+    existingExam: CocExam?,
+    isLoading: Boolean,
+    onSave: (CocExam) -> Unit
+) {
+    var title by remember(existingExam, cycleId) {
+        mutableStateOf(existingExam?.title?.ifBlank { "$cycleTitle COC Exam" } ?: "$cycleTitle COC Exam")
+    }
+    var roomPin by remember(existingExam, cycleId) {
+        mutableStateOf(existingExam?.roomPin ?: "4829")
+    }
+    var durationText by remember(existingExam, cycleId) {
+        mutableStateOf((existingExam?.durationMinutes ?: 45).toString())
+    }
+    var isActive by remember(existingExam, cycleId) {
+        mutableStateOf(existingExam?.isActive ?: false)
+    }
+    val questions = remember(existingExam, cycleId) {
+        mutableStateListOf<CocQuestion>().apply {
+            addAll(existingExam?.questions.orEmpty())
+        }
+    }
+    var showAddQuestion by remember { mutableStateOf(false) }
+
+    LazyColumn(
+        contentPadding = PaddingValues(16.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp)
+    ) {
+        item {
+            Card(
+                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer)
+            ) {
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(14.dp),
+                    verticalArrangement = Arrangement.spacedBy(4.dp)
+                ) {
+                    Text("Supervised Web Exam Portal", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
+                    Text(
+                        "URL: https://fams-development.web.app",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.primary
+                    )
+                    Text(
+                        "Students sign in at the campus lab, enter the Room PIN, and scores sync automatically to Applicants.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onPrimaryContainer
+                    )
+                }
+            }
+        }
+
+        item {
+            OutlinedTextField(
+                value = title,
+                onValueChange = { title = it },
+                label = { Text("Exam Title") },
+                singleLine = true,
+                modifier = Modifier.fillMaxWidth()
+            )
+        }
+
+        item {
+            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                OutlinedTextField(
+                    value = roomPin,
+                    onValueChange = { roomPin = it },
+                    label = { Text("Room PIN") },
+                    singleLine = true,
+                    modifier = Modifier.weight(1f)
+                )
+                OutlinedTextField(
+                    value = durationText,
+                    onValueChange = { durationText = it },
+                    label = { Text("Duration (min)") },
+                    singleLine = true,
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                    modifier = Modifier.weight(1f)
+                )
+            }
+        }
+
+        item {
+            Card(modifier = Modifier.fillMaxWidth()) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 14.dp, vertical = 10.dp),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text("Exam Hall Open (Active)", style = MaterialTheme.typography.titleSmall)
+                        Text(
+                            if (isActive) "Students with the Room PIN can start the exam."
+                            else "Paused — students cannot start yet.",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                    Switch(checked = isActive, onCheckedChange = { isActive = it })
+                }
+            }
+        }
+
+        item {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text("Questions (${questions.size})", style = MaterialTheme.typography.titleSmall)
+                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    if (questions.isEmpty()) {
+                        TextButton(onClick = {
+                            questions.addAll(
+                                listOf(
+                                    CocQuestion(
+                                        id = "q_1",
+                                        question = "Which branch of government interprets laws under the FDRE Constitution?",
+                                        options = listOf("Executive", "Judiciary", "Legislature", "House of Federation"),
+                                        correctIndex = 1,
+                                        points = 1
+                                    ),
+                                    CocQuestion(
+                                        id = "q_2",
+                                        question = "If f(x) = 3x^2 - 4x + 1, what is f'(2)?",
+                                        options = listOf("6", "8", "10", "12"),
+                                        correctIndex = 1,
+                                        points = 1
+                                    ),
+                                    CocQuestion(
+                                        id = "q_3",
+                                        question = "Which organelle is primarily responsible for cellular ATP production?",
+                                        options = listOf("Ribosome", "Golgi apparatus", "Mitochondrion", "Lysosome"),
+                                        correctIndex = 2,
+                                        points = 1
+                                    )
+                                )
+                            )
+                        }) { Text("Load Sample") }
+                    }
+                    FilledTonalButton(onClick = { showAddQuestion = true }) {
+                        Icon(Icons.Default.Add, contentDescription = null, modifier = Modifier.size(16.dp))
+                        Spacer(Modifier.width(4.dp))
+                        Text("Add Question")
+                    }
+                }
+            }
+        }
+
+        items(questions, key = { it.id }) { q ->
+            Card(modifier = Modifier.fillMaxWidth()) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(12.dp),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.Top
+                ) {
+                    Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        Text(q.question, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Medium)
+                        Text(
+                            "Answer: ${q.options.getOrNull(q.correctIndex).orEmpty()}",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.primary
+                        )
+                    }
+                    IconButton(onClick = { questions.remove(q) }) {
+                        Icon(Icons.Default.Delete, contentDescription = "Remove question", tint = MaterialTheme.colorScheme.error)
+                    }
+                }
+            }
+        }
+
+        item {
+            Button(
+                onClick = {
+                    onSave(
+                        CocExam(
+                            cycleId = cycleId,
+                            title = title,
+                            roomPin = roomPin,
+                            durationMinutes = durationText.toIntOrNull()?.coerceAtLeast(5) ?: 45,
+                            isActive = isActive,
+                            questions = questions.toList()
+                        )
+                    )
+                },
+                modifier = Modifier.fillMaxWidth(),
+                enabled = !isLoading && title.isNotBlank() && roomPin.isNotBlank() && questions.isNotEmpty()
+            ) {
+                Icon(Icons.Default.Save, contentDescription = null)
+                Spacer(Modifier.width(8.dp))
+                Text("Save & Publish to Web Portal")
+            }
+        }
+    }
+
+    if (showAddQuestion) {
+        AddCocQuestionDialog(
+            onDismiss = { showAddQuestion = false },
+            onAdd = { q ->
+                questions.add(q.copy(id = "q_${System.currentTimeMillis()}"))
+                showAddQuestion = false
+            }
+        )
+    }
+}
+
+@Composable
+private fun AddCocQuestionDialog(
+    onDismiss: () -> Unit,
+    onAdd: (CocQuestion) -> Unit
+) {
+    var question by remember { mutableStateOf("") }
+    var optA by remember { mutableStateOf("") }
+    var optB by remember { mutableStateOf("") }
+    var optC by remember { mutableStateOf("") }
+    var optD by remember { mutableStateOf("") }
+    var correctIdx by remember { mutableIntStateOf(0) }
+
+    val options = listOf(optA, optB, optC, optD)
+    val isValid = question.isNotBlank() && options.all { it.isNotBlank() }
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("Add COC Question") },
+        text = {
+            Column(
+                modifier = Modifier
+                    .heightIn(max = 400.dp)
+                    .verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                OutlinedTextField(
+                    value = question,
+                    onValueChange = { question = it },
+                    label = { Text("Question") },
+                    modifier = Modifier.fillMaxWidth()
+                )
+                listOf("Option A" to optA, "Option B" to optB, "Option C" to optC, "Option D" to optD)
+                    .forEachIndexed { idx, (label, value) ->
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            RadioButton(
+                                selected = correctIdx == idx,
+                                onClick = { correctIdx = idx }
+                            )
+                            OutlinedTextField(
+                                value = value,
+                                onValueChange = { v ->
+                                    when (idx) {
+                                        0 -> optA = v
+                                        1 -> optB = v
+                                        2 -> optC = v
+                                        else -> optD = v
+                                    }
+                                },
+                                label = { Text(label) },
+                                singleLine = true,
+                                modifier = Modifier.fillMaxWidth()
+                            )
+                        }
+                    }
+            }
+        },
+        confirmButton = {
+            Button(
+                onClick = { onAdd(CocQuestion(question = question, options = options, correctIndex = correctIdx)) },
+                enabled = isValid
+            ) { Text("Add") }
+        },
+        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } }
+    )
 }
 
 @OptIn(ExperimentalMaterial3Api::class)

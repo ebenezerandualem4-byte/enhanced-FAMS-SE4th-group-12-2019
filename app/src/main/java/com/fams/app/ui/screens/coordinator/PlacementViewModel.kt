@@ -6,13 +6,16 @@ import androidx.lifecycle.viewModelScope
 import com.fams.app.data.repository.AcademicPeriodRepository
 import com.fams.app.data.repository.AcademicStreamRepository
 import com.fams.app.data.repository.PlacementRepository
+import com.fams.app.data.repository.UserRepository
 import com.fams.app.domain.model.AcademicPeriod
 import com.fams.app.domain.model.AcademicStream
+import com.fams.app.domain.model.CocExam
 import com.fams.app.domain.model.PlacementApplication
 import com.fams.app.domain.model.PlacementCycle
 import com.fams.app.domain.model.PlacementCycleStatus
 import com.fams.app.domain.model.PlacementOption
 import com.fams.app.domain.model.PlacementStage
+import com.fams.app.domain.model.User
 import com.fams.app.domain.placement.PlacementEngine
 import com.fams.app.domain.placement.PlacementRunResult
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -26,6 +29,8 @@ data class PlacementUiState(
     val cycles: List<PlacementCycle> = emptyList(),
     val selectedCycle: PlacementCycle? = null,
     val applications: List<PlacementApplication> = emptyList(),
+    val studentsById: Map<String, User> = emptyMap(),
+    val cocExam: CocExam? = null,
     val previewResult: PlacementRunResult? = null,
     val isLoading: Boolean = false,
     val errorMessage: String? = null,
@@ -35,7 +40,8 @@ data class PlacementUiState(
 class PlacementViewModel(
     private val placementRepo: PlacementRepository = PlacementRepository(),
     private val periodRepo: AcademicPeriodRepository = AcademicPeriodRepository(),
-    private val streamRepo: AcademicStreamRepository = AcademicStreamRepository()
+    private val streamRepo: AcademicStreamRepository = AcademicStreamRepository(),
+    private val userRepo: UserRepository = UserRepository()
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(PlacementUiState())
@@ -58,6 +64,10 @@ class PlacementViewModel(
             val apps = if (selected != null) {
                 placementRepo.getApplications(selected.id).getOrElse { emptyList() }
             } else emptyList()
+            val cocExam = if (selected != null) {
+                placementRepo.getCocExam(selected.id).getOrNull()
+            } else null
+            val studentsById = userRepo.getAllStudents().getOrElse { emptyList() }.associateBy { it.uid }
 
             _uiState.value = _uiState.value.copy(
                 activePeriod = period,
@@ -65,6 +75,8 @@ class PlacementViewModel(
                 cycles = cycles,
                 selectedCycle = selected,
                 applications = apps,
+                studentsById = studentsById,
+                cocExam = cocExam,
                 previewResult = null,
                 isLoading = false
             )
@@ -79,7 +91,8 @@ class PlacementViewModel(
                 isLoading = true
             )
             val apps = placementRepo.getApplications(cycle.id).getOrElse { emptyList() }
-            _uiState.value = _uiState.value.copy(applications = apps, isLoading = false)
+            val cocExam = placementRepo.getCocExam(cycle.id).getOrNull()
+            _uiState.value = _uiState.value.copy(applications = apps, cocExam = cocExam, isLoading = false)
         }
     }
 
@@ -146,6 +159,24 @@ class PlacementViewModel(
         }
     }
 
+    fun saveCocExam(exam: CocExam) {
+        viewModelScope.launch {
+            _uiState.value = _uiState.value.copy(isLoading = true)
+            placementRepo.saveCocExam(exam).fold(
+                onSuccess = {
+                    _uiState.value = _uiState.value.copy(
+                        cocExam = exam,
+                        isLoading = false,
+                        successMessage = "COC Web Exam settings saved."
+                    )
+                },
+                onFailure = {
+                    _uiState.value = _uiState.value.copy(isLoading = false, errorMessage = it.message)
+                }
+            )
+        }
+    }
+
     fun updateApplicantScores(applicationId: String, academicMark: Double, cocScore: Double?) {
         viewModelScope.launch {
             _uiState.value = _uiState.value.copy(isLoading = true)
@@ -176,6 +207,30 @@ class PlacementViewModel(
             previewResult = result,
             successMessage = "Preview ready: ${result.placedCount} placed, ${result.unplacedCount} unplaced."
         )
+    }
+
+    fun sharePrivateRanks() {
+        val cycle = _uiState.value.selectedCycle ?: return
+        val apps = _uiState.value.applications
+        if (apps.isEmpty()) {
+            _uiState.value = _uiState.value.copy(errorMessage = "No student applications submitted yet.")
+            return
+        }
+        val rankedApps = PlacementEngine.attachChoiceRanks(cycle, apps)
+        viewModelScope.launch {
+            _uiState.value = _uiState.value.copy(isLoading = true)
+            placementRepo.syncChoiceRanks(rankedApps).fold(
+                onSuccess = {
+                    _uiState.value = _uiState.value.copy(
+                        successMessage = "Private ranks updated for ${rankedApps.size} students (names kept private)."
+                    )
+                    loadAll()
+                },
+                onFailure = {
+                    _uiState.value = _uiState.value.copy(isLoading = false, errorMessage = it.message)
+                }
+            )
+        }
     }
 
     fun publishPlacements() {

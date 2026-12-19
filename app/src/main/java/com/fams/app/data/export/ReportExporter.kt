@@ -3,6 +3,8 @@ package com.fams.app.data.export
 import com.fams.app.domain.analytics.AcademicAnalytics
 import com.fams.app.domain.model.AttendanceRecord
 import com.fams.app.domain.model.Grade
+import com.fams.app.domain.model.PlacementApplication
+import com.fams.app.domain.model.PlacementCycle
 import com.fams.app.domain.model.User
 import com.itextpdf.text.BaseColor
 import com.itextpdf.text.Document
@@ -183,6 +185,134 @@ object ReportExporter {
                 row.createCell(2).setCellValue(r.sectionId)
                 row.createCell(3).setCellValue(r.subjectName)
                 row.createCell(4).setCellValue(r.status.value)
+            }
+
+            workbook.write(outputStream)
+        } finally {
+            workbook.close()
+        }
+    }
+
+    /**
+     * Generates an Excel (.xlsx) workbook for department student distribution.
+     * When [departmentFilter] is non-null, exports only students placed in that department;
+     * when null, creates a Summary sheet plus one sheet per assigned department.
+     */
+    fun exportDepartmentDistributionExcel(
+        outputStream: OutputStream,
+        cycle: PlacementCycle,
+        applications: List<PlacementApplication>,
+        usersById: Map<String, User>,
+        departmentFilter: String? = null
+    ) {
+        val workbook = XSSFWorkbook()
+        try {
+            val placedApps = applications
+                .filter { it.assignedOption.isNotBlank() }
+                .let { list ->
+                    if (departmentFilter != null) {
+                        list.filter { it.assignedOption.equals(departmentFilter, ignoreCase = true) }
+                    } else list
+                }
+
+            val grouped = placedApps.groupBy { it.assignedOption }
+                .toSortedMap(String.CASE_INSENSITIVE_ORDER)
+
+            if (departmentFilter == null) {
+                val summary = workbook.createSheet("Summary")
+                val meta = summary.createRow(0)
+                meta.createCell(0).setCellValue("Cycle: ${cycle.title}")
+                meta.createCell(1).setCellValue("Stage: ${cycle.stage.label}")
+                meta.createCell(2).setCellValue("Generated: ${timestampText()}")
+
+                val header = summary.createRow(2)
+                listOf("Department / Stream", "Parent Track", "Quota", "Placed Students", "Lowest Composite %")
+                    .forEachIndexed { i, t -> header.createCell(i).setCellValue(t) }
+
+                val optionsByName = cycle.options.associateBy { it.streamName.lowercase() }
+                grouped.entries.forEachIndexed { idx, (dept, deptApps) ->
+                    val opt = optionsByName[dept.lowercase()]
+                    val requiresCoc = opt?.requiresCoc == true
+                    val minScore = deptApps.minOfOrNull {
+                        if (requiresCoc) (it.academicMark * 0.5) + ((it.cocScore ?: 0.0) * 0.5) else it.academicMark
+                    }
+                    val row = summary.createRow(idx + 3)
+                    row.createCell(0).setCellValue(dept)
+                    row.createCell(1).setCellValue(opt?.parentTrack?.label ?: "")
+                    row.createCell(2).setCellValue(opt?.quota?.toString() ?: "Unlimited")
+                    row.createCell(3).setCellValue(deptApps.size.toDouble())
+                    row.createCell(4).setCellValue(minScore?.let { String.format("%.1f", it) } ?: "--")
+                }
+            }
+
+            val usedSheetNames = mutableSetOf<String>()
+            val targets = if (departmentFilter != null) {
+                mapOf(departmentFilter to (grouped[departmentFilter] ?: placedApps))
+            } else grouped
+
+            targets.forEach { (deptName, deptApps) ->
+                val rawName = deptName.replace(Regex("[\\\\/?*\\[\\]:]"), " ").trim().ifBlank { "Department" }
+                var sheetName = rawName.take(31)
+                var suffix = 2
+                while (!usedSheetNames.add(sheetName)) {
+                    val s = " $suffix"
+                    sheetName = rawName.take(31 - s.length) + s
+                    suffix++
+                }
+
+                val sheet = workbook.createSheet(sheetName)
+                val meta = sheet.createRow(0)
+                meta.createCell(0).setCellValue("Department: $deptName")
+                meta.createCell(1).setCellValue("Cycle: ${cycle.title}")
+                meta.createCell(2).setCellValue("Total Students: ${deptApps.size}")
+                meta.createCell(3).setCellValue("Generated: ${timestampText()}")
+
+                val header = sheet.createRow(2)
+                listOf(
+                    "No.",
+                    "Student ID",
+                    "Full Name",
+                    "Email",
+                    "Phone",
+                    "Track",
+                    "Academic Mark %",
+                    "COC Score %",
+                    "Composite %",
+                    "Choice Rank",
+                    "Assigned Department"
+                ).forEachIndexed { idx, title -> header.createCell(idx).setCellValue(title) }
+
+                val requiresCoc = cycle.options.firstOrNull {
+                    it.streamName.equals(deptName, ignoreCase = true)
+                }?.requiresCoc == true
+
+                val sorted = deptApps.sortedByDescending {
+                    if (requiresCoc) (it.academicMark * 0.5) + ((it.cocScore ?: 0.0) * 0.5) else it.academicMark
+                }
+
+                sorted.forEachIndexed { idx, app ->
+                    val user = usersById[app.studentId]
+                    val composite = if (requiresCoc) {
+                        (app.academicMark * 0.5) + ((app.cocScore ?: 0.0) * 0.5)
+                    } else app.academicMark
+                    val choiceIdx = app.rankedChoices.indexOfFirst {
+                        it.equals(deptName, ignoreCase = true)
+                    }
+                    val choiceLabel = if (choiceIdx >= 0) "Choice #${choiceIdx + 1}" else "Auto-Assigned"
+
+                    val row = sheet.createRow(idx + 3)
+                    row.createCell(0).setCellValue((idx + 1).toDouble())
+                    row.createCell(1).setCellValue(app.studentNumber.ifBlank { user?.studentId ?: "" })
+                    row.createCell(2).setCellValue(app.studentName.ifBlank { user?.fullName ?: "" })
+                    row.createCell(3).setCellValue(user?.email ?: "")
+                    row.createCell(4).setCellValue(user?.phone ?: "")
+                    row.createCell(5).setCellValue(app.parentTrack.label)
+                    row.createCell(6).setCellValue(String.format("%.1f", app.academicMark))
+                    row.createCell(7).setCellValue(app.cocScore?.let { String.format("%.1f", it) } ?: "--")
+                    row.createCell(8).setCellValue(String.format("%.1f", composite))
+                    row.createCell(9).setCellValue(choiceLabel)
+                    row.createCell(10).setCellValue(app.assignedOption)
+                }
             }
 
             workbook.write(outputStream)
