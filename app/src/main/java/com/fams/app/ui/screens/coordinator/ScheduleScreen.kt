@@ -340,6 +340,7 @@ private fun AcademicPeriodStep(
     var showCreateDialog by rememberSaveable { mutableStateOf(false) }
     var periodToActivate by remember { mutableStateOf<AcademicPeriod?>(null) }
     var showAddSectionDialog by remember { mutableStateOf(false) }
+    var showSemesterCalendarDialog by remember { mutableStateOf(false) }
 
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
@@ -393,6 +394,56 @@ private fun AcademicPeriodStep(
             }
         }
 
+        uiState.activeAcademicPeriod?.let { activePeriod ->
+            item {
+                val cal = uiState.semesterSchedule
+                val configured = cal?.configuredCount() ?: 0
+                Card(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 16.dp)
+                        .clickable { showSemesterCalendarDialog = true },
+                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)
+                ) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(14.dp),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Row(
+                            modifier = Modifier.weight(1f),
+                            horizontalArrangement = Arrangement.spacedBy(12.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Icon(
+                                Icons.Default.DateRange,
+                                contentDescription = null,
+                                tint = MaterialTheme.colorScheme.primary
+                            )
+                            Column {
+                                Text(
+                                    "Semester Calendar & Milestones",
+                                    style = MaterialTheme.typography.titleSmall,
+                                    fontWeight = FontWeight.SemiBold
+                                )
+                                Text(
+                                    "${activePeriod.displayName} • $configured/16 dates set" +
+                                        if (cal?.isPublished == true) " • Published" else " • Draft",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                            }
+                        }
+                        FilledTonalButton(onClick = { showSemesterCalendarDialog = true }) {
+                            Text("Edit")
+                        }
+                    }
+                }
+            }
+        }
+
         item {
             AcademicStructureTree(
                 uiState = uiState,
@@ -430,6 +481,21 @@ private fun AcademicPeriodStep(
                 showAddSectionDialog = false
             }
         )
+    }
+
+    if (showSemesterCalendarDialog) {
+        uiState.activeAcademicPeriod?.let { activePeriod ->
+            SemesterCalendarDialog(
+                period = activePeriod,
+                existing = uiState.semesterSchedule,
+                isSaving = uiState.isLoading,
+                onDismiss = { showSemesterCalendarDialog = false },
+                onSave = { updated ->
+                    viewModel.saveSemesterSchedule(updated)
+                    showSemesterCalendarDialog = false
+                }
+            )
+        }
     }
 
     periodToActivate?.let { period ->

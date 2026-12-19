@@ -41,6 +41,7 @@ data class TeacherUiState(
     val submissions: List<Submission> = emptyList(),
     val quizzes: List<Quiz> = emptyList(),
     val quizSessions: List<QuizSession> = emptyList(),
+    val semesterSchedule: SemesterSchedule? = null,
     val grades: List<Grade> = emptyList(),
     val assessmentSchemes: List<SectionAssessmentScheme> = emptyList(),
     val complaints: List<Complaint> = emptyList(),
@@ -182,6 +183,9 @@ class TeacherViewModel(
             val complaints = repo.getComplaintsForTeacher(user.uid).getOrElse { emptyList() }
             val chatThreads = repo.getChatThreads(user.uid).getOrElse { emptyList() }
             val quizzes = repo.getQuizzesForTeacher(user.uid).getOrElse { emptyList() }
+            val semesterSchedule = if (activePeriodId.isNotBlank()) {
+                com.fams.app.data.repository.SemesterScheduleRepository().getPublishedForPeriod(activePeriodId).getOrNull()
+            } else null
             _state.value = _state.value.copy(
                 schedule = schedule,
                 classSections = classSections,
@@ -189,7 +193,7 @@ class TeacherViewModel(
                 todayClasses = today,
                 notifications = notifications,
                 complaints = complaints, chatThreads = chatThreads,
-                quizzes = quizzes, isLoading = false
+                quizzes = quizzes, semesterSchedule = semesterSchedule, isLoading = false
             )
         }
     }

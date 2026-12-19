@@ -36,8 +36,10 @@ private val scheduleDays = listOf(
 fun AcademicScheduleScreen(
     schedule: List<ScheduleEntry>,
     todayClasses: List<ScheduleEntry>,
-    isLoading: Boolean
+    isLoading: Boolean,
+    semesterSchedule: com.fams.app.domain.model.SemesterSchedule? = null
 ) {
+    var showSemesterCalendar by remember { mutableStateOf(false) }
     val today = remember {
         SimpleDateFormat("EEEE", Locale.getDefault()).format(Calendar.getInstance().time)
     }
@@ -74,6 +76,26 @@ fun AcademicScheduleScreen(
             todayCount = todayClasses.size,
             subjectCount = schedule.map { it.subjectId }.distinct().size
         )
+
+        if (semesterSchedule != null) {
+            FilledTonalButton(
+                onClick = { showSemesterCalendar = true },
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 16.dp, vertical = 4.dp)
+            ) {
+                Icon(Icons.Default.DateRange, contentDescription = null, modifier = Modifier.size(18.dp))
+                Spacer(Modifier.width(8.dp))
+                Text("View Semester Calendar & Key Dates")
+            }
+        }
+
+        if (showSemesterCalendar && semesterSchedule != null) {
+            com.fams.app.ui.screens.coordinator.SemesterCalendarViewerDialog(
+                schedule = semesterSchedule,
+                onDismiss = { showSemesterCalendar = false }
+            )
+        }
 
         Row(
             modifier = Modifier

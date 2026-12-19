@@ -66,6 +66,7 @@ fun TeacherScheduleScreen(state: TeacherUiState, viewModel: TeacherViewModel) {
     val sectionCount = remember(state.schedule) {
         state.schedule.map { it.sectionId }.distinct().size
     }
+    var showSemesterCalendar by remember { mutableStateOf(false) }
 
     Column(modifier = Modifier.fillMaxSize()) {
         ScheduleOverview(
@@ -73,6 +74,26 @@ fun TeacherScheduleScreen(state: TeacherUiState, viewModel: TeacherViewModel) {
             sectionCount = sectionCount,
             todayClassCount = state.todayClasses.size
         )
+
+        if (state.semesterSchedule != null) {
+            FilledTonalButton(
+                onClick = { showSemesterCalendar = true },
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 16.dp, vertical = 4.dp)
+            ) {
+                Icon(Icons.Default.DateRange, contentDescription = null, modifier = Modifier.size(18.dp))
+                Spacer(Modifier.width(8.dp))
+                Text("View Semester Calendar & Key Dates")
+            }
+        }
+
+        if (showSemesterCalendar && state.semesterSchedule != null) {
+            com.fams.app.ui.screens.coordinator.SemesterCalendarViewerDialog(
+                schedule = state.semesterSchedule,
+                onDismiss = { showSemesterCalendar = false }
+            )
+        }
 
         Row(
             modifier = Modifier

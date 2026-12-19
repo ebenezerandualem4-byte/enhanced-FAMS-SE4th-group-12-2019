@@ -8,6 +8,7 @@ import com.fams.app.data.repository.ScheduleDataRepository
 import com.fams.app.data.repository.AcademicPeriodRepository
 import com.fams.app.data.repository.AcademicStreamRepository
 import com.fams.app.data.repository.SectionRepository
+import com.fams.app.data.repository.SemesterScheduleRepository
 import com.fams.app.data.repository.UserRepository
 import com.fams.app.domain.curriculum.DbuCurriculumPreset
 import com.fams.app.domain.model.*
@@ -25,6 +26,7 @@ import kotlin.math.ceil
 data class ScheduleUiState(
     val academicPeriods: List<AcademicPeriod> = emptyList(),
     val activeAcademicPeriod: AcademicPeriod? = null,
+    val semesterSchedule: SemesterSchedule? = null,
     val academicStreams: List<AcademicStream> = emptyList(),
     val streamsByPeriodId: Map<String, List<AcademicStream>> = emptyMap(),
     val sectionsByPeriodId: Map<String, List<Section>> = emptyMap(),
@@ -53,7 +55,8 @@ class ScheduleViewModel(
     private val academicStreamRepository: AcademicStreamRepository = AcademicStreamRepository(),
     private val userRepo: UserRepository = UserRepository(),
     private val sectionRepo: SectionRepository = SectionRepository(),
-    private val configRepo: ScheduleConfigRepository = ScheduleConfigRepository()
+    private val configRepo: ScheduleConfigRepository = ScheduleConfigRepository(),
+    private val semesterScheduleRepo: SemesterScheduleRepository = SemesterScheduleRepository()
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(ScheduleUiState())
@@ -96,6 +99,9 @@ class ScheduleViewModel(
             val unavailabilities = repo.getTeacherUnavailabilities().getOrElse { emptyList() }
             val published = repo.getPublishedSchedule(activePeriod?.id).getOrElse { emptyList() }
             val config = configRepo.getConfig().getOrElse { ScheduleConfig() }
+            val semesterSchedule = activePeriod?.let {
+                semesterScheduleRepo.getForPeriod(it.id).getOrNull()
+            }
 
             // Compute teacher requirements for each subject
             val requirements = computeRequirements(
@@ -105,6 +111,7 @@ class ScheduleViewModel(
             _uiState.value = _uiState.value.copy(
                 academicPeriods = periods,
                 activeAcademicPeriod = activePeriod,
+                semesterSchedule = semesterSchedule,
                 academicStreams = streams,
                 streamsByPeriodId = streamsByPeriodId,
                 sectionsByPeriodId = sectionsByPeriodId,
@@ -722,6 +729,41 @@ class ScheduleViewModel(
                 },
                 onFailure = {
                     _uiState.value = _uiState.value.copy(isLoading = false, errorMessage = it.message)
+                }
+            )
+        }
+    }
+
+    fun saveSemesterSchedule(schedule: SemesterSchedule) {
+        val period = _uiState.value.activeAcademicPeriod
+        if (period == null) {
+            _uiState.value = _uiState.value.copy(errorMessage = "Activate an academic period first.")
+            return
+        }
+        viewModelScope.launch {
+            _uiState.value = _uiState.value.copy(isLoading = true, errorMessage = null)
+            val payload = schedule.copy(
+                id = period.id,
+                academicPeriodId = period.id,
+                academicYear = period.academicYear
+            )
+            semesterScheduleRepo.save(payload).fold(
+                onSuccess = { saved ->
+                    _uiState.value = _uiState.value.copy(
+                        semesterSchedule = saved,
+                        isLoading = false,
+                        successMessage = if (saved.isPublished) {
+                            "Semester calendar saved and published!"
+                        } else {
+                            "Semester calendar draft saved."
+                        }
+                    )
+                },
+                onFailure = { error ->
+                    _uiState.value = _uiState.value.copy(
+                        isLoading = false,
+                        errorMessage = error.message ?: "Failed to save semester calendar."
+                    )
                 }
             )
         }
