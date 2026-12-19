@@ -1,20 +1,25 @@
 package com.fams.app.ui.screens.teacher
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.fams.app.domain.model.AppNotification
 import com.fams.app.domain.model.ScheduleEntry
 import com.fams.app.ui.components.FamsStatCard
+import com.fams.app.ui.components.HomeSectionHeader
+import com.fams.app.ui.components.HomeWelcomeHeader
 import java.text.SimpleDateFormat
 import java.util.*
 
@@ -28,20 +33,20 @@ fun TeacherHomeScreen(
     val unreadNotifs = state.notifications.count { !it.isRead }
 
     LazyColumn(
-        contentPadding = PaddingValues(16.dp),
-        verticalArrangement = Arrangement.spacedBy(16.dp)
+        contentPadding = PaddingValues(horizontal = 20.dp, vertical = 20.dp),
+        verticalArrangement = Arrangement.spacedBy(18.dp)
     ) {
         item {
-            Text("Welcome, ${state.currentUser?.fullName ?: "Teacher"}",
-                style = MaterialTheme.typography.headlineSmall)
-            Text(SimpleDateFormat("EEEE, MMM d", Locale.getDefault()).format(Date()),
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant)
+            HomeWelcomeHeader(
+                roleLabel = "Faculty Instructor",
+                title = "Welcome, ${state.currentUser?.fullName ?: "Instructor"}",
+                subtitle = SimpleDateFormat("EEEE, MMM d, yyyy", Locale.getDefault()).format(Date())
+            )
         }
 
         // Stat cards
         item {
-            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(14.dp)) {
                 FamsStatCard(
                     Modifier
                         .weight(1f)
@@ -61,8 +66,8 @@ fun TeacherHomeScreen(
                     MaterialTheme.colorScheme.secondaryContainer
                 )
             }
-            Spacer(Modifier.height(8.dp))
-            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            Spacer(Modifier.height(14.dp))
+            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(14.dp)) {
                 FamsStatCard(
                     Modifier
                         .weight(1f)
@@ -84,27 +89,25 @@ fun TeacherHomeScreen(
 
         // Today's schedule
         item {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Text("Today's Classes", style = MaterialTheme.typography.titleMedium)
-                if (state.schedule.isNotEmpty()) {
-                    TextButton(
-                        onClick = { viewModel.navigateToTab(1) },
-                        contentPadding = PaddingValues(horizontal = 8.dp, vertical = 0.dp)
-                    ) {
-                        Text("Full Schedule")
-                    }
-                }
-            }
+            HomeSectionHeader(
+                title = "Today's Classes",
+                actionLabel = if (state.schedule.isNotEmpty()) "Full Schedule" else null,
+                onAction = if (state.schedule.isNotEmpty()) { { viewModel.navigateToTab(1) } } else null
+            )
         }
         if (state.todayClasses.isEmpty()) {
             item {
-                Card(modifier = Modifier.fillMaxWidth()) {
-                    Text("No classes scheduled for today.", modifier = Modifier.padding(16.dp),
-                        color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Card(
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(16.dp),
+                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.22f)),
+                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
+                ) {
+                    Text(
+                        "No classes scheduled for today.",
+                        modifier = Modifier.padding(18.dp),
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
                 }
             }
         } else {
@@ -118,9 +121,9 @@ fun TeacherHomeScreen(
 
         // Quick actions
         item {
-            Text("Quick Actions", style = MaterialTheme.typography.titleMedium)
-            Spacer(Modifier.height(8.dp))
-            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            HomeSectionHeader(title = "Quick Actions")
+            Spacer(Modifier.height(10.dp))
+            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 QuickActionButton(Modifier.weight(1f), Icons.Default.HowToReg, "Attendance") {
                     viewModel.triggerQuickAction(0)
                 }
@@ -137,17 +140,19 @@ fun TeacherHomeScreen(
         }
 
         // Recent notifications
-        item { Text("Recent Notifications", style = MaterialTheme.typography.titleMedium) }
+        item { HomeSectionHeader(title = "Recent Notifications") }
         if (state.notifications.isEmpty()) {
             item {
                 Card(
                     modifier = Modifier.fillMaxWidth(),
-                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)
+                    shape = RoundedCornerShape(16.dp),
+                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.22f)),
+                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
                 ) {
                     Text(
                         "You're all caught up. No recent notifications.",
-                        modifier = Modifier.padding(16.dp),
-                        style = MaterialTheme.typography.bodySmall,
+                        modifier = Modifier.padding(18.dp),
+                        style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
@@ -165,23 +170,39 @@ fun TodayClassCard(entry: ScheduleEntry, onClick: () -> Unit = {}) {
     Card(
         modifier = Modifier
             .fillMaxWidth()
-            .clickable(onClick = onClick)
+            .clickable(onClick = onClick),
+        shape = RoundedCornerShape(16.dp),
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.22f)),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
     ) {
-        Row(modifier = Modifier.padding(12.dp), horizontalArrangement = Arrangement.spacedBy(12.dp),
-            verticalAlignment = Alignment.CenterVertically) {
-            Column(modifier = Modifier
-                .width(60.dp)
-                .padding(4.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                Text(entry.startTime, style = MaterialTheme.typography.labelLarge,
-                    color = MaterialTheme.colorScheme.primary)
-                Text(entry.endTime, style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Row(
+            modifier = Modifier.padding(horizontal = 18.dp, vertical = 16.dp),
+            horizontalArrangement = Arrangement.spacedBy(14.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Column(
+                modifier = Modifier.width(64.dp),
+                horizontalAlignment = Alignment.CenterHorizontally
+            ) {
+                Text(
+                    entry.startTime,
+                    style = MaterialTheme.typography.labelLarge,
+                    fontWeight = FontWeight.SemiBold,
+                    color = MaterialTheme.colorScheme.primary
+                )
+                Text(
+                    entry.endTime,
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
             }
-            Column(modifier = Modifier.weight(1f)) {
-                Text(entry.subjectName, style = MaterialTheme.typography.titleMedium)
-                Text("${entry.sectionName} • ${entry.roomName}",
+            Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Text(entry.subjectName, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+                Text(
+                    "${entry.sectionName} • ${entry.roomName}",
                     style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
             }
             Icon(Icons.Default.ChevronRight, null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
         }
@@ -189,10 +210,22 @@ fun TodayClassCard(entry: ScheduleEntry, onClick: () -> Unit = {}) {
 }
 
 @Composable
-fun QuickActionButton(modifier: Modifier, icon: androidx.compose.ui.graphics.vector.ImageVector,
-    label: String, onClick: () -> Unit) {
-    OutlinedButton(onClick = onClick, modifier = modifier, contentPadding = PaddingValues(8.dp)) {
-        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+fun QuickActionButton(
+    modifier: Modifier,
+    icon: androidx.compose.ui.graphics.vector.ImageVector,
+    label: String,
+    onClick: () -> Unit
+) {
+    OutlinedButton(
+        onClick = onClick,
+        modifier = modifier,
+        shape = RoundedCornerShape(14.dp),
+        contentPadding = PaddingValues(horizontal = 8.dp, vertical = 12.dp)
+    ) {
+        Column(
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(6.dp)
+        ) {
             Icon(icon, null, modifier = Modifier.size(20.dp))
             Text(
                 label,
@@ -207,17 +240,30 @@ fun QuickActionButton(modifier: Modifier, icon: androidx.compose.ui.graphics.vec
 
 @Composable
 fun NotificationCard(notif: AppNotification, onMarkRead: () -> Unit) {
-    Card(modifier = Modifier.fillMaxWidth(),
-        colors = CardDefaults.cardColors(
-            containerColor = if (!notif.isRead) MaterialTheme.colorScheme.primaryContainer
-                             else MaterialTheme.colorScheme.surface)) {
-        Row(modifier = Modifier.padding(12.dp).fillMaxWidth(),
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(16.dp),
+        border = BorderStroke(
+            width = 1.dp,
+            color = if (!notif.isRead) MaterialTheme.colorScheme.primary.copy(alpha = 0.45f)
+            else MaterialTheme.colorScheme.outline.copy(alpha = 0.22f)
+        ),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
+    ) {
+        Row(
+            modifier = Modifier
+                .padding(horizontal = 18.dp, vertical = 14.dp)
+                .fillMaxWidth(),
             horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically) {
-            Column(modifier = Modifier.weight(1f)) {
-                Text(notif.title, style = MaterialTheme.typography.titleSmall)
-                Text(notif.body, style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant)
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Text(notif.title, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
+                Text(
+                    notif.body,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
             }
             if (!notif.isRead) {
                 TextButton(onClick = onMarkRead) { Text("Mark Read") }

@@ -16,7 +16,12 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.fams.app.ui.components.FamsStatCard
+import com.fams.app.ui.components.HomeSectionHeader
+import com.fams.app.ui.components.HomeWelcomeHeader
 import com.fams.app.ui.i18n.LocalAppStrings
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
 
 @Composable
 fun CoordinatorHomeTab(
@@ -40,9 +45,15 @@ fun CoordinatorHomeTab(
         modifier = Modifier
             .fillMaxSize()
             .verticalScroll(rememberScrollState())
-            .padding(16.dp),
-        verticalArrangement = Arrangement.spacedBy(14.dp)
+            .padding(horizontal = 20.dp, vertical = 20.dp),
+        verticalArrangement = Arrangement.spacedBy(18.dp)
     ) {
+        HomeWelcomeHeader(
+            roleLabel = "Academic Coordinator",
+            title = "Coordinator Overview",
+            subtitle = SimpleDateFormat("EEEE, MMM d, yyyy", Locale.getDefault()).format(Date())
+        )
+
         AcademicSetupCard(
             uiState = uiState,
             onNavigate = onNavigateToSetupAction
@@ -133,10 +144,10 @@ fun CoordinatorHomeTab(
 
         }
 
-        Text("System Overview", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+        HomeSectionHeader(title = "System Overview")
 
         // Unified 2x2 Stats Grid
-        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(14.dp)) {
             FamsStatCard(
                 Modifier
                     .weight(1f)
@@ -156,7 +167,7 @@ fun CoordinatorHomeTab(
                 MaterialTheme.colorScheme.surface
             )
         }
-        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(14.dp)) {
             FamsStatCard(
                 Modifier
                     .weight(1f)
@@ -177,7 +188,7 @@ fun CoordinatorHomeTab(
             )
         }
 
-        Text("Academic Status", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+        HomeSectionHeader(title = "Academic & Attendance Status")
 
         // Compact Schedule Status Row
         val isPublished = scheduleStatus == "Published"

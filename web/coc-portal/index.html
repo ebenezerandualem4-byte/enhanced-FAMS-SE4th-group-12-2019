@@ -201,15 +201,11 @@
     import { getAuth, signInWithEmailAndPassword, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.13.2/firebase-auth.js";
     import { getFirestore, collection, doc, getDoc, getDocs, setDoc, updateDoc, query, where } from "https://www.gstatic.com/firebasejs/10.13.2/firebase-firestore.js";
 
-    const firebaseConfig = {
-      projectId: "fams-development",
-      appId: "1:99022414979:web:055a14e48659a8ccd2a7b6",
-      storageBucket: "fams-development.firebasestorage.app",
-      apiKey: "AIzaSyDD9hL90eCo-WV1A6Zudxkevg4ZBTKQZEk",
-      authDomain: "fams-development.firebaseapp.com",
-      messagingSenderId: "99022414979",
-      measurementId: "G-QDYTKJRB6L"
-    };
+    const configResponse = await fetch("/__/firebase/init.json");
+    if (!configResponse.ok) {
+      throw new Error("Unable to load Firebase Hosting configuration.");
+    }
+    const firebaseConfig = await configResponse.json();
 
     const app = initializeApp(firebaseConfig);
     const auth = getAuth(app);

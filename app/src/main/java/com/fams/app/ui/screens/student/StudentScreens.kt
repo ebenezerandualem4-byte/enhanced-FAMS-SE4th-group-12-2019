@@ -90,16 +90,26 @@ fun StudentHomeScreen(
             Toast.makeText(context, msg, Toast.LENGTH_SHORT).show()
         }
     }
-    LazyColumn(contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+    val dateText = SimpleDateFormat("EEEE, MMM d, yyyy", Locale.getDefault()).format(Date())
+    val contextSubtitle = listOfNotNull(
+        dateText,
+        state.streamName?.takeIf { it.isNotBlank() },
+        state.sectionName?.takeIf { it.isNotBlank() }
+    ).joinToString(" • ")
+
+    LazyColumn(
+        contentPadding = PaddingValues(horizontal = 20.dp, vertical = 20.dp),
+        verticalArrangement = Arrangement.spacedBy(18.dp)
+    ) {
         item {
-            Text("Hello, ${state.currentUser?.fullName?.split(" ")?.firstOrNull() ?: "Student"}!",
-                style = MaterialTheme.typography.headlineSmall)
-            Text(SimpleDateFormat("EEEE, MMM d", Locale.getDefault()).format(Date()),
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant)
+            com.fams.app.ui.components.HomeWelcomeHeader(
+                roleLabel = "Student Portal",
+                title = "Welcome, ${state.currentUser?.fullName ?: "Student"}",
+                subtitle = contextSubtitle
+            )
         }
         item {
-            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(14.dp)) {
                 FamsStatCard(
                     Modifier
                         .weight(1f)
@@ -119,8 +129,8 @@ fun StudentHomeScreen(
                     MaterialTheme.colorScheme.secondaryContainer
                 )
             }
-            Spacer(Modifier.height(8.dp))
-            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            Spacer(Modifier.height(14.dp))
+            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(14.dp)) {
                 FamsStatCard(
                     Modifier
                         .weight(1f)
@@ -141,21 +151,11 @@ fun StudentHomeScreen(
         }
 
         item {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Text("Today's Classes", style = MaterialTheme.typography.titleMedium)
-                if (state.schedule.isNotEmpty()) {
-                    TextButton(
-                        onClick = { onNavigateToTab(1) },
-                        contentPadding = PaddingValues(horizontal = 8.dp, vertical = 0.dp)
-                    ) {
-                        Text("Full Schedule")
-                    }
-                }
-            }
+            com.fams.app.ui.components.HomeSectionHeader(
+                title = "Today's Classes",
+                actionLabel = if (state.schedule.isNotEmpty()) "Full Schedule" else null,
+                onAction = if (state.schedule.isNotEmpty()) { { onNavigateToTab(1) } } else null
+            )
         }
         if (state.todayClasses.isEmpty()) {
             item {
@@ -172,11 +172,17 @@ fun StudentHomeScreen(
                 Card(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .clickable { onNavigateToTab(1) }
+                        .clickable { onNavigateToTab(1) },
+                    shape = androidx.compose.foundation.shape.RoundedCornerShape(16.dp),
+                    border = androidx.compose.foundation.BorderStroke(
+                        1.dp,
+                        MaterialTheme.colorScheme.outline.copy(alpha = 0.22f)
+                    ),
+                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
                 ) {
                     Row(
                         modifier = Modifier
-                            .padding(12.dp)
+                            .padding(horizontal = 18.dp, vertical = 16.dp)
                             .fillMaxWidth(),
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically
@@ -326,9 +332,17 @@ fun StudentHomeScreen(
                 }
             }
             items(subjectSummaries) { subj ->
-                Card(modifier = Modifier.fillMaxWidth()) {
+                Card(
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = androidx.compose.foundation.shape.RoundedCornerShape(16.dp),
+                    border = androidx.compose.foundation.BorderStroke(
+                        1.dp,
+                        MaterialTheme.colorScheme.outline.copy(alpha = 0.22f)
+                    ),
+                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
+                ) {
                     Row(
-                        modifier = Modifier.padding(12.dp).fillMaxWidth(),
+                        modifier = Modifier.padding(horizontal = 18.dp, vertical = 16.dp).fillMaxWidth(),
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically
                     ) {
@@ -393,12 +407,22 @@ fun StudentHomeScreen(
             }
         }
 
-        item { Text("Upcoming Deadlines", style = MaterialTheme.typography.titleMedium) }
+        item { com.fams.app.ui.components.HomeSectionHeader("Upcoming Deadlines") }
         items(upcoming.take(3)) { a ->
-            Card(modifier = Modifier.fillMaxWidth()) {
-                Row(modifier = Modifier.padding(12.dp).fillMaxWidth(),
+            Card(
+                modifier = Modifier.fillMaxWidth(),
+                shape = androidx.compose.foundation.shape.RoundedCornerShape(16.dp),
+                border = androidx.compose.foundation.BorderStroke(
+                    1.dp,
+                    MaterialTheme.colorScheme.outline.copy(alpha = 0.22f)
+                ),
+                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
+            ) {
+                Row(
+                    modifier = Modifier.padding(horizontal = 18.dp, vertical = 16.dp).fillMaxWidth(),
                     horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically) {
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
                     Column {
                         Text(a.title, style = MaterialTheme.typography.titleSmall)
                         Text(a.subjectName, style = MaterialTheme.typography.bodySmall,
@@ -411,10 +435,21 @@ fun StudentHomeScreen(
             }
         }
 
-        item { Text("Announcements", style = MaterialTheme.typography.titleMedium) }
+        item { com.fams.app.ui.components.HomeSectionHeader("Announcements") }
         items(state.announcements.take(3)) { ann ->
-            Card(modifier = Modifier.fillMaxWidth()) {
-                Column(modifier = Modifier.padding(12.dp)) {
+            Card(
+                modifier = Modifier.fillMaxWidth(),
+                shape = androidx.compose.foundation.shape.RoundedCornerShape(16.dp),
+                border = androidx.compose.foundation.BorderStroke(
+                    1.dp,
+                    MaterialTheme.colorScheme.outline.copy(alpha = 0.22f)
+                ),
+                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
+            ) {
+                Column(
+                    modifier = Modifier.padding(horizontal = 18.dp, vertical = 16.dp),
+                    verticalArrangement = Arrangement.spacedBy(4.dp)
+                ) {
                     Text(ann.title, style = MaterialTheme.typography.titleSmall)
                     Text(ann.body, style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 2)
