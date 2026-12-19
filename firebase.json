@@ -19,6 +19,14 @@
   "firestore": {
     "rules": "firestore.rules"
   },
+  "hosting": {
+    "public": "web/coc-portal",
+    "ignore": [
+      "firebase.json",
+      "**/.*",
+      "**/node_modules/**"
+    ]
+  },
   "emulators": {
     "auth": {
       "host": "0.0.0.0",

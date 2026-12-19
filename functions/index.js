@@ -10,6 +10,7 @@
 const crypto = require("crypto");
 const {setGlobalOptions} = require("firebase-functions");
 const {onCall, HttpsError} = require("firebase-functions/v2/https");
+const {onDocumentWritten} = require("firebase-functions/v2/firestore");
 const admin = require("firebase-admin");
 const {FieldValue} = require("firebase-admin/firestore");
 
@@ -426,3 +427,152 @@ exports.createUserAccount = onCall(async (request) => {
     temporaryPassword,
   };
 });
+
+/**
+ * Returns a deterministic JSON string with sorted keys.
+ * @param {Object} obj
+ * @return {string}
+ */
+function canonicalJson(obj) {
+  const keys = Object.keys(obj || {}).sort();
+  const sorted = {};
+  for (const key of keys) {
+    sorted[key] = obj[key];
+  }
+  return JSON.stringify(sorted);
+}
+
+/**
+ * Computes composite score for a placement option.
+ * @param {Object} appData
+ * @param {boolean} requiresCoc
+ * @return {number}
+ */
+function computeCompositeScore(appData, requiresCoc) {
+  const mark = Number(appData.academicMark || 0);
+  const coc = Number(appData.cocScore || 0);
+  return requiresCoc ? (mark * 0.5) + (coc * 0.5) : mark;
+}
+
+exports.recalculatePlacementRanks = onDocumentWritten(
+    "placementApplications/{appId}",
+    async (event) => {
+      const before = event.data && event.data.before ?
+        event.data.before.data() : null;
+      const after = event.data && event.data.after ?
+        event.data.after.data() : null;
+
+      if (before && after) {
+        const choicesUnchanged =
+          JSON.stringify(before.rankedChoices || []) ===
+          JSON.stringify(after.rankedChoices || []);
+        const scoresUnchanged =
+          Number(before.academicMark || 0) ===
+          Number(after.academicMark || 0) &&
+          (before.cocScore ?? null) === (after.cocScore ?? null) &&
+          before.cycleId === after.cycleId;
+        if (choicesUnchanged && scoresUnchanged) {
+          return;
+        }
+      }
+
+      const cycleId = (after && after.cycleId) || (before && before.cycleId);
+      if (!cycleId) {
+        return;
+      }
+
+      const db = admin.firestore();
+      const cycleSnap = await db.collection("placementCycles")
+          .doc(String(cycleId))
+          .get();
+      if (!cycleSnap.exists) {
+        return;
+      }
+
+      const cycle = cycleSnap.data() || {};
+      const options = Array.isArray(cycle.options) ? cycle.options : [];
+      if (options.length === 0) {
+        return;
+      }
+
+      const appsSnap = await db.collection("placementApplications")
+          .where("cycleId", "==", String(cycleId))
+          .get();
+
+      const apps = appsSnap.docs.map((doc) => ({
+        id: doc.id,
+        ref: doc.ref,
+        data: doc.data() || {},
+      }));
+
+      const ranksByAppId = {};
+      const totalsByAppId = {};
+      for (const app of apps) {
+        ranksByAppId[app.id] = {};
+        totalsByAppId[app.id] = {};
+      }
+
+      for (const option of options) {
+        const optionName = String(option.streamName || "").trim();
+        if (!optionName) {
+          continue;
+        }
+        const requiresCoc = Boolean(option.requiresCoc);
+        const applicants = apps.filter((app) => {
+          const choices = Array.isArray(app.data.rankedChoices) ?
+            app.data.rankedChoices : [];
+          return choices.some(
+              (c) => String(c).toLowerCase() === optionName.toLowerCase(),
+          );
+        });
+
+        applicants.sort((a, b) => {
+          const diff = computeCompositeScore(b.data, requiresCoc) -
+            computeCompositeScore(a.data, requiresCoc);
+          if (Math.abs(diff) > 1e-6) {
+            return diff;
+          }
+          return String(a.data.studentNumber || "").localeCompare(
+              String(b.data.studentNumber || ""),
+          );
+        });
+
+        const total = applicants.length;
+        for (let i = 0; i < total; i++) {
+          const app = applicants[i];
+          const choices = Array.isArray(app.data.rankedChoices) ?
+            app.data.rankedChoices : [];
+          const matchedChoice = choices.find(
+              (c) => String(c).toLowerCase() === optionName.toLowerCase(),
+          ) || optionName;
+          ranksByAppId[app.id][matchedChoice] = i + 1;
+          totalsByAppId[app.id][matchedChoice] = total;
+        }
+      }
+
+      const updates = [];
+      for (const app of apps) {
+        const nextRanks = ranksByAppId[app.id];
+        const nextTotals = totalsByAppId[app.id];
+        const ranksChanged =
+          canonicalJson(app.data.choiceRanks) !== canonicalJson(nextRanks);
+        const totalsChanged =
+          canonicalJson(app.data.choiceTotals) !== canonicalJson(nextTotals);
+        if (ranksChanged || totalsChanged) {
+          updates.push({ref: app.ref, nextRanks, nextTotals});
+        }
+      }
+
+      for (let i = 0; i < updates.length; i += 450) {
+        const chunk = updates.slice(i, i + 450);
+        const batch = db.batch();
+        for (const item of chunk) {
+          batch.update(item.ref, {
+            choiceRanks: item.nextRanks,
+            choiceTotals: item.nextTotals,
+          });
+        }
+        await batch.commit();
+      }
+    },
+);

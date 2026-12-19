@@ -339,6 +339,24 @@ service cloud.firestore {
       allow write: if isCoordinator();
     }
 
+    match /placementScores/{appId} {
+      allow read: if isSignedIn();
+      allow create, update: if (isStudent() || isClassRep()) &&
+        appId == (request.resource.data.cycleId + "_" + request.auth.uid) &&
+        !request.resource.data.keys().hasAny(["studentName", "studentNumber", "studentId"]);
+      allow write: if isCoordinator();
+    }
+
+    match /cocExams/{cycleId} {
+      allow read: if isSignedIn();
+      allow write: if isCoordinator();
+    }
+
+    match /semesterSchedules/{scheduleId} {
+      allow read: if isSignedIn();
+      allow write: if isCoordinator();
+    }
+
     // Deny everything else by default
     match /{document=**} {
       allow read, write: if false;

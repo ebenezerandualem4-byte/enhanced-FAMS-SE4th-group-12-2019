@@ -1,0 +1,517 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>FAMS — Supervised COC Examination Portal</title>
+  <style>
+    :root {
+      --primary: #0088c2;
+      --primary-dark: #0b4f71;
+      --bg: #f4f8fb;
+      --surface: #ffffff;
+      --text: #0f1c28;
+      --muted: #526477;
+      --border: #d5e2ec;
+      --danger: #dc2626;
+      --success: #16a34a;
+      --warn: #d97706;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+    }
+    header {
+      background: var(--primary-dark);
+      color: #fff;
+      padding: 16px 24px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+    }
+    header h1 { margin: 0; font-size: 1.1rem; }
+    header p { margin: 2px 0 0; font-size: 0.8rem; opacity: 0.85; }
+    .container { max-width: 780px; margin: 28px auto; padding: 0 16px; }
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 22px;
+      box-shadow: 0 4px 16px rgba(15, 28, 40, 0.05);
+      margin-bottom: 16px;
+    }
+    h2 { margin-top: 0; font-size: 1.25rem; }
+    label { display: block; font-size: 0.85rem; font-weight: 600; margin: 12px 0 6px; }
+    input[type="email"], input[type="password"], input[type="text"] {
+      width: 100%;
+      padding: 11px 12px;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      font-size: 0.95rem;
+    }
+    button {
+      background: var(--primary);
+      color: #fff;
+      border: none;
+      border-radius: 10px;
+      padding: 11px 18px;
+      font-size: 0.95rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    button:disabled { opacity: 0.55; cursor: not-allowed; }
+    button.secondary { background: #e2eef5; color: var(--text); }
+    button.danger { background: var(--danger); }
+    .row { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+    .between { justify-content: space-between; }
+    .badge {
+      display: inline-block;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 0.78rem;
+      font-weight: 600;
+      background: #e2eef5;
+      color: var(--primary-dark);
+    }
+    .badge.warn { background: #fef3c7; color: #92400e; }
+    .badge.danger { background: #fee2e2; color: #991b1b; }
+    .badge.success { background: #dcfce7; color: #166534; }
+    .error { color: var(--danger); font-size: 0.9rem; margin-top: 10px; }
+    .muted { color: var(--muted); font-size: 0.9rem; }
+    .option-btn {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      width: 100%;
+      text-align: left;
+      background: #f8fbfd;
+      color: var(--text);
+      border: 1px solid var(--border);
+      margin: 8px 0;
+      padding: 12px 14px;
+      border-radius: 10px;
+      font-weight: 500;
+    }
+    .option-btn.selected {
+      background: #d3eefc;
+      border-color: var(--primary);
+      color: #00273b;
+      font-weight: 600;
+    }
+    .timer-pill {
+      font-variant-numeric: tabular-nums;
+      font-weight: 700;
+      font-size: 1rem;
+      padding: 6px 14px;
+      border-radius: 999px;
+      background: #d3eefc;
+      color: #00273b;
+    }
+    .hidden { display: none !important; }
+  </style>
+</head>
+<body>
+  <header>
+    <div>
+      <h1>DBU FAMS — Supervised COC Exam Portal</h1>
+      <p>Authorized Campus Lab Assessment</p>
+    </div>
+    <div class="row">
+      <span id="userBadge" class="badge hidden"></span>
+      <button id="signOutBtn" class="secondary hidden" type="button">Sign Out</button>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- 1. Login View -->
+    <section id="loginView" class="card">
+      <h2>Student Sign In</h2>
+      <p class="muted">Sign in with your FAMS student account to access the supervised COC examination.</p>
+      <form id="loginForm">
+        <label for="emailInput">University Email</label>
+        <input id="emailInput" type="email" required placeholder="student@dbu.edu.et" />
+        <label for="passwordInput">Password</label>
+        <input id="passwordInput" type="password" required placeholder="Enter password" />
+        <div style="margin-top:16px">
+          <button id="loginBtn" type="submit">Sign In</button>
+        </div>
+        <div id="loginError" class="error hidden"></div>
+      </form>
+    </section>
+
+    <!-- 2. Lobby / Room PIN Gate -->
+    <section id="lobbyView" class="card hidden">
+      <h2 id="lobbyTitle">COC Examination Lobby</h2>
+      <p id="lobbyDesc" class="muted">Checking placement eligibility...</p>
+      <div id="lobbyDetails" style="margin:12px 0"></div>
+      <div id="pinGate" class="hidden">
+        <div class="badge danger" style="margin-bottom:10px">
+          Strict Supervised Mode: Switching tabs or leaving this window will immediately and automatically submit your exam.
+        </div>
+        <label for="pinInput">Invigilator Room PIN</label>
+        <input id="pinInput" type="text" placeholder="Enter Room PIN announced by invigilator" />
+        <div style="margin-top:16px">
+          <button id="startExamBtn" type="button">Start Supervised Exam</button>
+        </div>
+      </div>
+      <div id="lobbyError" class="error hidden"></div>
+    </section>
+
+    <!-- 3. Active Exam View -->
+    <section id="examView" class="hidden">
+      <div class="card">
+        <div class="row between">
+          <div>
+            <strong id="examTitleHeader">COC Exam</strong>
+            <div class="muted" id="examProgressText">Question 1 of 1</div>
+          </div>
+          <div class="row">
+            <span id="tabSwitchBadge" class="badge hidden">Tab switches: 0</span>
+            <span id="timerDisplay" class="timer-pill">00:00</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="card" id="questionCard"></div>
+
+      <div class="row between">
+        <button id="prevBtn" class="secondary" type="button">Previous</button>
+        <div class="row">
+          <button id="nextBtn" class="secondary" type="button">Next</button>
+          <button id="submitExamBtn" type="button">Submit Exam</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- 4. Receipt View -->
+    <section id="receiptView" class="card hidden">
+      <h2>COC Exam Submitted</h2>
+      <p class="muted">Your score has been recorded directly into the FAMS Placement System.</p>
+      <div id="receiptBody" style="margin:16px 0"></div>
+    </section>
+  </main>
+
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.13.2/firebase-app.js";
+    import { getAuth, signInWithEmailAndPassword, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.13.2/firebase-auth.js";
+    import { getFirestore, collection, doc, getDoc, getDocs, setDoc, updateDoc, query, where } from "https://www.gstatic.com/firebasejs/10.13.2/firebase-firestore.js";
+
+    const firebaseConfig = {
+      projectId: "fams-development",
+      appId: "1:99022414979:web:055a14e48659a8ccd2a7b6",
+      storageBucket: "fams-development.firebasestorage.app",
+      apiKey: "AIzaSyDD9hL90eCo-WV1A6Zudxkevg4ZBTKQZEk",
+      authDomain: "fams-development.firebaseapp.com",
+      messagingSenderId: "99022414979",
+      measurementId: "G-QDYTKJRB6L"
+    };
+
+    const app = initializeApp(firebaseConfig);
+    const auth = getAuth(app);
+    const db = getFirestore(app);
+
+    const el = (id) => document.getElementById(id);
+    const show = (id) => el(id).classList.remove("hidden");
+    const hide = (id) => el(id).classList.add("hidden");
+
+    let currentUser = null;
+    let activeCycle = null;
+    let activeExam = null;
+    let studentAppDocId = null;
+    let studentAppData = null;
+    let shuffledQuestions = [];
+    let answers = {};
+    let currentIdx = 0;
+    let secondsRemaining = 0;
+    let timerHandle = null;
+    let tabSwitches = 0;
+    let examInProgress = false;
+
+    function showError(targetId, msg) {
+      el(targetId).textContent = msg;
+      show(targetId);
+    }
+
+    el("loginForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      hide("loginError");
+      el("loginBtn").disabled = true;
+      try {
+        await signInWithEmailAndPassword(auth, el("emailInput").value.trim(), el("passwordInput").value);
+      } catch (err) {
+        showError("loginError", err.message || "Sign in failed.");
+      } finally {
+        el("loginBtn").disabled = false;
+      }
+    });
+
+    el("signOutBtn").addEventListener("click", () => signOut(auth));
+
+    onAuthStateChanged(auth, async (user) => {
+      currentUser = user;
+      if (!user) {
+        hide("lobbyView"); hide("examView"); hide("receiptView");
+        hide("userBadge"); hide("signOutBtn");
+        show("loginView");
+        return;
+      }
+      hide("loginView");
+      show("signOutBtn");
+      el("userBadge").textContent = user.email || "Student";
+      show("userBadge");
+      await loadLobby(user);
+    });
+
+    async function loadLobby(user) {
+      show("lobbyView");
+      hide("pinGate");
+      hide("lobbyError");
+      el("lobbyDesc").textContent = "Loading active placement cycle and COC exam...";
+      el("lobbyDetails").innerHTML = "";
+
+      try {
+        const cyclesSnap = await getDocs(collection(db, "placementCycles"));
+        const cycles = cyclesSnap.docs.map(d => ({ id: d.id, ...d.data() }))
+          .sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+        activeCycle = cycles.find(c => c.status !== "published") || cycles[0];
+        if (!activeCycle) {
+          el("lobbyDesc").textContent = "No active placement cycle found.";
+          return;
+        }
+
+        studentAppDocId = `${activeCycle.id}_${user.uid}`;
+        const appSnap = await getDoc(doc(db, "placementApplications", studentAppDocId));
+        if (!appSnap.exists()) {
+          el("lobbyDesc").textContent = "You have not submitted stream/department choices in the FAMS app for this cycle.";
+          return;
+        }
+        studentAppData = appSnap.data();
+
+        if (studentAppData.cocScore != null) {
+          hide("lobbyView");
+          renderReceipt(
+            studentAppData.cocScore,
+            studentAppData.cocTabSwitches || 0,
+            studentAppData.cocAutoSubmitReason || ""
+          );
+          return;
+        }
+
+        const examSnap = await getDoc(doc(db, "cocExams", activeCycle.id));
+        if (!examSnap.exists()) {
+          el("lobbyDesc").textContent = "The COC exam has not been configured by the coordinator yet.";
+          return;
+        }
+        activeExam = { id: examSnap.id, ...examSnap.data() };
+        el("lobbyTitle").textContent = activeExam.title || "COC Examination";
+        el("lobbyDetails").innerHTML = `
+          <p><strong>Applicant:</strong> ${studentAppData.studentName || user.email}</p>
+          <p><strong>Choices:</strong> ${(studentAppData.rankedChoices || []).join(" → ") || "None"}</p>
+          <p><strong>Duration:</strong> ${activeExam.durationMinutes || 45} minutes • <strong>Questions:</strong> ${(activeExam.questions || []).length}</p>
+        `;
+
+        if (!activeExam.isActive) {
+          el("lobbyDesc").textContent = "The exam hall is currently paused. Wait for your invigilator to open it.";
+          return;
+        }
+        el("lobbyDesc").textContent = "Enter the Room PIN announced by your invigilator to begin.";
+        show("pinGate");
+      } catch (err) {
+        showError("lobbyError", err.message || "Failed to load exam details.");
+      }
+    }
+
+    el("startExamBtn").addEventListener("click", async () => {
+      hide("lobbyError");
+      const enteredPin = el("pinInput").value.trim();
+      if (!activeExam || enteredPin !== String(activeExam.roomPin || "").trim()) {
+        showError("lobbyError", "Invalid Room PIN. Please check with the invigilator.");
+        return;
+      }
+
+      if (document.documentElement.requestFullscreen) {
+        document.documentElement.requestFullscreen().catch(() => {});
+      }
+
+      shuffledQuestions = [...(activeExam.questions || [])].sort(() => Math.random() - 0.5);
+      answers = {};
+      currentIdx = 0;
+      tabSwitches = 0;
+      secondsRemaining = (activeExam.durationMinutes || 45) * 60;
+      examInProgress = true;
+
+      hide("lobbyView");
+      show("examView");
+      el("examTitleHeader").textContent = activeExam.title || "COC Exam";
+      renderQuestion();
+      startTimer();
+    });
+
+    function handleTabViolation() {
+      if (!examInProgress) return;
+      tabSwitches++;
+      const badge = el("tabSwitchBadge");
+      badge.textContent = `Tab switch detected — submitting`;
+      badge.className = "badge danger";
+      show("tabSwitchBadge");
+      submitExam("tab_switch");
+    }
+
+    document.addEventListener("visibilitychange", () => {
+      if (examInProgress && document.hidden) {
+        handleTabViolation();
+      }
+    });
+
+    window.addEventListener("blur", () => {
+      if (examInProgress) {
+        handleTabViolation();
+      }
+    });
+
+    document.addEventListener("keydown", (e) => {
+      if (!examInProgress) return;
+      if ((e.ctrlKey || e.metaKey) && ["c", "v", "x", "t", "n", "w", "u"].includes(e.key.toLowerCase())) {
+        e.preventDefault();
+      }
+      if (e.key === "F12") e.preventDefault();
+    });
+
+    window.addEventListener("beforeunload", (e) => {
+      if (examInProgress) {
+        e.preventDefault();
+        e.returnValue = "";
+      }
+    });
+
+    document.addEventListener("contextmenu", (e) => {
+      if (examInProgress) e.preventDefault();
+    });
+
+    function startTimer() {
+      updateTimerUi();
+      timerHandle = setInterval(() => {
+        secondsRemaining--;
+        updateTimerUi();
+        if (secondsRemaining <= 0) {
+          clearInterval(timerHandle);
+          submitExam("timeout");
+        }
+      }, 1000);
+    }
+
+    function updateTimerUi() {
+      const m = String(Math.floor(Math.max(0, secondsRemaining) / 60)).padStart(2, "0");
+      const s = String(Math.max(0, secondsRemaining) % 60).padStart(2, "0");
+      el("timerDisplay").textContent = `${m}:${s}`;
+    }
+
+    function renderQuestion() {
+      const q = shuffledQuestions[currentIdx];
+      el("examProgressText").textContent = `Question ${currentIdx + 1} of ${shuffledQuestions.length}`;
+      const chosen = answers[q.id];
+      el("questionCard").innerHTML = `
+        <h3 style="margin-top:0">${currentIdx + 1}. ${escapeHtml(q.question)}</h3>
+        <div>
+          ${(q.options || []).map((opt, idx) => `
+            <button type="button" class="option-btn ${chosen === idx ? "selected" : ""}" data-idx="${idx}">
+              <span>${String.fromCharCode(65 + idx)}.</span>
+              <span>${escapeHtml(opt)}</span>
+            </button>
+          `).join("")}
+        </div>
+      `;
+      el("questionCard").querySelectorAll(".option-btn").forEach(btn => {
+        btn.addEventListener("click", () => {
+          answers[q.id] = Number(btn.dataset.idx);
+          renderQuestion();
+        });
+      });
+      el("prevBtn").disabled = currentIdx === 0;
+      el("nextBtn").disabled = currentIdx >= shuffledQuestions.length - 1;
+    }
+
+    el("prevBtn").addEventListener("click", () => {
+      if (currentIdx > 0) { currentIdx--; renderQuestion(); }
+    });
+    el("nextBtn").addEventListener("click", () => {
+      if (currentIdx < shuffledQuestions.length - 1) { currentIdx++; renderQuestion(); }
+    });
+    el("submitExamBtn").addEventListener("click", () => {
+      if (confirm("Submit your COC exam now? You cannot retake it.")) {
+        submitExam("");
+      }
+    });
+
+    async function submitExam(autoReason = "") {
+      if (!examInProgress) return;
+      examInProgress = false;
+      clearInterval(timerHandle);
+      el("submitExamBtn").disabled = true;
+
+      let totalPoints = 0;
+      let earnedPoints = 0;
+      for (const q of shuffledQuestions) {
+        const pts = Number(q.points || 1);
+        totalPoints += pts;
+        if (answers[q.id] === q.correctIndex) earnedPoints += pts;
+      }
+      const percent = totalPoints > 0 ? Math.round((earnedPoints / totalPoints) * 1000) / 10 : 0;
+
+      try {
+        await updateDoc(doc(db, "placementApplications", studentAppDocId), {
+          cocScore: percent,
+          cocTabSwitches: tabSwitches,
+          cocAutoSubmitReason: autoReason,
+          cocSubmittedAt: Date.now(),
+          updatedAt: Date.now()
+        });
+        await setDoc(doc(db, "placementScores", studentAppDocId), {
+          cycleId: activeCycle.id,
+          rankedChoices: Array.isArray(studentAppData?.rankedChoices) ? studentAppData.rankedChoices : [],
+          academicMark: Number(studentAppData?.academicMark || 0),
+          cocScore: percent,
+          updatedAt: Date.now()
+        }, { merge: true });
+        if (document.fullscreenElement) {
+          document.exitFullscreen().catch(() => {});
+        }
+        hide("examView");
+        renderReceipt(percent, tabSwitches, autoReason);
+      } catch (err) {
+        alert("Error saving score: " + err.message);
+        examInProgress = true;
+        el("submitExamBtn").disabled = false;
+      }
+    }
+
+    function renderReceipt(score, switches, autoReason = "") {
+      show("receiptView");
+      const reasonMsg = autoReason === "tab_switch"
+        ? `<p class="error">Exam automatically submitted because you switched tabs or left the exam window.</p>`
+        : autoReason === "timeout"
+          ? `<p class="muted">Time expired — exam was automatically submitted.</p>`
+          : "";
+      el("receiptBody").innerHTML = `
+        <p><span class="badge success">Score Recorded: ${score}%</span></p>
+        ${switches > 0 ? `<p><span class="badge danger">Tab-switch auto-submit triggered</span></p>` : ""}
+        ${reasonMsg}
+        <p class="muted">You may now sign out and return to the FAMS mobile app for placement results.</p>
+      `;
+    }
+
+    function escapeHtml(str) {
+      return String(str || "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+  </script>
+</body>
+</html>
