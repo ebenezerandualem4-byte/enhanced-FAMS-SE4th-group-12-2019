@@ -3,6 +3,8 @@ package com.fams.app.data.repository
 import com.fams.app.di.FirebaseModule
 import com.fams.app.domain.model.AcademicStream
 import com.fams.app.domain.model.AcademicTrack
+import com.fams.app.domain.model.CocExam
+import com.fams.app.domain.model.CocQuestion
 import com.fams.app.domain.model.PlacementApplication
 import com.fams.app.domain.model.PlacementCycle
 import com.fams.app.domain.model.PlacementCycleStatus
@@ -17,6 +19,8 @@ class PlacementRepository(
 ) {
     private val cycles = firestore.collection("placementCycles")
     private val applications = firestore.collection("placementApplications")
+    private val placementScores = firestore.collection("placementScores")
+    private val cocExams = firestore.collection("cocExams")
 
     suspend fun getCycles(academicPeriodId: String? = null): Result<List<PlacementCycle>> = try {
         val snap = if (academicPeriodId.isNullOrBlank()) {
@@ -122,6 +126,15 @@ class PlacementRepository(
             "updatedAt" to now
         )
         applications.document(docId).set(data).await()
+        placementScores.document(docId).set(
+            mapOf(
+                "cycleId" to application.cycleId,
+                "rankedChoices" to application.rankedChoices,
+                "academicMark" to application.academicMark,
+                "cocScore" to application.cocScore,
+                "updatedAt" to now
+            )
+        ).await()
         Result.success(application.copy(id = docId, status = "submitted", updatedAt = now))
     } catch (e: Exception) {
         Result.failure(e)
@@ -132,13 +145,112 @@ class PlacementRepository(
         academicMark: Double,
         cocScore: Double?
     ): Result<Unit> = try {
+        val now = System.currentTimeMillis()
         applications.document(applicationId).update(
             mapOf(
                 "academicMark" to academicMark,
                 "cocScore" to cocScore,
-                "updatedAt" to System.currentTimeMillis()
+                "updatedAt" to now
             )
         ).await()
+        placementScores.document(applicationId).set(
+            mapOf(
+                "academicMark" to academicMark,
+                "cocScore" to cocScore,
+                "updatedAt" to now
+            ),
+            com.google.firebase.firestore.SetOptions.merge()
+        ).await()
+        Result.success(Unit)
+    } catch (e: Exception) {
+        Result.failure(e)
+    }
+
+    /**
+     * Computes live anonymized choice ranks & applicant totals for [application]
+     * from `placementScores` so students see up-to-date standings automatically.
+     */
+    suspend fun withLiveRanks(
+        cycle: PlacementCycle,
+        application: PlacementApplication
+    ): PlacementApplication = try {
+        val snap = placementScores.whereEqualTo("cycleId", cycle.id).get().await()
+        data class ScoreEntry(
+            val id: String,
+            val rankedChoices: List<String>,
+            val academicMark: Double,
+            val cocScore: Double?
+        )
+
+        val entriesById = linkedMapOf<String, ScoreEntry>()
+        for (doc in snap.documents) {
+            val choices = (doc.get("rankedChoices") as? List<*>)
+                ?.mapNotNull { it?.toString()?.trim()?.takeIf(String::isNotBlank) }
+                ?: emptyList()
+            entriesById[doc.id] = ScoreEntry(
+                id = doc.id,
+                rankedChoices = choices,
+                academicMark = (doc.get("academicMark") as? Number)?.toDouble() ?: 0.0,
+                cocScore = (doc.get("cocScore") as? Number)?.toDouble()
+            )
+        }
+        val myDocId = "${cycle.id}_${application.studentId}"
+        entriesById[myDocId] = ScoreEntry(
+            id = myDocId,
+            rankedChoices = application.rankedChoices,
+            academicMark = application.academicMark,
+            cocScore = application.cocScore
+        )
+
+        val ranks = linkedMapOf<String, Int>()
+        val totals = linkedMapOf<String, Int>()
+
+        for (option in cycle.options) {
+            val optionName = option.streamName.trim()
+            if (optionName.isBlank()) continue
+            val applicants = entriesById.values.filter { entry ->
+                entry.rankedChoices.any { it.equals(optionName, ignoreCase = true) }
+            }.sortedByDescending { entry ->
+                if (option.requiresCoc) {
+                    (entry.academicMark * 0.5) + ((entry.cocScore ?: 0.0) * 0.5)
+                } else {
+                    entry.academicMark
+                }
+            }
+            val total = applicants.size
+            val myIndex = applicants.indexOfFirst { it.id == myDocId }
+            if (myIndex >= 0) {
+                val matchedChoice = application.rankedChoices.firstOrNull {
+                    it.equals(optionName, ignoreCase = true)
+                } ?: optionName
+                ranks[matchedChoice] = myIndex + 1
+                totals[matchedChoice] = total
+            }
+        }
+
+        if (ranks.isNotEmpty()) {
+            application.copy(choiceRanks = ranks, choiceTotals = totals)
+        } else {
+            application
+        }
+    } catch (_: Exception) {
+        application
+    }
+
+    suspend fun syncChoiceRanks(updatedApplications: List<PlacementApplication>): Result<Unit> = try {
+        val batch = firestore.batch()
+        val now = System.currentTimeMillis()
+        for (app in updatedApplications) {
+            batch.update(
+                applications.document(app.id),
+                mapOf(
+                    "choiceRanks" to app.choiceRanks,
+                    "choiceTotals" to app.choiceTotals,
+                    "updatedAt" to now
+                )
+            )
+        }
+        batch.commit().await()
         Result.success(Unit)
     } catch (e: Exception) {
         Result.failure(e)
@@ -157,6 +269,8 @@ class PlacementRepository(
                 appRef,
                 mapOf(
                     "assignedOption" to app.assignedOption,
+                    "choiceRanks" to app.choiceRanks,
+                    "choiceTotals" to app.choiceTotals,
                     "status" to app.status,
                     "updatedAt" to now
                 )
@@ -207,6 +321,14 @@ class PlacementRepository(
         val choices = (doc.get("rankedChoices") as? List<*>)
             ?.mapNotNull { it as? String }
             .orEmpty()
+        val rawRanks = (doc.get("choiceRanks") as? Map<*, *>)
+            ?.mapNotNull { (k, v) -> (k as? String)?.let { key -> key to ((v as? Number)?.toInt() ?: 0) } }
+            ?.toMap()
+            .orEmpty()
+        val rawTotals = (doc.get("choiceTotals") as? Map<*, *>)
+            ?.mapNotNull { (k, v) -> (k as? String)?.let { key -> key to ((v as? Number)?.toInt() ?: 0) } }
+            ?.toMap()
+            .orEmpty()
         return PlacementApplication(
             id = doc.id,
             cycleId = doc.getString("cycleId") ?: "",
@@ -217,9 +339,68 @@ class PlacementRepository(
             rankedChoices = choices,
             academicMark = doc.getDouble("academicMark") ?: 0.0,
             cocScore = doc.getDouble("cocScore"),
+            cocTabSwitches = (doc.getLong("cocTabSwitches") ?: 0L).toInt(),
+            choiceRanks = rawRanks,
+            choiceTotals = rawTotals,
             assignedOption = doc.getString("assignedOption") ?: "",
             status = doc.getString("status") ?: "submitted",
             updatedAt = doc.getLong("updatedAt") ?: 0L
         )
+    }
+
+    suspend fun getCocExam(cycleId: String): Result<CocExam?> = try {
+        val doc = cocExams.document(cycleId).get().await()
+        if (!doc.exists()) {
+            Result.success(null)
+        } else {
+            val rawQuestions = (doc.get("questions") as? List<*>)?.mapIndexedNotNull { idx, entry ->
+                val map = entry as? Map<*, *> ?: return@mapIndexedNotNull null
+                val opts = (map["options"] as? List<*>)?.mapNotNull { it as? String }.orEmpty()
+                CocQuestion(
+                    id = map["id"] as? String ?: "q_$idx",
+                    question = map["question"] as? String ?: "",
+                    options = opts,
+                    correctIndex = (map["correctIndex"] as? Number)?.toInt() ?: 0,
+                    points = (map["points"] as? Number)?.toInt() ?: 1
+                )
+            }.orEmpty()
+            Result.success(
+                CocExam(
+                    cycleId = doc.id,
+                    title = doc.getString("title") ?: "",
+                    roomPin = doc.getString("roomPin") ?: "",
+                    durationMinutes = (doc.getLong("durationMinutes") ?: 45L).toInt(),
+                    isActive = doc.getBoolean("isActive") ?: false,
+                    questions = rawQuestions,
+                    updatedAt = doc.getLong("updatedAt") ?: 0L
+                )
+            )
+        }
+    } catch (e: Exception) {
+        Result.failure(e)
+    }
+
+    suspend fun saveCocExam(exam: CocExam): Result<Unit> = try {
+        val data = mapOf(
+            "cycleId" to exam.cycleId,
+            "title" to exam.title.trim(),
+            "roomPin" to exam.roomPin.trim(),
+            "durationMinutes" to exam.durationMinutes,
+            "isActive" to exam.isActive,
+            "questions" to exam.questions.map { q ->
+                mapOf(
+                    "id" to q.id,
+                    "question" to q.question.trim(),
+                    "options" to q.options.map { it.trim() },
+                    "correctIndex" to q.correctIndex,
+                    "points" to q.points
+                )
+            },
+            "updatedAt" to System.currentTimeMillis()
+        )
+        cocExams.document(exam.cycleId).set(data).await()
+        Result.success(Unit)
+    } catch (e: Exception) {
+        Result.failure(e)
     }
 }

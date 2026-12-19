@@ -49,7 +49,28 @@ data class PlacementApplication(
     val rankedChoices: List<String> = emptyList(),
     val academicMark: Double = 0.0,
     val cocScore: Double? = null,
+    val cocTabSwitches: Int = 0,
+    val choiceRanks: Map<String, Int> = emptyMap(),
+    val choiceTotals: Map<String, Int> = emptyMap(),
     val assignedOption: String = "",
     val status: String = "submitted", // "submitted", "placed", "unplaced"
+    val updatedAt: Long = 0L
+)
+
+data class CocQuestion(
+    val id: String = "",
+    val question: String = "",
+    val options: List<String> = listOf("", "", "", ""),
+    val correctIndex: Int = 0,
+    val points: Int = 1
+)
+
+data class CocExam(
+    val cycleId: String = "",
+    val title: String = "",
+    val roomPin: String = "",
+    val durationMinutes: Int = 45,
+    val isActive: Boolean = false,
+    val questions: List<CocQuestion> = emptyList(),
     val updatedAt: Long = 0L
 )

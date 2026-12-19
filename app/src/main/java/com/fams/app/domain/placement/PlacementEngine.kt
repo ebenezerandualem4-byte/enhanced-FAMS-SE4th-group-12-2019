@@ -134,7 +134,8 @@ object PlacementEngine {
             }
         }
 
-        val updatedApps = applications.map { app ->
+        val rankedApps = attachChoiceRanks(cycle, applications)
+        val updatedApps = rankedApps.map { app ->
             val target = assigned[app.id].orEmpty()
             app.copy(
                 assignedOption = target,
@@ -190,6 +191,38 @@ object PlacementEngine {
                 }
                 remainingQuota[optKey] = seats
             }
+        }
+    }
+
+    fun attachChoiceRanks(
+        cycle: PlacementCycle,
+        applications: List<PlacementApplication>
+    ): List<PlacementApplication> {
+        val optionByName = cycle.options.associateBy { it.streamName.lowercase() }
+        val ranksByApp = applications.associate { it.id to mutableMapOf<String, Int>() }
+        val totalsByApp = applications.associate { it.id to mutableMapOf<String, Int>() }
+
+        for (option in cycle.options) {
+            val optKey = option.streamName.lowercase()
+            val applicants = applications
+                .filter { app -> app.rankedChoices.any { it.equals(option.streamName, ignoreCase = true) } }
+                .sortedByDescending { compositeScore(it, requiresCoc = option.requiresCoc) }
+
+            val total = applicants.size
+            applicants.forEachIndexed { index, app ->
+                val matchedName = app.rankedChoices.firstOrNull {
+                    it.equals(option.streamName, ignoreCase = true)
+                } ?: option.streamName
+                ranksByApp[app.id]?.put(matchedName, index + 1)
+                totalsByApp[app.id]?.put(matchedName, total)
+            }
+        }
+
+        return applications.map { app ->
+            app.copy(
+                choiceRanks = ranksByApp[app.id].orEmpty(),
+                choiceTotals = totalsByApp[app.id].orEmpty()
+            )
         }
     }
 
