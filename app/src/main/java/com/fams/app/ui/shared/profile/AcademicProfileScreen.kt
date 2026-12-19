@@ -1,5 +1,8 @@
 package com.fams.app.ui.shared.profile
 
+import android.widget.Toast
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
@@ -15,8 +18,11 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import com.fams.app.data.export.ReportExporter
+import com.fams.app.domain.model.Subject
 import com.fams.app.domain.model.User
 import com.fams.app.ui.i18n.LocalAppStrings
 import com.fams.app.ui.theme.DbuBlue
@@ -34,8 +40,36 @@ fun AcademicProfileScreen(
     onUpdateProfile: (fullName: String, phone: String) -> Unit,
     onOpenSettings: () -> Unit,
     successMessage: String?,
-    errorMessage: String?
+    errorMessage: String?,
+    academicYear: String = "",
+    semesterName: String = "",
+    registeredCourses: List<Subject> = emptyList()
 ) {
+    val context = LocalContext.current
+    val slipPdfLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.CreateDocument("application/pdf")
+    ) { uri ->
+        if (uri != null) {
+            val result = runCatching {
+                context.contentResolver.openOutputStream(uri)?.use { out ->
+                    ReportExporter.exportRegistrationSlipPdf(
+                        outputStream = out,
+                        studentName = user?.fullName.orEmpty().ifBlank { roleTitle },
+                        studentIdNumber = user?.studentId.orEmpty(),
+                        email = user?.email.orEmpty(),
+                        academicYear = academicYear.ifBlank { "Current Year" },
+                        semesterName = semesterName.ifBlank { "Active Semester" },
+                        streamOrDepartment = streamName.orEmpty().ifBlank { "Not assigned" },
+                        sectionName = sectionName.orEmpty().ifBlank { "Not assigned" },
+                        courses = registeredCourses
+                    )
+                } ?: error("Unable to open destination file.")
+            }
+            val msg = if (result.isSuccess) "Registration Slip PDF saved!"
+            else "Export failed: ${result.exceptionOrNull()?.message}"
+            Toast.makeText(context, msg, Toast.LENGTH_LONG).show()
+        }
+    }
     var showEditDialog by rememberSaveable { mutableStateOf(false) }
     var editSubmitted by rememberSaveable { mutableStateOf(false) }
 
@@ -176,6 +210,26 @@ fun AcademicProfileScreen(
                         else -> "Not assigned"
                     }
                 )
+            }
+        }
+
+        if (!sectionName.isNullOrBlank() || !streamName.isNullOrBlank() || registeredCourses.isNotEmpty()) {
+            item {
+                Button(
+                    onClick = {
+                        val safeName = (user?.studentId?.ifBlank { user.fullName } ?: "Student")
+                            .replace(Regex("[^A-Za-z0-9]+"), "_")
+                            .trim('_')
+                        slipPdfLauncher.launch("DBU_Registration_Slip_${safeName}.pdf")
+                    },
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 16.dp)
+                ) {
+                    Icon(Icons.Default.PictureAsPdf, contentDescription = null, modifier = Modifier.size(18.dp))
+                    Spacer(Modifier.width(8.dp))
+                    Text("Download Registration Slip (PDF)")
+                }
             }
         }
 

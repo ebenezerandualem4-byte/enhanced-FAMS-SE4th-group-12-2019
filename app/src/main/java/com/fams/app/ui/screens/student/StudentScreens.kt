@@ -141,10 +141,12 @@ fun StudentHomeScreen(
                     MaterialTheme.colorScheme.tertiaryContainer
                 )
                 FamsStatCard(
-                    Modifier.weight(1f),
-                    Icons.Default.Grade,
-                    "GPA (4.0)",
-                    riskAlert.gpa?.let { String.format("%.2f", it) } ?: "--",
+                    Modifier
+                        .weight(1f)
+                        .clickable { onNavigateToTab(2) },
+                    Icons.Default.MenuBook,
+                    "Courses",
+                    state.schedule.map { it.subjectId }.distinct().size.toString(),
                     MaterialTheme.colorScheme.surfaceVariant
                 )
             }

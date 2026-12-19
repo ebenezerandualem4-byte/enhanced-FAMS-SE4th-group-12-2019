@@ -5,6 +5,7 @@ import com.fams.app.domain.model.AttendanceRecord
 import com.fams.app.domain.model.Grade
 import com.fams.app.domain.model.PlacementApplication
 import com.fams.app.domain.model.PlacementCycle
+import com.fams.app.domain.model.Subject
 import com.fams.app.domain.model.User
 import com.itextpdf.text.BaseColor
 import com.itextpdf.text.Document
@@ -187,6 +188,8 @@ object ReportExporter {
                 row.createCell(4).setCellValue(r.status.value)
             }
 
+            setContentBasedColumnWidths(summarySheet)
+            setContentBasedColumnWidths(detailSheet)
             workbook.write(outputStream)
         } finally {
             workbook.close()
@@ -313,12 +316,156 @@ object ReportExporter {
                     row.createCell(9).setCellValue(choiceLabel)
                     row.createCell(10).setCellValue(app.assignedOption)
                 }
+                setContentBasedColumnWidths(sheet)
             }
 
+            if (departmentFilter == null) {
+                setContentBasedColumnWidths(workbook.getSheet("Summary"))
+            }
             workbook.write(outputStream)
         } finally {
             workbook.close()
         }
+    }
+
+    private fun setContentBasedColumnWidths(sheet: org.apache.poi.ss.usermodel.Sheet) {
+        val columnCount = (0..sheet.lastRowNum)
+            .mapNotNull { sheet.getRow(it)?.lastCellNum?.toInt() }
+            .maxOrNull() ?: return
+
+        for (columnIndex in 0 until columnCount) {
+            val contentWidth = (0..sheet.lastRowNum)
+                .mapNotNull { rowIndex ->
+                    sheet.getRow(rowIndex)?.getCell(columnIndex)?.toString()?.length
+                }
+                .maxOrNull() ?: 0
+            val width = (contentWidth + 2).coerceIn(MIN_COLUMN_WIDTH, MAX_COLUMN_WIDTH)
+            sheet.setColumnWidth(columnIndex, width * 256)
+        }
+    }
+
+    private const val MIN_COLUMN_WIDTH = 10
+    private const val MAX_COLUMN_WIDTH = 50
+
+    /**
+     * Generates a standardized PDF Course Registration Slip for a student.
+     */
+    fun exportRegistrationSlipPdf(
+        outputStream: OutputStream,
+        studentName: String,
+        studentIdNumber: String,
+        email: String,
+        academicYear: String,
+        semesterName: String,
+        streamOrDepartment: String,
+        sectionName: String,
+        courses: List<Subject>
+    ) {
+        val document = Document(PageSize.A4, 36f, 36f, 36f, 36f)
+        PdfWriter.getInstance(document, outputStream)
+        document.open()
+
+        val universityPara = Paragraph("DEBRE BIRHAN UNIVERSITY", titleFont).apply {
+            alignment = Element.ALIGN_CENTER
+        }
+        document.add(universityPara)
+        document.add(
+            Paragraph("FRESHMAN ACADEMIC MANAGEMENT SYSTEM (FAMS)", bodyFont).apply {
+                alignment = Element.ALIGN_CENTER
+            }
+        )
+        val slipBannerFont = Font(Font.FontFamily.HELVETICA, 11f, Font.BOLD, BaseColor(13, 71, 161))
+        document.add(
+            Paragraph("OFFICIAL COURSE REGISTRATION SLIP", slipBannerFont).apply {
+                alignment = Element.ALIGN_CENTER
+                spacingBefore = 6f
+                spacingAfter = 14f
+            }
+        )
+
+        val metaTable = PdfPTable(4).apply {
+            widthPercentage = 100f
+            setWidths(floatArrayOf(1.6f, 2.4f, 1.6f, 2.4f))
+            spacingAfter = 14f
+        }
+        fun addMetaPair(label: String, value: String) {
+            metaTable.addCell(PdfPCell(Phrase(label, bodyFont)).apply {
+                backgroundColor = BaseColor(240, 244, 248)
+                setPadding(6f)
+            })
+            metaTable.addCell(PdfPCell(Phrase(value.ifBlank { "N/A" }, bodyFont)).apply {
+                setPadding(6f)
+            })
+        }
+        addMetaPair("Student Name", studentName)
+        addMetaPair("Student ID", studentIdNumber)
+        addMetaPair("Academic Year", academicYear)
+        addMetaPair("Semester / Term", semesterName)
+        addMetaPair("Stream / Dept", streamOrDepartment)
+        addMetaPair("Assigned Section", sectionName)
+        addMetaPair("Email", email)
+        addMetaPair("Issued On", timestampText())
+        document.add(metaTable)
+
+        document.add(Paragraph("Registered Courses", sectionFont).apply { spacingAfter = 6f })
+        val courseTable = PdfPTable(4).apply {
+            widthPercentage = 100f
+            setWidths(floatArrayOf(0.8f, 1.8f, 4.2f, 1.4f))
+        }
+        addHeaderRow(courseTable, listOf("No.", "Course Code", "Course Title", "Credit Hrs"))
+        val totalCredits = courses.sumOf { it.creditHours }
+        if (courses.isEmpty()) {
+            val emptyCell = PdfPCell(Phrase("No courses assigned to this stream/section yet.", bodyFont)).apply {
+                colspan = 4
+                setPadding(8f)
+            }
+            courseTable.addCell(emptyCell)
+        } else {
+            courses.forEachIndexed { idx, subj ->
+                addBodyRow(
+                    courseTable,
+                    listOf(
+                        (idx + 1).toString(),
+                        subj.code.ifBlank { "-" },
+                        subj.name,
+                        subj.creditHours.toString()
+                    )
+                )
+            }
+        }
+        val summaryLabel = PdfPCell(
+            Phrase("Total Registered Courses: ${courses.size}", bodyFont)
+        ).apply {
+            colspan = 3
+            backgroundColor = BaseColor(240, 244, 248)
+            setPadding(7f)
+        }
+        val overloadTag = if (totalCredits > 35) " (Overload)" else ""
+        val summaryCredits = PdfPCell(
+            Phrase("$totalCredits cr$overloadTag", bodyFont)
+        ).apply {
+            backgroundColor = BaseColor(240, 244, 248)
+            setPadding(7f)
+        }
+        courseTable.addCell(summaryLabel)
+        courseTable.addCell(summaryCredits)
+        document.add(courseTable)
+
+        val sigTable = PdfPTable(2).apply {
+            widthPercentage = 100f
+            spacingBefore = 28f
+        }
+        sigTable.addCell(PdfPCell(Phrase("Student Signature: _________________________", bodyFont)).apply {
+            border = PdfPCell.NO_BORDER
+            setPaddingTop(10f)
+        })
+        sigTable.addCell(PdfPCell(Phrase("Coordinator / Registrar: ____________________", bodyFont)).apply {
+            border = PdfPCell.NO_BORDER
+            setPaddingTop(10f)
+        })
+        document.add(sigTable)
+
+        document.close()
     }
 
     private fun addHeaderRow(table: PdfPTable, headers: List<String>) {

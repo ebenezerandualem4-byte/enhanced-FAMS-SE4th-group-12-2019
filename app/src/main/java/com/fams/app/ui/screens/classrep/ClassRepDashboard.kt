@@ -3,7 +3,10 @@ package com.fams.app.ui.screens.classrep
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.*
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.MenuBook
+import androidx.compose.material.icons.automirrored.outlined.MenuBook
 import androidx.compose.material.icons.filled.*
+import androidx.compose.material.icons.outlined.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -61,11 +64,11 @@ fun ClassRepDashboard(
     BackHandler(enabled = showSettings) { showSettings = false }
 
     val tabs = listOf(
-        strings.home to Icons.Default.Home,
-        strings.schedule to Icons.Default.CalendarMonth,
-        strings.courses to Icons.Default.MenuBook,
-        "Placement" to Icons.Default.AssignmentTurnedIn,
-        strings.chat to Icons.Default.Forum
+        Triple(strings.home, Icons.Filled.Home, Icons.Outlined.Home),
+        Triple(strings.schedule, Icons.Filled.CalendarMonth, Icons.Outlined.CalendarMonth),
+        Triple(strings.courses, Icons.AutoMirrored.Filled.MenuBook, Icons.AutoMirrored.Outlined.MenuBook),
+        Triple("Placement", Icons.Filled.AssignmentTurnedIn, Icons.Outlined.AssignmentTurnedIn),
+        Triple(strings.chat, Icons.Filled.Forum, Icons.Outlined.Forum)
     )
 
     ModalNavigationDrawer(
@@ -88,7 +91,10 @@ fun ClassRepDashboard(
                         }
                     },
                     successMessage = state.successMessage,
-                    errorMessage = state.errorMessage
+                    errorMessage = state.errorMessage,
+                    academicYear = state.activePeriod?.academicYear.orEmpty(),
+                    semesterName = state.activePeriod?.termName.orEmpty(),
+                    registeredCourses = state.registeredCourses
                 )
             }
         }
@@ -138,17 +144,25 @@ fun ClassRepDashboard(
             bottomBar = {
                 if (!showSettings) {
                     NavigationBar {
-                        tabs.forEachIndexed { i, (label, icon) ->
+                        tabs.forEachIndexed { i, (label, selectedIcon, unselectedIcon) ->
+                            val isSelected = selectedTab == i
                             NavigationBarItem(
-                                selected = selectedTab == i,
+                                selected = isSelected,
                                 onClick = { selectedTab = i },
-                                icon = { Icon(icon, contentDescription = label) },
+                                icon = {
+                                    Icon(
+                                        imageVector = if (isSelected) selectedIcon else unselectedIcon,
+                                        contentDescription = label
+                                    )
+                                },
                                 label = {
                                     Text(
                                         text = label,
                                         maxLines = 1,
                                         softWrap = false,
                                         overflow = TextOverflow.Ellipsis,
+                                        fontWeight = if (isSelected) androidx.compose.ui.text.font.FontWeight.SemiBold
+                                        else androidx.compose.ui.text.font.FontWeight.Normal,
                                         style = MaterialTheme.typography.labelSmall
                                     )
                                 }

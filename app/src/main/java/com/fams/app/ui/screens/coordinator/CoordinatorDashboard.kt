@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.*
+import androidx.compose.material.icons.outlined.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -21,13 +22,14 @@ import com.fams.app.ui.theme.DbuGold
 
 enum class CoordinatorTab(
     val label: String,
-    val icon: androidx.compose.ui.graphics.vector.ImageVector
+    val selectedIcon: androidx.compose.ui.graphics.vector.ImageVector,
+    val unselectedIcon: androidx.compose.ui.graphics.vector.ImageVector
 ) {
-    Home("Home", Icons.Default.Dashboard),
-    Users("Users", Icons.Default.People),
-    Sections("Sections", Icons.Default.GridView),
-    Attendance("Attendance", Icons.Default.HowToReg),
-    Schedule("Schedule", Icons.Default.CalendarMonth)
+    Home("Home", Icons.Filled.Home, Icons.Outlined.Home),
+    Users("Users", Icons.Filled.Group, Icons.Outlined.Group),
+    Sections("Sections", Icons.Filled.GridView, Icons.Outlined.GridView),
+    Attendance("Attendance", Icons.Filled.HowToReg, Icons.Outlined.HowToReg),
+    Schedule("Schedule", Icons.Filled.CalendarMonth, Icons.Outlined.CalendarMonth)
 }
 
 enum class CoordinatorSetupAction {
@@ -179,13 +181,20 @@ fun CoordinatorDashboard(
                         NavigationBarItem(
                             selected = selectedTab == tab,
                             onClick = { selectedTab = tab },
-                            icon = { Icon(tab.icon, contentDescription = labelText) },
+                            icon = {
+                                Icon(
+                                    imageVector = if (selectedTab == tab) tab.selectedIcon else tab.unselectedIcon,
+                                    contentDescription = labelText
+                                )
+                            },
                             label = {
                                 Text(
                                     text = labelText,
                                     maxLines = 1,
                                     softWrap = false,
                                     overflow = TextOverflow.Ellipsis,
+                                    fontWeight = if (selectedTab == tab) androidx.compose.ui.text.font.FontWeight.SemiBold
+                                    else androidx.compose.ui.text.font.FontWeight.Normal,
                                     style = MaterialTheme.typography.labelSmall
                                 )
                             }

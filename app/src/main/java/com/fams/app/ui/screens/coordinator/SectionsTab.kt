@@ -212,8 +212,12 @@ fun SectionsTab(uiState: CoordinatorUiState, viewModel: CoordinatorViewModel) {
                                         Icon(Icons.Default.Checklist, contentDescription = null, modifier = Modifier.size(16.dp))
                                         Spacer(Modifier.width(6.dp))
                                         Text(
-                                            if (activeStream.subjectIds.isEmpty()) "Set Stream Courses (${activeStream.name})"
-                                            else "Stream Courses: ${activeStream.subjectIds.size} (${assignedCredits}/35 cr)"
+                                            when {
+                                                activeStream.subjectIds.isEmpty() -> "Set Stream Courses (${activeStream.name})"
+                                                assignedCredits > RECOMMENDED_STREAM_CREDIT_HOURS ->
+                                                    "Stream Courses: ${activeStream.subjectIds.size} ($assignedCredits cr • Overload)"
+                                                else -> "Stream Courses: ${activeStream.subjectIds.size} ($assignedCredits/35 cr)"
+                                            }
                                         )
                                     }
                                 }
@@ -555,7 +559,8 @@ fun SectionCard(section: Section, onDelete: (() -> Unit)?) {
     }
 }
 
-private const val MAX_STREAM_CREDIT_HOURS = 35
+private const val RECOMMENDED_STREAM_CREDIT_HOURS = 35
+private const val MAX_STREAM_CREDIT_HOURS = 40
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -663,7 +668,7 @@ fun StreamCoursesChecklistDialog(
             } else {
                 var runningCredits = 0
                 for (subj in subjects.filter { it.id in recommendedIds }) {
-                    if (runningCredits + subj.creditHours <= MAX_STREAM_CREDIT_HOURS) {
+                    if (runningCredits + subj.creditHours <= RECOMMENDED_STREAM_CREDIT_HOURS) {
                         add(subj.id)
                         runningCredits += subj.creditHours
                     }
@@ -673,7 +678,8 @@ fun StreamCoursesChecklistDialog(
     }
 
     val totalCredits = subjects.filter { it.id in selectedSubjectIds }.sumOf { it.creditHours }
-    val isOverloaded = totalCredits > MAX_STREAM_CREDIT_HOURS
+    val isOverloaded = totalCredits > RECOMMENDED_STREAM_CREDIT_HOURS
+    val exceedsMax = totalCredits > MAX_STREAM_CREDIT_HOURS
 
     AlertDialog(
         onDismissRequest = onDismiss,
@@ -681,7 +687,7 @@ fun StreamCoursesChecklistDialog(
             Column {
                 Text("${stream.name} Courses", style = MaterialTheme.typography.titleMedium)
                 Text(
-                    "Select courses for this stream (max $MAX_STREAM_CREDIT_HOURS cr)",
+                    "Select courses ($RECOMMENDED_STREAM_CREDIT_HOURS cr recommended, max $MAX_STREAM_CREDIT_HOURS cr)",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -702,24 +708,68 @@ fun StreamCoursesChecklistDialog(
                     Text("${selectedSubjectIds.size} selected", style = MaterialTheme.typography.labelLarge)
                     Surface(
                         shape = RoundedCornerShape(50),
-                        color = if (isOverloaded) MaterialTheme.colorScheme.errorContainer
-                        else MaterialTheme.colorScheme.primaryContainer
+                        color = when {
+                            exceedsMax -> MaterialTheme.colorScheme.errorContainer
+                            isOverloaded -> MaterialTheme.colorScheme.tertiaryContainer
+                            else -> MaterialTheme.colorScheme.primaryContainer
+                        }
                     ) {
                         Text(
-                            text = "$totalCredits / $MAX_STREAM_CREDIT_HOURS cr",
+                            text = "$totalCredits / $RECOMMENDED_STREAM_CREDIT_HOURS cr (max $MAX_STREAM_CREDIT_HOURS)",
                             style = MaterialTheme.typography.labelSmall,
-                            color = if (isOverloaded) MaterialTheme.colorScheme.onErrorContainer
-                            else MaterialTheme.colorScheme.onPrimaryContainer,
+                            color = when {
+                                exceedsMax -> MaterialTheme.colorScheme.onErrorContainer
+                                isOverloaded -> MaterialTheme.colorScheme.onTertiaryContainer
+                                else -> MaterialTheme.colorScheme.onPrimaryContainer
+                            },
                             modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
                         )
                     }
                 }
-                if (isOverloaded) {
-                    Text(
-                        "Overload! Maximum allowed is $MAX_STREAM_CREDIT_HOURS credit hours. Uncheck some courses.",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.error
-                    )
+                if (exceedsMax) {
+                    Card(
+                        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.errorContainer)
+                    ) {
+                        Row(
+                            modifier = Modifier.padding(10.dp),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Icon(
+                                Icons.Default.Error,
+                                contentDescription = null,
+                                tint = MaterialTheme.colorScheme.error,
+                                modifier = Modifier.size(18.dp)
+                            )
+                            Text(
+                                "Exceeds maximum $MAX_STREAM_CREDIT_HOURS credit hours ($totalCredits cr). Uncheck some courses.",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onErrorContainer
+                            )
+                        }
+                    }
+                } else if (isOverloaded) {
+                    Card(
+                        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.tertiaryContainer)
+                    ) {
+                        Row(
+                            modifier = Modifier.padding(10.dp),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Icon(
+                                Icons.Default.Warning,
+                                contentDescription = null,
+                                tint = MaterialTheme.colorScheme.tertiary,
+                                modifier = Modifier.size(18.dp)
+                            )
+                            Text(
+                                "Course Overload ($totalCredits cr): $RECOMMENDED_STREAM_CREDIT_HOURS cr is recommended. Up to $MAX_STREAM_CREDIT_HOURS cr is allowed.",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onTertiaryContainer
+                            )
+                        }
+                    }
                 }
                 if (subjects.isEmpty()) {
                     Text(
@@ -767,7 +817,7 @@ fun StreamCoursesChecklistDialog(
         confirmButton = {
             Button(
                 onClick = { onSave(selectedSubjectIds.toList()) },
-                enabled = !isOverloaded && subjects.isNotEmpty()
+                enabled = !exceedsMax && subjects.isNotEmpty()
             ) { Text("Save Courses") }
         },
         dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } }

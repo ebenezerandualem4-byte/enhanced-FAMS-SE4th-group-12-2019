@@ -167,9 +167,9 @@ class ScheduleViewModel(
         val totalCredits = _uiState.value.subjects
             .filter { it.id in subjectIds }
             .sumOf { it.creditHours }
-        if (totalCredits > 35) {
+        if (totalCredits > 40) {
             _uiState.value = _uiState.value.copy(
-                errorMessage = "Course overload: $totalCredits credit hours exceeds the 35 credit-hour maximum."
+                errorMessage = "Course overload: $totalCredits credit hours exceeds the 40 credit-hour maximum."
             )
             return
         }
@@ -179,8 +179,9 @@ class ScheduleViewModel(
                 onSuccess = {
                     loadAll()
                     onUpdated()
+                    val overloadNote = if (totalCredits > 35) " (Course Overload Warning: 35 cr recommended)" else ""
                     _uiState.value = _uiState.value.copy(
-                        successMessage = "Updated ${stream.name} courses (${subjectIds.size} courses, $totalCredits cr)."
+                        successMessage = "Updated ${stream.name} courses (${subjectIds.size} courses, $totalCredits cr)$overloadNote."
                     )
                 },
                 onFailure = { error ->
@@ -231,9 +232,9 @@ class ScheduleViewModel(
         val totalCredits = state.subjects
             .filter { it.id in subjectIds }
             .sumOf { it.creditHours }
-        if (totalCredits > 35) {
+        if (totalCredits > 40) {
             _uiState.value = state.copy(
-                errorMessage = "Course overload: $totalCredits credit hours exceeds the 35 credit-hour maximum."
+                errorMessage = "Course overload: $totalCredits credit hours exceeds the 40 credit-hour maximum."
             )
             return
         }
@@ -588,6 +589,37 @@ class ScheduleViewModel(
             repo.assignTeacherSubject(teacherId, subjectId, academicPeriodId).fold(
                 onSuccess = { loadAll() },
                 onFailure = { _uiState.value = _uiState.value.copy(errorMessage = it.message) }
+            )
+        }
+    }
+
+    fun assignTeacherToSubjects(teacherId: String, subjectIds: List<String>) {
+        viewModelScope.launch {
+            val academicPeriodId = _uiState.value.activeAcademicPeriod?.id
+            if (academicPeriodId.isNullOrBlank()) {
+                _uiState.value = _uiState.value.copy(
+                    errorMessage = "Create and activate an academic year and term first."
+                )
+                return@launch
+            }
+            val existingForTeacher = _uiState.value.teacherSubjects
+                .filter { it.teacherId == teacherId }
+                .map { it.subjectId }
+                .toSet()
+            val toAdd = subjectIds.distinct().filter { it !in existingForTeacher }
+            if (toAdd.isEmpty()) return@launch
+            var added = 0
+            var firstError: String? = null
+            for (sid in toAdd) {
+                repo.assignTeacherSubject(teacherId, sid, academicPeriodId).fold(
+                    onSuccess = { added++ },
+                    onFailure = { if (firstError == null) firstError = it.message }
+                )
+            }
+            loadAll()
+            _uiState.value = _uiState.value.copy(
+                successMessage = if (added > 0) "Assigned $added subject(s) to teacher." else null,
+                errorMessage = firstError
             )
         }
     }

@@ -47,6 +47,8 @@ data class ClassRepUiState(
     val activePlacementCycle: PlacementCycle? = null,
     val myPlacementApplication: PlacementApplication? = null,
     val semesterSchedule: SemesterSchedule? = null,
+    val activePeriod: AcademicPeriod? = null,
+    val registeredCourses: List<Subject> = emptyList(),
     val isLoading: Boolean = false,
     val uploadProgress: Float? = null,
     val isProfileSaving: Boolean = false,
@@ -132,6 +134,32 @@ class ClassRepViewModel(
             val semesterSchedule = activePeriod?.let {
                 semesterScheduleRepo.getPublishedForPeriod(it.id).getOrNull()
             }
+            val scheduleDataRepo = com.fams.app.data.repository.ScheduleDataRepository()
+            val allSubjects = scheduleDataRepo.getSubjects().getOrElse { emptyList() }
+            val allSections = sectionRepository.getAllSections().getOrElse { emptyList() }
+            val userSection = allSections.firstOrNull { it.id == user.sectionId }
+            val streamRepo = com.fams.app.data.repository.AcademicStreamRepository()
+            val periodStreams = activePeriod?.let { streamRepo.getStreams(it.id).getOrElse { emptyList() } }.orEmpty()
+            val resolvedStreamId = user.streamId.ifBlank { userSection?.streamId.orEmpty() }
+            val userStream = periodStreams.firstOrNull { it.id == resolvedStreamId }
+            val courseIds = when {
+                userSection?.subjectIds?.isNotEmpty() == true -> userSection.subjectIds
+                userStream?.subjectIds?.isNotEmpty() == true -> userStream.subjectIds
+                else -> emptyList()
+            }
+            val registeredCourses = if (courseIds.isNotEmpty()) {
+                allSubjects.filter { it.id in courseIds }
+            } else {
+                val subjectsById = allSubjects.associateBy { it.id }
+                schedule.distinctBy { it.subjectId }.map { entry ->
+                    subjectsById[entry.subjectId] ?: Subject(
+                        id = entry.subjectId,
+                        name = entry.subjectName,
+                        code = "",
+                        creditHours = 3
+                    )
+                }
+            }
             val submissionsMap = mutableMapOf<String, Submission>()
             assignments.forEach { a ->
                 repo.getStudentSubmission(a.id, user.uid).getOrNull()?.let { submissionsMap[a.id] = it }
@@ -150,6 +178,8 @@ class ClassRepViewModel(
                 activePlacementCycle = activeCycle,
                 myPlacementApplication = myPlacementApp,
                 semesterSchedule = semesterSchedule,
+                activePeriod = activePeriod,
+                registeredCourses = registeredCourses,
                 isLoading = false
             )
         }

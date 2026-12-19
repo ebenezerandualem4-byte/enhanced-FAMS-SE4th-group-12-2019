@@ -1,8 +1,11 @@
 package com.fams.app.ui.screens.coordinator
 
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
@@ -115,9 +118,16 @@ fun TeacherSubjectsPanel(uiState: ScheduleUiState, viewModel: ScheduleViewModel)
         )
     }
     if (showDialog) {
-        AssignTeacherSubjectDialog(teachers = uiState.teachers, subjects = uiState.subjects,
+        AssignTeacherSubjectDialog(
+            teachers = uiState.teachers,
+            subjects = uiState.subjects,
+            existingAssignments = uiState.teacherSubjects,
             onDismiss = { showDialog = false },
-            onConfirm = { tid, sid -> viewModel.assignTeacherToSubject(tid, sid); showDialog = false })
+            onConfirm = { tid, sids ->
+                viewModel.assignTeacherToSubjects(tid, sids)
+                showDialog = false
+            }
+        )
     }
 }
 
@@ -126,19 +136,35 @@ fun TeacherSubjectsPanel(uiState: ScheduleUiState, viewModel: ScheduleViewModel)
 fun AssignTeacherSubjectDialog(
     teachers: List<User>,
     subjects: List<Subject>,
+    existingAssignments: List<TeacherSubject> = emptyList(),
     onDismiss: () -> Unit,
-    onConfirm: (String, String) -> Unit
+    onConfirm: (String, List<String>) -> Unit
 ) {
     var selectedTeacherId by remember { mutableStateOf("") }
-    var selectedSubjectId by remember { mutableStateOf("") }
     var teacherExpanded by remember { mutableStateOf(false) }
-    var subjectExpanded by remember { mutableStateOf(false) }
+    val selectedSubjectIds = remember { mutableStateListOf<String>() }
+
+    val alreadyAssignedForTeacher = remember(selectedTeacherId, existingAssignments) {
+        existingAssignments
+            .filter { it.teacherId == selectedTeacherId }
+            .map { it.subjectId }
+            .toSet()
+    }
 
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Assign Teacher to Subject") },
+        title = {
+            Column {
+                Text("Assign Teacher to Subjects")
+                Text(
+                    "One teacher can be assigned to multiple subjects.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+        },
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 ExposedDropdownMenuBox(expanded = teacherExpanded, onExpandedChange = { teacherExpanded = it }) {
                     OutlinedTextField(
                         value = teachers.find { it.uid == selectedTeacherId }?.fullName ?: "Select Teacher",
@@ -148,22 +174,59 @@ fun AssignTeacherSubjectDialog(
                     )
                     ExposedDropdownMenu(expanded = teacherExpanded, onDismissRequest = { teacherExpanded = false }) {
                         teachers.forEach { t ->
-                            DropdownMenuItem(text = { Text(t.fullName) },
-                                onClick = { selectedTeacherId = t.uid; teacherExpanded = false })
+                            DropdownMenuItem(
+                                text = { Text(t.fullName) },
+                                onClick = {
+                                    selectedTeacherId = t.uid
+                                    teacherExpanded = false
+                                }
+                            )
                         }
                     }
                 }
-                ExposedDropdownMenuBox(expanded = subjectExpanded, onExpandedChange = { subjectExpanded = it }) {
-                    OutlinedTextField(
-                        value = subjects.find { it.id == selectedSubjectId }?.name ?: "Select Subject",
-                        onValueChange = {}, readOnly = true, label = { Text("Subject") },
-                        trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(subjectExpanded) },
-                        modifier = Modifier.fillMaxWidth().menuAnchor()
-                    )
-                    ExposedDropdownMenu(expanded = subjectExpanded, onDismissRequest = { subjectExpanded = false }) {
-                        subjects.forEach { s ->
-                            DropdownMenuItem(text = { Text(s.name) },
-                                onClick = { selectedSubjectId = s.id; subjectExpanded = false })
+                Text(
+                    "Select Subjects (${selectedSubjectIds.size} new selected)",
+                    style = MaterialTheme.typography.labelLarge
+                )
+                Column(
+                    modifier = Modifier
+                        .heightIn(max = 260.dp)
+                        .verticalScroll(rememberScrollState()),
+                    verticalArrangement = Arrangement.spacedBy(4.dp)
+                ) {
+                    subjects.forEach { s ->
+                        val alreadyAssigned = s.id in alreadyAssignedForTeacher
+                        val isChecked = alreadyAssigned || s.id in selectedSubjectIds
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clickable(enabled = !alreadyAssigned) {
+                                    if (s.id in selectedSubjectIds) selectedSubjectIds.remove(s.id)
+                                    else selectedSubjectIds.add(s.id)
+                                }
+                                .padding(vertical = 2.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Checkbox(
+                                checked = isChecked,
+                                enabled = !alreadyAssigned,
+                                onCheckedChange = { checked ->
+                                    if (checked && s.id !in selectedSubjectIds) selectedSubjectIds.add(s.id)
+                                    else if (!checked) selectedSubjectIds.remove(s.id)
+                                }
+                            )
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text(
+                                    text = if (s.code.isNotBlank()) "${s.code} • ${s.name}" else s.name,
+                                    style = MaterialTheme.typography.bodySmall
+                                )
+                                Text(
+                                    text = if (alreadyAssigned) "Already assigned" else "${s.creditHours} cr",
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = if (alreadyAssigned) MaterialTheme.colorScheme.primary
+                                    else MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                            }
                         }
                     }
                 }
@@ -171,9 +234,9 @@ fun AssignTeacherSubjectDialog(
         },
         confirmButton = {
             Button(
-                onClick = { onConfirm(selectedTeacherId, selectedSubjectId) },
-                enabled = selectedTeacherId.isNotBlank() && selectedSubjectId.isNotBlank()
-            ) { Text("Assign") }
+                onClick = { onConfirm(selectedTeacherId, selectedSubjectIds.toList()) },
+                enabled = selectedTeacherId.isNotBlank() && selectedSubjectIds.isNotEmpty()
+            ) { Text("Assign (${selectedSubjectIds.size})") }
         },
         dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } }
     )

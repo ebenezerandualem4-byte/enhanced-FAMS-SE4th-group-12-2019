@@ -590,7 +590,7 @@ fun PlacementManagerScreen(
         AlertDialog(
             onDismissRequest = { showPublishConfirm = false },
             title = { Text("Publish Placements?") },
-            text = { Text("Students will see their assigned stream/department and their active stream will be updated.") },
+            text = { Text("Students will see their assigned stream/department, department sections will be automatically created, and each student's profile section will be updated.") },
             confirmButton = {
                 Button(onClick = {
                     viewModel.publishPlacements()

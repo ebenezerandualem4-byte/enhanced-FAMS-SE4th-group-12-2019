@@ -257,33 +257,182 @@ class PlacementRepository(
     }
 
     suspend fun publishPlacements(
-        cycleId: String,
+        cycle: PlacementCycle,
         updatedApplications: List<PlacementApplication>,
         streamsByName: Map<String, AcademicStream>
-    ): Result<Unit> = try {
-        val batch = firestore.batch()
+    ): Result<Int> = try {
         val now = System.currentTimeMillis()
-        for (app in updatedApplications) {
-            val appRef = applications.document(app.id)
-            batch.update(
-                appRef,
-                mapOf(
-                    "assignedOption" to app.assignedOption,
-                    "choiceRanks" to app.choiceRanks,
-                    "choiceTotals" to app.choiceTotals,
-                    "status" to app.status,
-                    "updatedAt" to now
-                )
+        val periodId = cycle.academicPeriodId
+        val mutableStreams = streamsByName.toMutableMap()
+
+        // Load existing sections in this academic period
+        val existingSectionDocs = if (periodId.isNotBlank()) {
+            firestore.collection("sections")
+                .whereEqualTo("academicPeriodId", periodId)
+                .get()
+                .await()
+                .documents
+        } else emptyList()
+
+        data class TargetSection(
+            val id: String,
+            val name: String,
+            val streamId: String,
+            var assignedCount: Int
+        )
+
+        val existingByStreamId = mutableMapOf<String, MutableList<TargetSection>>()
+        val existingByStreamName = mutableMapOf<String, MutableList<TargetSection>>()
+        for (doc in existingSectionDocs) {
+            val sec = TargetSection(
+                id = doc.id,
+                name = doc.getString("name") ?: "",
+                streamId = doc.getString("streamId") ?: "",
+                assignedCount = 0
             )
-            val matchedStream = streamsByName[app.assignedOption.trim().lowercase()]
-            if (matchedStream != null && app.studentId.isNotBlank()) {
-                val userRef = firestore.collection("users").document(app.studentId)
-                batch.update(userRef, "streamId", matchedStream.id)
+            if (sec.streamId.isNotBlank()) {
+                existingByStreamId.getOrPut(sec.streamId) { mutableListOf() }.add(sec)
+            }
+            val sName = (doc.getString("streamName") ?: "").trim().lowercase()
+            if (sName.isNotBlank()) {
+                existingByStreamName.getOrPut(sName) { mutableListOf() }.add(sec)
             }
         }
-        batch.update(cycles.document(cycleId), "status", PlacementCycleStatus.PUBLISHED.value)
-        batch.commit().await()
-        Result.success(Unit)
+
+        val optionByName = cycle.options.associateBy { it.streamName.trim().lowercase() }
+        val placedByDept = updatedApplications
+            .filter { it.assignedOption.isNotBlank() }
+            .groupBy { it.assignedOption.trim() }
+
+        val userAssignments = mutableMapOf<String, Pair<String, String>>() // studentId -> (streamId, sectionId)
+        val sectionsToUpdateCount = mutableListOf<TargetSection>()
+        var createdSectionsCount = 0
+
+        for ((deptName, deptApps) in placedByDept) {
+            val deptKey = deptName.lowercase()
+            val option = optionByName[deptKey]
+
+            // 1. Ensure AcademicStream exists for this department/stream in the active period
+            var stream = mutableStreams[deptKey]
+            if (stream == null && periodId.isNotBlank()) {
+                val track = option?.parentTrack ?: AcademicTrack.SHARED
+                val stageNum = if (cycle.stage == PlacementStage.SEM2_STREAM) 2 else 3
+                val streamData = mutableMapOf<String, Any>(
+                    "academicPeriodId" to periodId,
+                    "name" to deptName,
+                    "parentTrack" to track.value,
+                    "stage" to stageNum,
+                    "requiresCoc" to (option?.requiresCoc ?: false),
+                    "subjectIds" to emptyList<String>(),
+                    "createdAt" to com.google.firebase.firestore.FieldValue.serverTimestamp()
+                )
+                option?.quota?.let { streamData["quota"] = it }
+                val ref = firestore.collection("academicStreams").add(streamData).await()
+                stream = AcademicStream(
+                    id = ref.id,
+                    academicPeriodId = periodId,
+                    name = deptName,
+                    parentTrack = track,
+                    stage = stageNum,
+                    requiresCoc = option?.requiresCoc ?: false,
+                    quota = option?.quota
+                )
+                mutableStreams[deptKey] = stream
+            }
+
+            val resolvedStreamId = stream?.id.orEmpty()
+            val targetSections = (
+                existingByStreamId[resolvedStreamId]
+                    ?: existingByStreamName[deptKey]
+                    ?: mutableListOf()
+                ).toMutableList()
+
+            // 2. Ensure enough sections exist for the placed students (up to 50 per section)
+            val perSectionCap = 50
+            val neededCount = maxOf(1, (deptApps.size + perSectionCap - 1) / perSectionCap)
+            while (targetSections.size < neededCount && periodId.isNotBlank()) {
+                val letter = ('A' + targetSections.size)
+                val secName = "$deptName - Sec $letter"
+                val secCap = maxOf(perSectionCap, (deptApps.size + neededCount - 1) / neededCount)
+                val secData = mapOf(
+                    "name" to secName,
+                    "maxCapacity" to secCap,
+                    "studentCount" to 0,
+                    "academicPeriodId" to periodId,
+                    "streamId" to resolvedStreamId,
+                    "streamName" to deptName,
+                    "subjectIds" to (stream?.subjectIds ?: emptyList<String>()),
+                    "createdAt" to com.google.firebase.firestore.FieldValue.serverTimestamp()
+                )
+                val secRef = firestore.collection("sections").add(secData).await()
+                targetSections.add(TargetSection(secRef.id, secName, resolvedStreamId, 0))
+                createdSectionsCount++
+            }
+
+            // 3. Assign each placed student to a section in this department
+            if (targetSections.isNotEmpty()) {
+                deptApps.forEachIndexed { idx, app ->
+                    val sec = targetSections[idx % targetSections.size]
+                    sec.assignedCount++
+                    if (app.studentId.isNotBlank()) {
+                        userAssignments[app.studentId] = resolvedStreamId to sec.id
+                    }
+                }
+                sectionsToUpdateCount.addAll(targetSections)
+            }
+        }
+
+        // Collect all Firestore updates and commit in safe <= 450-op batches
+        val writeOps = mutableListOf<(com.google.firebase.firestore.WriteBatch) -> Unit>()
+
+        for (app in updatedApplications) {
+            val appRef = applications.document(app.id)
+            writeOps.add { batch ->
+                batch.update(
+                    appRef,
+                    mapOf(
+                        "assignedOption" to app.assignedOption,
+                        "choiceRanks" to app.choiceRanks,
+                        "choiceTotals" to app.choiceTotals,
+                        "status" to app.status,
+                        "updatedAt" to now
+                    )
+                )
+            }
+        }
+
+        for ((studentId, pair) in userAssignments) {
+            val (streamId, sectionId) = pair
+            val userRef = firestore.collection("users").document(studentId)
+            writeOps.add { batch ->
+                batch.update(
+                    userRef,
+                    mapOf(
+                        "streamId" to streamId,
+                        "sectionId" to sectionId
+                    )
+                )
+            }
+        }
+
+        for (sec in sectionsToUpdateCount.distinctBy { it.id }) {
+            val secRef = firestore.collection("sections").document(sec.id)
+            writeOps.add { batch ->
+                batch.update(secRef, "studentCount", sec.assignedCount)
+            }
+        }
+
+        writeOps.add { batch ->
+            batch.update(cycles.document(cycle.id), "status", PlacementCycleStatus.PUBLISHED.value)
+        }
+
+        writeOps.chunked(450).forEach { chunk ->
+            val batch = firestore.batch()
+            chunk.forEach { op -> op(batch) }
+            batch.commit().await()
+        }
+
+        Result.success(createdSectionsCount)
     } catch (e: Exception) {
         Result.failure(e)
     }

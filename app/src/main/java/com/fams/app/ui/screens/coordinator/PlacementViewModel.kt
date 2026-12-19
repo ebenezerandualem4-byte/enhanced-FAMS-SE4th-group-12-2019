@@ -239,11 +239,14 @@ class PlacementViewModel(
         val streamsByName = _uiState.value.streams.associateBy { it.name.trim().lowercase() }
         viewModelScope.launch {
             _uiState.value = _uiState.value.copy(isLoading = true)
-            placementRepo.publishPlacements(cycle.id, preview.updatedApplications, streamsByName).fold(
-                onSuccess = {
+            placementRepo.publishPlacements(cycle, preview.updatedApplications, streamsByName).fold(
+                onSuccess = { createdSections ->
+                    val sectionNote = if (createdSections > 0) {
+                        " ($createdSections department section(s) created)"
+                    } else ""
                     _uiState.value = _uiState.value.copy(
                         previewResult = null,
-                        successMessage = "Placements published for ${preview.placedCount} students!"
+                        successMessage = "Placements published for ${preview.placedCount} students$sectionNote!"
                     )
                     loadAll()
                 },

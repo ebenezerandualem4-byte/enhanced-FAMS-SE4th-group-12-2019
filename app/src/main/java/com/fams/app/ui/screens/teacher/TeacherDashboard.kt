@@ -4,6 +4,7 @@ import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.*
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.*
+import androidx.compose.material.icons.outlined.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -52,11 +53,11 @@ fun TeacherDashboard(
     BackHandler(enabled = showSettings) { showSettings = false }
 
     val tabs = listOf(
-        strings.home to Icons.Default.Home,
-        strings.schedule to Icons.Default.CalendarMonth,
-        strings.classes to Icons.Default.School,
-        "Analytics" to Icons.Default.BarChart,
-        strings.chat to Icons.Default.Chat
+        Triple(strings.home, Icons.Filled.Home, Icons.Outlined.Home),
+        Triple(strings.schedule, Icons.Filled.CalendarMonth, Icons.Outlined.CalendarMonth),
+        Triple(strings.classes, Icons.Filled.School, Icons.Outlined.School),
+        Triple("Analytics", Icons.Filled.Analytics, Icons.Outlined.Analytics),
+        Triple(strings.chat, Icons.Filled.Forum, Icons.Outlined.Forum)
     )
     val activeTab = selectedTab.coerceIn(tabs.indices)
     LaunchedEffect(selectedTab) {
@@ -125,17 +126,25 @@ fun TeacherDashboard(
             bottomBar = {
                 if (!showSettings) {
                     NavigationBar {
-                        tabs.forEachIndexed { i, (label, icon) ->
+                        tabs.forEachIndexed { i, (label, selectedIcon, unselectedIcon) ->
+                            val isSelected = activeTab == i
                             NavigationBarItem(
-                                selected = activeTab == i,
+                                selected = isSelected,
                                 onClick = { selectedTab = i },
-                                icon = { Icon(icon, contentDescription = label) },
+                                icon = {
+                                    Icon(
+                                        imageVector = if (isSelected) selectedIcon else unselectedIcon,
+                                        contentDescription = label
+                                    )
+                                },
                                 label = {
                                     Text(
                                         text = label,
                                         maxLines = 1,
                                         softWrap = false,
                                         overflow = TextOverflow.Ellipsis,
+                                        fontWeight = if (isSelected) androidx.compose.ui.text.font.FontWeight.SemiBold
+                                        else androidx.compose.ui.text.font.FontWeight.Normal,
                                         style = MaterialTheme.typography.labelSmall
                                     )
                                 }
