@@ -77,7 +77,7 @@ fun ClassRepHomeScreen(
                 FamsStatCard(
                     Modifier
                         .weight(1f)
-                        .clickable { onNavigateToTab(3) },
+                        .clickable { onNavigateToTab(4) },
                     Icons.Default.Campaign,
                     "Announcements",
                     state.announcements.size.toString(),
@@ -147,7 +147,7 @@ fun ClassRepHomeScreen(
                 Text("Announcements", style = MaterialTheme.typography.titleMedium)
                 if (state.announcements.isNotEmpty()) {
                     TextButton(
-                        onClick = { onNavigateToTab(3) },
+                        onClick = { onNavigateToTab(4) },
                         contentPadding = PaddingValues(horizontal = 8.dp, vertical = 0.dp)
                     ) {
                         Text("View All")
@@ -196,7 +196,8 @@ fun ClassRepScheduleScreen(state: ClassRepUiState) {
     AcademicScheduleScreen(
         schedule = state.schedule,
         todayClasses = state.todayClasses,
-        isLoading = state.isLoading
+        isLoading = state.isLoading,
+        semesterSchedule = state.semesterSchedule
     )
 }
 

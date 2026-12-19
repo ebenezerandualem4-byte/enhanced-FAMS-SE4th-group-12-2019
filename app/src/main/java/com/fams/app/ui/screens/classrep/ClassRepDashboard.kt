@@ -64,6 +64,7 @@ fun ClassRepDashboard(
         strings.home to Icons.Default.Home,
         strings.schedule to Icons.Default.CalendarMonth,
         strings.courses to Icons.Default.MenuBook,
+        "Placement" to Icons.Default.AssignmentTurnedIn,
         strings.chat to Icons.Default.Forum
     )
 
@@ -173,7 +174,14 @@ fun ClassRepDashboard(
                             )
                             1 -> ClassRepScheduleScreen(state)
                             2 -> ClassRepCoursesScreen(state, viewModel)
-                            3 -> ClassRepCommsScreen(state, viewModel)
+                            3 -> com.fams.app.ui.screens.student.AcademicPlacementScreen(
+                                cycle = state.activePlacementCycle,
+                                application = state.myPlacementApplication,
+                                streamName = state.streamName,
+                                isLoading = state.isLoading,
+                                onSubmitChoices = { choices -> viewModel.submitPlacementChoices(choices) }
+                            )
+                            4 -> ClassRepCommsScreen(state, viewModel)
                         }
                     }
                 }

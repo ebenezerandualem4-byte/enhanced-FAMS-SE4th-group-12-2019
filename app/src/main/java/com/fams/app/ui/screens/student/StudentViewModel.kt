@@ -53,6 +53,7 @@ data class StudentUiState(
     val quizSessions: List<QuizSession> = emptyList(),
     val activePlacementCycle: PlacementCycle? = null,
     val myPlacementApplication: PlacementApplication? = null,
+    val semesterSchedule: SemesterSchedule? = null,
     val isLoading: Boolean = false,
     val uploadProgress: Float? = null,
     val isProfileSaving: Boolean = false,
@@ -70,6 +71,8 @@ class StudentViewModel(
     private val todoRepo = TodoRepository()
     private val uniRepo = UniversityInfoRepository()
     private val placementRepo = PlacementRepository()
+    private val periodRepo = com.fams.app.data.repository.AcademicPeriodRepository()
+    private val semesterScheduleRepo = com.fams.app.data.repository.SemesterScheduleRepository()
 
     private val _state = MutableStateFlow(StudentUiState())
     val state: StateFlow<StudentUiState> = _state.asStateFlow()
@@ -136,8 +139,14 @@ class StudentViewModel(
             val uniInfo = uniRepo.getInfo().getOrElse { emptyList() }
             val activeCycle = placementRepo.getActiveCycle().getOrNull()
             val myPlacementApp = if (activeCycle != null) {
-                placementRepo.getStudentApplication(activeCycle.id, user.uid).getOrNull()
+                placementRepo.getStudentApplication(activeCycle.id, user.uid).getOrNull()?.let { app ->
+                    placementRepo.withLiveRanks(activeCycle, app)
+                }
             } else null
+            val activePeriod = periodRepo.getActiveAcademicPeriod().getOrNull()
+            val semesterSchedule = activePeriod?.let {
+                semesterScheduleRepo.getPublishedForPeriod(it.id).getOrNull()
+            }
 
             // Load my submissions for each assignment
             val submissionsMap = mutableMapOf<String, Submission>()
@@ -200,6 +209,7 @@ class StudentViewModel(
                 chatThreads = chatThreads, notes = notes, todos = todos, uniInfo = uniInfo,
                 activePlacementCycle = activeCycle,
                 myPlacementApplication = myPlacementApp,
+                semesterSchedule = semesterSchedule,
                 isLoading = false
             )
         }
@@ -514,9 +524,10 @@ class StudentViewModel(
             )
             placementRepo.submitApplication(app).fold(
                 onSuccess = { saved ->
+                    val rankedApp = placementRepo.withLiveRanks(cycle, saved)
                     _state.value = _state.value.copy(
                         isLoading = false,
-                        myPlacementApplication = saved,
+                        myPlacementApplication = rankedApp,
                         successMessage = "Placement choices submitted!"
                     )
                 },

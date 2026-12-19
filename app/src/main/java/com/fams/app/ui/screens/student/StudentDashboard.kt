@@ -61,6 +61,7 @@ fun StudentDashboard(
         strings.home to Icons.Default.Home,
         strings.schedule to Icons.Default.CalendarMonth,
         strings.courses to Icons.Default.MenuBook,
+        "Placement" to Icons.Default.AssignmentTurnedIn,
         strings.chat to Icons.Default.Forum
     )
 
@@ -168,7 +169,8 @@ fun StudentDashboard(
                             )
                             1 -> StudentScheduleScreen(state)
                             2 -> StudentCoursesScreen(state, viewModel)
-                            3 -> StudentCommunityScreen(state, viewModel)
+                            3 -> StudentPlacementScreen(state, viewModel)
+                            4 -> StudentCommunityScreen(state, viewModel)
                         }
                     }
                 }

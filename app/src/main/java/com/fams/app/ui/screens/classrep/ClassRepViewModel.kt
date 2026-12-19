@@ -8,6 +8,7 @@ import com.fams.app.data.offline.NetworkMonitor
 import com.fams.app.data.offline.OfflineSessionStore
 import com.fams.app.data.repository.AcademicRepository
 import com.fams.app.data.repository.AuthRepository
+import com.fams.app.data.repository.PlacementRepository
 import com.fams.app.data.repository.SectionRepository
 import com.fams.app.di.FirebaseModule
 import com.fams.app.domain.model.*
@@ -43,6 +44,9 @@ data class ClassRepUiState(
     val grades: List<Grade> = emptyList(),
     val attendanceRecords: List<AttendanceRecord> = emptyList(),
     val activeQuiz: Quiz? = null,
+    val activePlacementCycle: PlacementCycle? = null,
+    val myPlacementApplication: PlacementApplication? = null,
+    val semesterSchedule: SemesterSchedule? = null,
     val isLoading: Boolean = false,
     val uploadProgress: Float? = null,
     val isProfileSaving: Boolean = false,
@@ -53,7 +57,10 @@ data class ClassRepUiState(
 class ClassRepViewModel(
     private val repo: AcademicRepository = AcademicRepository(),
     private val authRepo: AuthRepository = AuthRepository(),
-    private val sectionRepository: SectionRepository = SectionRepository()
+    private val sectionRepository: SectionRepository = SectionRepository(),
+    private val placementRepo: PlacementRepository = PlacementRepository(),
+    private val periodRepo: com.fams.app.data.repository.AcademicPeriodRepository = com.fams.app.data.repository.AcademicPeriodRepository(),
+    private val semesterScheduleRepo: com.fams.app.data.repository.SemesterScheduleRepository = com.fams.app.data.repository.SemesterScheduleRepository()
 ) : ViewModel() {
 
     private val _state = MutableStateFlow(ClassRepUiState())
@@ -115,6 +122,16 @@ class ClassRepViewModel(
             val grades = repo.getGradesForStudent(user.uid).getOrElse { emptyList() }
             val attendance = repo.getAttendanceForStudent(user.uid).getOrElse { emptyList() }
             val quizzes = repo.getQuizzesForSection(user.sectionId).getOrElse { emptyList() }
+            val activeCycle = placementRepo.getActiveCycle().getOrNull()
+            val myPlacementApp = activeCycle?.let { cycle ->
+                placementRepo.getStudentApplication(cycle.id, user.uid).getOrNull()?.let { app ->
+                    placementRepo.withLiveRanks(cycle, app)
+                }
+            }
+            val activePeriod = periodRepo.getActiveAcademicPeriod().getOrNull()
+            val semesterSchedule = activePeriod?.let {
+                semesterScheduleRepo.getPublishedForPeriod(it.id).getOrNull()
+            }
             val submissionsMap = mutableMapOf<String, Submission>()
             assignments.forEach { a ->
                 repo.getStudentSubmission(a.id, user.uid).getOrNull()?.let { submissionsMap[a.id] = it }
@@ -129,7 +146,11 @@ class ClassRepViewModel(
                 notifications = notifications, chatThreads = chatThreads,
                 materials = materials, assignments = assignments,
                 mySubmissions = submissionsMap, grades = grades,
-                attendanceRecords = attendance, quizzes = quizzes, isLoading = false
+                attendanceRecords = attendance, quizzes = quizzes,
+                activePlacementCycle = activeCycle,
+                myPlacementApplication = myPlacementApp,
+                semesterSchedule = semesterSchedule,
+                isLoading = false
             )
         }
     }
@@ -383,6 +404,46 @@ class ClassRepViewModel(
                     errorMessage = e.message ?: "Failed to update profile."
                 )
             }
+        }
+    }
+
+    fun submitPlacementChoices(rankedChoices: List<String>) {
+        val user = _state.value.currentUser ?: return
+        val cycle = _state.value.activePlacementCycle ?: return
+        val streamText = _state.value.streamName.orEmpty()
+        val track = when {
+            streamText.contains("Social", ignoreCase = true) ||
+                streamText.contains("Law", ignoreCase = true) -> AcademicTrack.SOCIAL_SCIENCE
+            else -> AcademicTrack.NATURAL_SCIENCE
+        }
+        val grades = _state.value.grades
+        val mark = if (grades.isNotEmpty()) grades.map { it.value }.average() else 0.0
+
+        viewModelScope.launch {
+            _state.value = _state.value.copy(isLoading = true)
+            val app = PlacementApplication(
+                cycleId = cycle.id,
+                studentId = user.uid,
+                studentName = user.fullName,
+                studentNumber = user.studentId,
+                parentTrack = track,
+                rankedChoices = rankedChoices,
+                academicMark = mark,
+                cocScore = _state.value.myPlacementApplication?.cocScore
+            )
+            placementRepo.submitApplication(app).fold(
+                onSuccess = { saved ->
+                    val rankedApp = placementRepo.withLiveRanks(cycle, saved)
+                    _state.value = _state.value.copy(
+                        isLoading = false,
+                        myPlacementApplication = rankedApp,
+                        successMessage = "Placement choices submitted!"
+                    )
+                },
+                onFailure = {
+                    _state.value = _state.value.copy(isLoading = false, errorMessage = it.message)
+                }
+            )
         }
     }
 

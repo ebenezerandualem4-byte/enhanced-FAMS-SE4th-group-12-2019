@@ -49,7 +49,6 @@ fun StudentHomeScreen(
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
-    var showPlacementWizard by remember { mutableStateOf(false) }
     val riskAlert = AcademicAnalytics.evaluateStudentRisk(
         grades = state.grades,
         attendance = state.attendanceRecords,
@@ -98,15 +97,6 @@ fun StudentHomeScreen(
             Text(SimpleDateFormat("EEEE, MMM d", Locale.getDefault()).format(Date()),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant)
-        }
-        state.activePlacementCycle?.let { cycle ->
-            item {
-                StudentPlacementBanner(
-                    cycle = cycle,
-                    application = state.myPlacementApplication,
-                    onOpenWizard = { showPlacementWizard = true }
-                )
-            }
         }
         item {
             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -434,19 +424,6 @@ fun StudentHomeScreen(
             }
         }
     }
-
-    if (showPlacementWizard && state.activePlacementCycle != null) {
-        StudentPlacementWizardDialog(
-            cycle = state.activePlacementCycle,
-            streamName = state.streamName,
-            existingApplication = state.myPlacementApplication,
-            onDismiss = { showPlacementWizard = false },
-            onSubmit = { choices ->
-                viewModel.submitPlacementChoices(choices)
-                showPlacementWizard = false
-            }
-        )
-    }
 }
 
 // ── Schedule Screen ───────────────────────────────────────────────────────────
@@ -456,7 +433,8 @@ fun StudentScheduleScreen(state: StudentUiState) {
     AcademicScheduleScreen(
         schedule = state.schedule,
         todayClasses = state.todayClasses,
-        isLoading = state.isLoading
+        isLoading = state.isLoading,
+        semesterSchedule = state.semesterSchedule
     )
 }
 
