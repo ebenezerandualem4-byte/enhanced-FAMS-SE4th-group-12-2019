@@ -57,7 +57,7 @@ fun TeacherDashboard(
         Triple(strings.home, Icons.Filled.Home, Icons.Outlined.Home),
         Triple(strings.schedule, Icons.Filled.CalendarMonth, Icons.Outlined.CalendarMonth),
         Triple(strings.classes, Icons.Filled.School, Icons.Outlined.School),
-        Triple("Analytics", Icons.Filled.Analytics, Icons.Outlined.Analytics),
+        Triple(strings.analytics, Icons.Filled.Analytics, Icons.Outlined.Analytics),
         Triple(strings.chat, Icons.Filled.Forum, Icons.Outlined.Forum)
     )
     val activeTab = selectedTab.coerceIn(tabs.indices)
@@ -112,7 +112,7 @@ fun TeacherDashboard(
                         IconButton(onClick = onThemeToggle) {
                             Icon(
                                 if (isDarkTheme) Icons.Default.LightMode else Icons.Default.DarkMode,
-                                contentDescription = "Toggle theme"
+                                contentDescription = strings.toggleTheme
                             )
                         }
                     },
