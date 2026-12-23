@@ -81,6 +81,41 @@ fun SemesterCalendarDialog(
                         }
                     }
                 )
+            },
+            bottomBar = {
+                Surface(
+                    tonalElevation = 3.dp,
+                    shadowElevation = 6.dp
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .navigationBarsPadding()
+                            .imePadding()
+                            .padding(horizontal = 16.dp, vertical = 12.dp)
+                    ) {
+                        Button(
+                            onClick = { onSave(draft) },
+                            enabled = !isSaving,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(48.dp)
+                        ) {
+                            if (isSaving) {
+                                CircularProgressIndicator(
+                                    modifier = Modifier.size(18.dp),
+                                    color = MaterialTheme.colorScheme.onPrimary,
+                                    strokeWidth = 2.dp
+                                )
+                                Spacer(Modifier.width(8.dp))
+                            } else {
+                                Icon(Icons.Default.Save, contentDescription = null)
+                                Spacer(Modifier.width(8.dp))
+                            }
+                            Text(if (draft.isPublished) "Save & Publish Calendar" else "Save Calendar Draft")
+                        }
+                    }
+                }
             }
         ) { padding ->
             LazyColumn(
@@ -307,27 +342,6 @@ fun SemesterCalendarDialog(
                         value = draft.sem2DeptDistribution,
                         onPick = { if (!isSaving) activeDateField = "sem2DeptDistribution" to draft.sem2DeptDistribution }
                     )
-                }
-
-                item {
-                    Button(
-                        onClick = { onSave(draft) },
-                        enabled = !isSaving,
-                        modifier = Modifier.fillMaxWidth()
-                    ) {
-                        if (isSaving) {
-                            CircularProgressIndicator(
-                                modifier = Modifier.size(18.dp),
-                                color = MaterialTheme.colorScheme.onPrimary,
-                                strokeWidth = 2.dp
-                            )
-                            Spacer(Modifier.width(8.dp))
-                        } else {
-                            Icon(Icons.Default.Save, contentDescription = null)
-                            Spacer(Modifier.width(8.dp))
-                        }
-                        Text(if (draft.isPublished) "Save & Publish Calendar" else "Save Calendar Draft")
-                    }
                 }
             }
         }

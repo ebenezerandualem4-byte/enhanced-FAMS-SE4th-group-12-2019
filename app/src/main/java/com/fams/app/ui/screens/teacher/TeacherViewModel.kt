@@ -627,16 +627,24 @@ class TeacherViewModel(
     fun loadAvailableUsers() {
         viewModelScope.launch {
             _state.value = _state.value.copy(isLoading = true)
-            val db = com.fams.app.di.FirebaseModule.firestore
-            val snap = db.collection("users").get().await()
-            val me = _state.value.currentUser?.uid ?: ""
-            val users = snap.documents.mapNotNull { doc ->
-                val role = doc.getString("role") ?: ""
-                if (role in listOf("teacher", "class_rep", "coordinator") && doc.id != me) {
-                    com.fams.app.data.repository.UserRepository().mapDocToUser(doc.id, doc.data)
-                } else null
-            }.sortedBy { it.fullName }
-            _state.value = _state.value.copy(availableUsers = users, isLoading = false)
+            try {
+                val db = com.fams.app.di.FirebaseModule.firestore
+                val snap = db.collection("users")
+                    .whereIn("role", listOf("teacher", "class_rep", "coordinator"))
+                    .get()
+                    .await()
+                val me = _state.value.currentUser?.uid ?: ""
+                val userRepo = com.fams.app.data.repository.UserRepository()
+                val users = snap.documents.mapNotNull { doc ->
+                    if (doc.id != me) userRepo.mapDocToUser(doc.id, doc.data) else null
+                }.sortedBy { it.fullName.lowercase() }
+                _state.value = _state.value.copy(availableUsers = users, isLoading = false)
+            } catch (e: Exception) {
+                _state.value = _state.value.copy(
+                    isLoading = false,
+                    errorMessage = e.message ?: "Could not load users."
+                )
+            }
         }
     }
 

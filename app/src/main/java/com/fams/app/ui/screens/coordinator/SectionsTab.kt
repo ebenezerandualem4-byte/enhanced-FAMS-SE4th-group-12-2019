@@ -556,7 +556,17 @@ fun AutoGenerateAllStreamsDialog(
                         
                         val streamCounts = uiState.academicStreams.map { stream ->
                             val count = unassignedStudents.count { it.streamId == stream.id }
-                            val needed = if (uiState.maxStudentsPerSection > 0) ceil(count.toDouble() / uiState.maxStudentsPerSection).toInt() else 0
+                            val maxCap = uiState.maxStudentsPerSection
+                            val needed = if (maxCap > 0 && count > 0) {
+                                val full = count / maxCap
+                                val rem = count % maxCap
+                                when {
+                                    full == 0 -> 1
+                                    rem > 0 && rem * 2 < maxCap -> full
+                                    rem > 0 -> full + 1
+                                    else -> full
+                                }
+                            } else 0
                             stream.name to needed
                         }.filter { it.second > 0 }
 

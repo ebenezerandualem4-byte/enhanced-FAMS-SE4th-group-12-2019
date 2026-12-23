@@ -64,90 +64,112 @@ object SchedulingEngine {
             }
         )
 
-        // For each section, schedule only subjects applicable to its stream
-        for (section in input.sections.sortedBy { it.name }) {
+        // For each section, schedule all subjects applicable to its stream/section
+        for (section in input.sections.sortedWith(compareBy<Section> { it.streamName }.thenBy { it.name })) {
             val sectionStream = streamById[section.streamId]
-            val sectionSubjects = input.subjects.filter { it.appliesTo(section, sectionStream) }
+            val sectionSubjects = input.subjects
+                .filter { it.appliesTo(section, sectionStream) }
+                .sortedByDescending { it.creditHours }
+
+            if (sectionSubjects.isEmpty()) {
+                unscheduled.add("${section.name}: no courses assigned to its stream or section.")
+                continue
+            }
+
             for (subject in sectionSubjects) {
-                val sessionsNeeded = subject.creditHours
+                val sessionsNeeded = subject.creditHours.coerceAtLeast(1)
                 var sessionsScheduled = 0
+                val availableTeachers = subjectTeachers[subject.id].orEmpty()
+                if (availableTeachers.isEmpty()) {
+                    unscheduled.add("${section.name} — ${subject.name}: no teacher assigned.")
+                    continue
+                }
 
-                // Shuffle slots to distribute across the week
-                val shuffledSlots = sortedSlots.shuffled()
+                // Prefer one consistent teacher for this (section, subject) pair, least-loaded first
+                val preferredTeacher = availableTeachers
+                    .filter { (teacherCreditHoursUsed[it.uid] ?: 0) + sessionsNeeded <= input.maxTeacherCreditHoursPerWeek }
+                    .minByOrNull { teacherCreditHoursUsed[it.uid] ?: 0 }
 
-                for (slot in shuffledSlots) {
+                val scheduledDaysForSubject = mutableSetOf<String>()
+
+                // Two passes: Pass 1 spreads sessions across distinct days; Pass 2 fills remaining slots if needed
+                for (distinctDayOnly in listOf(true, false)) {
                     if (sessionsScheduled >= sessionsNeeded) break
+                    val candidateSlots = sortedSlots.shuffled()
 
-                    val sectionSlotKey = "${section.id}_${slot.id}"
-                    val sectionDayKey = "${section.id}_${slot.day}"
+                    for (slot in candidateSlots) {
+                        if (sessionsScheduled >= sessionsNeeded) break
 
-                    // Check section not already busy in this slot
-                    if (sectionSlotKey in sectionSlotUsed) continue
+                        if (distinctDayOnly && slot.day in scheduledDaysForSubject) continue
 
-                    // Check section hasn't exceeded max classes per day
-                    val dayCount = sectionDayCount[sectionDayKey] ?: 0
-                    if (dayCount >= input.maxClassesPerDay) continue
+                        val sectionSlotKey = "${section.id}_${slot.id}"
+                        val sectionDayKey = "${section.id}_${slot.day}"
 
-                    // Find an available teacher for this subject in this slot
-                    val availableTeachers = subjectTeachers[subject.id] ?: continue
-                    val teacher = availableTeachers.firstOrNull { t ->
-                        val teacherSlotKey = "${t.uid}_${slot.id}"
-                        val unavailKey = "${t.uid}_${slot.id}"
-                        // Check slot not used, not unavailable, and credit hours not exceeded
-                        val usedHours = teacherCreditHoursUsed[t.uid] ?: 0
-                        teacherSlotKey !in teacherSlotUsed &&
-                        unavailKey !in unavailableSet &&
-                        (usedHours + subject.creditHours) <= input.maxTeacherCreditHoursPerWeek
-                    } ?: continue
+                        if (sectionSlotKey in sectionSlotUsed) continue
 
-                    // Find an available room in this slot
-                    val room = input.rooms.firstOrNull { r ->
-                        val roomSlotKey = "${r.id}_${slot.id}"
-                        roomSlotKey !in roomSlotUsed &&
-                        r.capacity >= (section.maxCapacity)
-                    } ?: input.rooms.firstOrNull { r ->
-                        // Fallback: any available room
-                        "${r.id}_${slot.id}" !in roomSlotUsed
-                    } ?: continue
+                        val dayCount = sectionDayCount[sectionDayKey] ?: 0
+                        if (dayCount >= input.maxClassesPerDay) continue
 
-                    // All constraints satisfied — create entry
-                    val entry = ScheduleEntry(
-                        id = "",
-                        scheduleId = "",
-                        sectionId = section.id,
-                        subjectId = subject.id,
-                        teacherId = teacher.uid,
-                        roomId = room.id,
-                        timeSlotId = slot.id,
-                        sectionName = if (section.streamName.isBlank()) {
-                            section.name
+                        val teacherOrder = if (preferredTeacher != null) {
+                            listOf(preferredTeacher) + availableTeachers.filter { it.uid != preferredTeacher.uid }
+                                .sortedBy { teacherCreditHoursUsed[it.uid] ?: 0 }
                         } else {
-                            "${section.streamName} - ${section.name}"
-                        },
-                        subjectName = subject.name,
-                        teacherName = teacher.fullName,
-                        roomName = room.name,
-                        day = slot.day,
-                        startTime = slot.startTime,
-                        endTime = slot.endTime
-                    )
-                    entries.add(entry)
+                            availableTeachers.sortedBy { teacherCreditHoursUsed[it.uid] ?: 0 }
+                        }
 
-                    // Mark resources as used
-                    teacherSlotUsed.add("${teacher.uid}_${slot.id}")
-                    roomSlotUsed.add("${room.id}_${slot.id}")
-                    sectionSlotUsed.add(sectionSlotKey)
-                    sectionDayCount[sectionDayKey] = dayCount + 1
-                    // Accumulate credit hours for this teacher
-                    teacherCreditHoursUsed[teacher.uid] =
-                        (teacherCreditHoursUsed[teacher.uid] ?: 0) + subject.creditHours
-                    sessionsScheduled++
+                        // Each session is 1 credit hour of weekly teaching load
+                        val teacher = teacherOrder.firstOrNull { t ->
+                            val teacherSlotKey = "${t.uid}_${slot.id}"
+                            val usedHours = teacherCreditHoursUsed[t.uid] ?: 0
+                            teacherSlotKey !in teacherSlotUsed &&
+                                teacherSlotKey !in unavailableSet &&
+                                (usedHours + 1) <= input.maxTeacherCreditHoursPerWeek
+                        } ?: continue
+
+                        val room = input.rooms.firstOrNull { r ->
+                            "${r.id}_${slot.id}" !in roomSlotUsed &&
+                                r.capacity >= section.maxCapacity
+                        } ?: input.rooms.firstOrNull { r ->
+                            "${r.id}_${slot.id}" !in roomSlotUsed
+                        } ?: continue
+
+                        entries.add(
+                            ScheduleEntry(
+                                id = "",
+                                scheduleId = "",
+                                sectionId = section.id,
+                                subjectId = subject.id,
+                                teacherId = teacher.uid,
+                                roomId = room.id,
+                                timeSlotId = slot.id,
+                                sectionName = if (section.streamName.isBlank()) {
+                                    section.name
+                                } else {
+                                    "${section.streamName} - ${section.name}"
+                                },
+                                subjectName = subject.name,
+                                teacherName = teacher.fullName,
+                                roomName = room.name,
+                                day = slot.day,
+                                startTime = slot.startTime,
+                                endTime = slot.endTime
+                            )
+                        )
+
+                        teacherSlotUsed.add("${teacher.uid}_${slot.id}")
+                        roomSlotUsed.add("${room.id}_${slot.id}")
+                        sectionSlotUsed.add(sectionSlotKey)
+                        sectionDayCount[sectionDayKey] = dayCount + 1
+                        scheduledDaysForSubject.add(slot.day)
+                        teacherCreditHoursUsed[teacher.uid] = (teacherCreditHoursUsed[teacher.uid] ?: 0) + 1
+                        sessionsScheduled++
+                    }
                 }
 
                 if (sessionsScheduled < sessionsNeeded) {
                     unscheduled.add(
                         "${section.name} — ${subject.name}: " +
-                        "scheduled $sessionsScheduled/$sessionsNeeded sessions"
+                            "scheduled $sessionsScheduled/$sessionsNeeded sessions"
                     )
                 }
             }

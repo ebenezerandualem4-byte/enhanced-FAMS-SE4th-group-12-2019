@@ -42,7 +42,7 @@ data class ScheduleUiState(
     val publishedEntries: List<ScheduleEntry> = emptyList(),
     val config: ScheduleConfig = ScheduleConfig(),
     val requirements: List<SubjectRequirement> = emptyList(),
-    val maxClassesPerDay: Int = 4,
+    val maxClassesPerDay: Int = 6,
     val isLoading: Boolean = false,
     val isGenerating: Boolean = false,
     val errorMessage: String? = null,

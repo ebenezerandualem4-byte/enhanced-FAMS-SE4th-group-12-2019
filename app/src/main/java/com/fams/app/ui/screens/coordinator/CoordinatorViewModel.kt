@@ -477,7 +477,15 @@ class CoordinatorViewModel(
                 val streamStudents = unassignedStudents.filter { it.streamId == stream.id }
                 if (streamStudents.isEmpty()) return@forEach
 
-                val neededCount = kotlin.math.ceil(streamStudents.size.toDouble() / maxCapacity).toInt()
+                val fullSections = streamStudents.size / maxCapacity
+                val remainder = streamStudents.size % maxCapacity
+                val neededCount = when {
+                    streamStudents.isEmpty() -> 0
+                    fullSections == 0 -> 1
+                    remainder > 0 && remainder * 2 < maxCapacity -> fullSections
+                    remainder > 0 -> fullSections + 1
+                    else -> fullSections
+                }
                 
                 for (i in 0 until neededCount) {
                     val name = "${stream.name} - ${'A' + i}"
@@ -614,18 +622,43 @@ class CoordinatorViewModel(
 
             val sectionFill = sections.associate { it.id to it.studentCount }.toMutableMap()
             val plannedAssignments = mutableListOf<Pair<String, Section>>()
+            var roundRobinCount = 0
 
-            for (student in unassigned) {
-                val eligibleSections = if (student.streamId.isBlank()) {
+            val unassignedByPool = unassigned.groupBy { it.streamId }
+            for ((streamId, poolStudents) in unassignedByPool) {
+                val eligibleSections = if (streamId.isBlank()) {
                     sections
                 } else {
-                    sections.filter { it.streamId == student.streamId }
+                    sections.filter { it.streamId == streamId }
                 }
-                val target = eligibleSections.firstOrNull {
-                    (sectionFill[it.id] ?: 0) < it.maxCapacity
-                } ?: continue
-                sectionFill[target.id] = (sectionFill[target.id] ?: 0) + 1
-                plannedAssignments.add(student.uid to target)
+                if (eligibleSections.isEmpty()) continue
+
+                val remaining = mutableListOf<User>()
+                for (student in poolStudents) {
+                    val target = eligibleSections.firstOrNull {
+                        (sectionFill[it.id] ?: 0) < it.maxCapacity
+                    }
+                    if (target != null) {
+                        sectionFill[target.id] = (sectionFill[target.id] ?: 0) + 1
+                        plannedAssignments.add(student.uid to target)
+                    } else {
+                        remaining.add(student)
+                    }
+                }
+
+                if (remaining.isNotEmpty()) {
+                    val refMax = eligibleSections.maxOf { it.maxCapacity }.coerceAtLeast(1)
+                    if (remaining.size * 2 < refMax) {
+                        var rrIndex = 0
+                        for (student in remaining) {
+                            val target = eligibleSections[rrIndex % eligibleSections.size]
+                            sectionFill[target.id] = (sectionFill[target.id] ?: 0) + 1
+                            plannedAssignments.add(student.uid to target)
+                            rrIndex++
+                            roundRobinCount++
+                        }
+                    }
+                }
             }
 
             if (plannedAssignments.isEmpty()) {
@@ -648,7 +681,9 @@ class CoordinatorViewModel(
                 errorMessage = errorText,
                 successMessage = if (errorText == null) {
                     buildString {
-                        append("$assigned students assigned to active-term sections.")
+                        append("$assigned students assigned to active-term sections")
+                        if (roundRobinCount > 0) append(" ($roundRobinCount via round-robin)")
+                        append(".")
                         val remaining = unassigned.size - assigned
                         if (remaining > 0) append(" $remaining still need placement.")
                     }
