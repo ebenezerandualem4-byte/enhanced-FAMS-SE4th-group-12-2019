@@ -6,6 +6,8 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.automirrored.filled.MenuBook
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -15,6 +17,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.fams.app.domain.model.ScheduleEntry
+import com.fams.app.ui.i18n.LocalAppStrings
 
 data class AcademicCourse(
     val id: String,
@@ -31,6 +34,7 @@ fun AcademicCoursesScreen(
     tabLabels: List<String>,
     courseContent: @Composable (course: AcademicCourse, selectedTab: Int) -> Unit
 ) {
+    val strings = LocalAppStrings.current
     val courses = remember(schedule) {
         schedule
             .groupBy { it.subjectId }
@@ -76,12 +80,12 @@ fun AcademicCoursesScreen(
 
             item {
                 Text(
-                    "My courses",
+                    strings.myCourses,
                     style = MaterialTheme.typography.titleLarge,
                     fontWeight = FontWeight.Bold
                 )
                 Text(
-                    "Choose a course to view its materials and activities.",
+                    strings.chooseCourseHint,
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -93,13 +97,13 @@ fun AcademicCoursesScreen(
                         value = searchQuery,
                         onValueChange = { searchQuery = it },
                         modifier = Modifier.fillMaxWidth(),
-                        placeholder = { Text("Search course or teacher") },
+                        placeholder = { Text(strings.searchCourseOrTeacher) },
                         singleLine = true,
-                        leadingIcon = { Icon(Icons.Default.Search, contentDescription = "Search") },
+                        leadingIcon = { Icon(Icons.Default.Search, contentDescription = strings.search) },
                         trailingIcon = {
                             if (searchQuery.isNotBlank()) {
                                 IconButton(onClick = { searchQuery = "" }) {
-                                    Icon(Icons.Default.Close, contentDescription = "Clear search")
+                                    Icon(Icons.Default.Close, contentDescription = strings.clearSearch)
                                 }
                             }
                         }
@@ -110,14 +114,14 @@ fun AcademicCoursesScreen(
             if (filteredCourses.isEmpty()) {
                 item {
                     CourseEmptyState(
-                        title = if (courses.isEmpty()) "No courses available" else "No matching courses",
-                        message = if (courses.isEmpty()) "Courses from your published schedule will appear here."
-                        else "Try a different course or teacher name."
+                        title = if (courses.isEmpty()) strings.noCoursesAvailable else strings.noMatchingCourses,
+                        message = if (courses.isEmpty()) strings.coursesEmptyHint
+                        else strings.tryDifferentCourse
                     )
                     if (searchQuery.isNotBlank()) {
                         Box(modifier = Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
                             TextButton(onClick = { searchQuery = "" }) {
-                                Text("Clear search")
+                                Text(strings.clearSearch)
                             }
                         }
                     }
@@ -172,6 +176,7 @@ fun AcademicCoursesScreen(
 
 @Composable
 private fun CourseOverview(courseCount: Int, sessionCount: Int) {
+    val strings = LocalAppStrings.current
     Surface(
         modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(20.dp),
@@ -187,7 +192,7 @@ private fun CourseOverview(courseCount: Int, sessionCount: Int) {
                 color = MaterialTheme.colorScheme.primary
             ) {
                 Icon(
-                    Icons.Default.MenuBook,
+                    Icons.AutoMirrored.Filled.MenuBook,
                     contentDescription = null,
                     tint = MaterialTheme.colorScheme.onPrimary,
                     modifier = Modifier.padding(12.dp)
@@ -195,12 +200,12 @@ private fun CourseOverview(courseCount: Int, sessionCount: Int) {
             }
             Column(modifier = Modifier.weight(1f)) {
                 Text(
-                    "Course workspace",
+                    strings.courseWorkspace,
                     style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.Bold
                 )
                 Text(
-                    "$courseCount courses · $sessionCount weekly sessions",
+                    "$courseCount ${strings.courses} · $sessionCount ${strings.weeklySessions}",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -211,6 +216,7 @@ private fun CourseOverview(courseCount: Int, sessionCount: Int) {
 
 @Composable
 private fun CourseCard(course: AcademicCourse, onClick: () -> Unit) {
+    val strings = LocalAppStrings.current
     ElevatedCard(
         modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(18.dp),
@@ -246,7 +252,7 @@ private fun CourseCard(course: AcademicCourse, onClick: () -> Unit) {
                 )
                 CourseMeta(
                     icon = Icons.Default.Person,
-                    value = course.teacherName.ifBlank { "Teacher not specified" }
+                    value = course.teacherName.ifBlank { strings.teacherNotSpecified }
                 )
                 Row(
                     modifier = Modifier.fillMaxWidth(),
@@ -296,6 +302,7 @@ private fun CourseCard(course: AcademicCourse, onClick: () -> Unit) {
 
 @Composable
 private fun CourseDetailHeader(course: AcademicCourse, onBack: () -> Unit) {
+    val strings = LocalAppStrings.current
     Surface(
         modifier = Modifier.fillMaxWidth(),
         color = MaterialTheme.colorScheme.primary
@@ -310,8 +317,8 @@ private fun CourseDetailHeader(course: AcademicCourse, onBack: () -> Unit) {
             ) {
                 IconButton(onClick = onBack) {
                     Icon(
-                        Icons.Default.ArrowBack,
-                        contentDescription = "Back to courses",
+                        Icons.AutoMirrored.Filled.ArrowBack,
+                        contentDescription = strings.backToCourses,
                         tint = MaterialTheme.colorScheme.onPrimary
                     )
                 }
@@ -323,7 +330,7 @@ private fun CourseDetailHeader(course: AcademicCourse, onBack: () -> Unit) {
                         color = MaterialTheme.colorScheme.onPrimary
                     )
                     Text(
-                        course.teacherName.ifBlank { "Teacher not specified" },
+                        course.teacherName.ifBlank { strings.teacherNotSpecified },
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onPrimary.copy(alpha = 0.82f)
                     )
@@ -333,7 +340,7 @@ private fun CourseDetailHeader(course: AcademicCourse, onBack: () -> Unit) {
                     color = MaterialTheme.colorScheme.onPrimary.copy(alpha = 0.16f)
                 ) {
                     Icon(
-                        Icons.Default.MenuBook,
+                        Icons.AutoMirrored.Filled.MenuBook,
                         contentDescription = null,
                         tint = MaterialTheme.colorScheme.onPrimary,
                         modifier = Modifier.padding(10.dp)
@@ -348,15 +355,13 @@ private fun CourseDetailHeader(course: AcademicCourse, onBack: () -> Unit) {
                 horizontalArrangement = Arrangement.spacedBy(16.dp)
             ) {
                 Text(
-                    "${course.sessionCount} weekly ${
-                        if (course.sessionCount == 1) "session" else "sessions"
-                    }",
+                    "${course.sessionCount} ${strings.weeklySessions}",
                     style = MaterialTheme.typography.labelMedium,
                     color = MaterialTheme.colorScheme.onPrimary.copy(alpha = 0.86f)
                 )
                 if (course.roomName.isNotBlank()) {
                     Text(
-                        "Room ${course.roomName}",
+                        "${strings.roomLabel} ${course.roomName}",
                         style = MaterialTheme.typography.labelMedium,
                         color = MaterialTheme.colorScheme.onPrimary.copy(alpha = 0.86f)
                     )
@@ -402,7 +407,7 @@ private fun CourseEmptyState(title: String, message: String) {
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             Icon(
-                Icons.Default.MenuBook,
+                Icons.AutoMirrored.Filled.MenuBook,
                 contentDescription = null,
                 modifier = Modifier.size(48.dp),
                 tint = MaterialTheme.colorScheme.onSurfaceVariant
