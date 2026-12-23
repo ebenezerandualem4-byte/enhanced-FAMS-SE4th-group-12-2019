@@ -7,6 +7,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.Assignment
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -20,6 +21,7 @@ import com.fams.app.domain.model.ScheduleEntry
 import com.fams.app.ui.components.FamsStatCard
 import com.fams.app.ui.components.HomeSectionHeader
 import com.fams.app.ui.components.HomeWelcomeHeader
+import com.fams.app.ui.i18n.LocalAppStrings
 import java.text.SimpleDateFormat
 import java.util.*
 
@@ -29,6 +31,7 @@ fun TeacherHomeScreen(
     viewModel: TeacherViewModel,
     onSignOut: () -> Unit
 ) {
+    val strings = LocalAppStrings.current
     val pendingGrading = state.submissions.count { it.grade == null }
     val unreadNotifs = state.notifications.count { !it.isRead }
 
@@ -38,8 +41,8 @@ fun TeacherHomeScreen(
     ) {
         item {
             HomeWelcomeHeader(
-                roleLabel = "Faculty Instructor",
-                title = "Welcome, ${state.currentUser?.fullName ?: "Instructor"}",
+                roleLabel = strings.facultyInstructor,
+                title = "${strings.welcome}, ${state.currentUser?.fullName ?: strings.instructor}",
                 subtitle = SimpleDateFormat("EEEE, MMM d, yyyy", Locale.getDefault()).format(Date())
             )
         }
@@ -52,7 +55,7 @@ fun TeacherHomeScreen(
                         .weight(1f)
                         .clickable { viewModel.navigateToTab(1) },
                     Icons.Default.Today,
-                    "Today's Classes",
+                    strings.todaysClasses,
                     state.todayClasses.size.toString(),
                     MaterialTheme.colorScheme.primaryContainer
                 )
@@ -60,8 +63,8 @@ fun TeacherHomeScreen(
                     Modifier
                         .weight(1f)
                         .clickable { viewModel.triggerQuickAction(2) },
-                    Icons.Default.Assignment,
-                    "Pending Grading",
+                    Icons.AutoMirrored.Filled.Assignment,
+                    strings.pendingGrading,
                     pendingGrading.toString(),
                     MaterialTheme.colorScheme.secondaryContainer
                 )
@@ -73,14 +76,14 @@ fun TeacherHomeScreen(
                         .weight(1f)
                         .clickable { viewModel.triggerQuickAction(3) },
                     Icons.Default.Quiz,
-                    "Active Quizzes",
+                    strings.activeQuizzes,
                     state.quizzes.count { it.isAvailable }.toString(),
                     MaterialTheme.colorScheme.tertiaryContainer
                 )
                 FamsStatCard(
                     Modifier.weight(1f),
                     Icons.Default.Notifications,
-                    "Notifications",
+                    strings.notifications,
                     unreadNotifs.toString(),
                     MaterialTheme.colorScheme.surfaceVariant
                 )
@@ -90,8 +93,8 @@ fun TeacherHomeScreen(
         // Today's schedule
         item {
             HomeSectionHeader(
-                title = "Today's Classes",
-                actionLabel = if (state.schedule.isNotEmpty()) "Full Schedule" else null,
+                title = strings.todaysClasses,
+                actionLabel = if (state.schedule.isNotEmpty()) strings.fullSchedule else null,
                 onAction = if (state.schedule.isNotEmpty()) { { viewModel.navigateToTab(1) } } else null
             )
         }
@@ -104,7 +107,7 @@ fun TeacherHomeScreen(
                     colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
                 ) {
                     Text(
-                        "No classes scheduled for today.",
+                        strings.noClassesToday,
                         modifier = Modifier.padding(18.dp),
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -121,26 +124,26 @@ fun TeacherHomeScreen(
 
         // Quick actions
         item {
-            HomeSectionHeader(title = "Quick Actions")
+            HomeSectionHeader(title = strings.quickActions)
             Spacer(Modifier.height(10.dp))
             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                QuickActionButton(Modifier.weight(1f), Icons.Default.HowToReg, "Attendance") {
+                QuickActionButton(Modifier.weight(1f), Icons.Default.HowToReg, strings.attendance) {
                     viewModel.triggerQuickAction(0)
                 }
-                QuickActionButton(Modifier.weight(1f), Icons.Default.Upload, "Material") {
+                QuickActionButton(Modifier.weight(1f), Icons.Default.Upload, strings.material) {
                     viewModel.triggerQuickAction(1)
                 }
-                QuickActionButton(Modifier.weight(1f), Icons.Default.Assignment, "Assignment") {
+                QuickActionButton(Modifier.weight(1f), Icons.AutoMirrored.Filled.Assignment, strings.assignment) {
                     viewModel.triggerQuickAction(2)
                 }
-                QuickActionButton(Modifier.weight(1f), Icons.Default.Quiz, "Quiz") {
+                QuickActionButton(Modifier.weight(1f), Icons.Default.Quiz, strings.quiz) {
                     viewModel.triggerQuickAction(3)
                 }
             }
         }
 
         // Recent notifications
-        item { HomeSectionHeader(title = "Recent Notifications") }
+        item { HomeSectionHeader(title = strings.recentNotifications) }
         if (state.notifications.isEmpty()) {
             item {
                 Card(
@@ -150,7 +153,7 @@ fun TeacherHomeScreen(
                     colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
                 ) {
                     Text(
-                        "You're all caught up. No recent notifications.",
+                        strings.noRecentNotifications,
                         modifier = Modifier.padding(18.dp),
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
@@ -240,6 +243,7 @@ fun QuickActionButton(
 
 @Composable
 fun NotificationCard(notif: AppNotification, onMarkRead: () -> Unit) {
+    val strings = LocalAppStrings.current
     Card(
         modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(16.dp),
@@ -266,7 +270,7 @@ fun NotificationCard(notif: AppNotification, onMarkRead: () -> Unit) {
                 )
             }
             if (!notif.isRead) {
-                TextButton(onClick = onMarkRead) { Text("Mark Read") }
+                TextButton(onClick = onMarkRead) { Text(strings.markRead) }
             }
         }
     }
