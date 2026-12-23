@@ -16,6 +16,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.fams.app.domain.model.AppNotification
+import com.fams.app.ui.i18n.FamsStrings
+import com.fams.app.ui.i18n.LocalAppStrings
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -28,6 +30,7 @@ fun NotificationsSheet(
     onMarkRead: (String) -> Unit,
     onDismiss: () -> Unit
 ) {
+    val strings = LocalAppStrings.current
     val sortedNotifications = notifications.sortedWith(
         compareByDescending<AppNotification> { !it.isRead }
             .thenByDescending { it.createdAt }
@@ -68,13 +71,13 @@ fun NotificationsSheet(
                     }
                     Column {
                         Text(
-                            "Notifications",
+                            strings.notifications,
                             style = MaterialTheme.typography.titleLarge,
                             fontWeight = FontWeight.Bold
                         )
                         Text(
-                            if (unreadCount == 0) "You're all caught up"
-                            else "$unreadCount unread",
+                            if (unreadCount == 0) strings.youAreAllCaughtUp
+                            else "$unreadCount ${strings.unread}",
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
@@ -83,7 +86,7 @@ fun NotificationsSheet(
                 IconButton(onClick = onDismiss) {
                     Icon(
                         Icons.Default.Close,
-                        contentDescription = "Close notifications"
+                        contentDescription = strings.closeNotifications
                     )
                 }
             }
@@ -113,7 +116,8 @@ private fun NotificationCard(
     notification: AppNotification,
     onMarkRead: (String) -> Unit
 ) {
-    val presentation = notificationPresentation(notification.type)
+    val strings = LocalAppStrings.current
+    val presentation = notificationPresentation(notification.type, strings)
 
     ElevatedCard(
         modifier = Modifier.fillMaxWidth(),
@@ -166,7 +170,7 @@ private fun NotificationCard(
                             color = MaterialTheme.colorScheme.primary
                         ) {
                             Text(
-                                "NEW",
+                                strings.newBadge,
                                 modifier = Modifier.padding(horizontal = 7.dp, vertical = 3.dp),
                                 style = MaterialTheme.typography.labelSmall,
                                 fontWeight = FontWeight.Bold,
@@ -188,7 +192,7 @@ private fun NotificationCard(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Text(
-                        notificationTime(notification.createdAt),
+                        notificationTime(notification.createdAt, strings),
                         style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -203,7 +207,7 @@ private fun NotificationCard(
                                 modifier = Modifier.size(16.dp)
                             )
                             Spacer(Modifier.width(4.dp))
-                            Text("Mark read")
+                            Text(strings.markRead)
                         }
                     }
                 }
@@ -214,6 +218,7 @@ private fun NotificationCard(
 
 @Composable
 private fun EmptyNotifications() {
+    val strings = LocalAppStrings.current
     Column(
         modifier = Modifier
             .fillMaxWidth()
@@ -235,12 +240,12 @@ private fun EmptyNotifications() {
             )
         }
         Text(
-            "No notifications yet",
+            strings.noNotificationsYet,
             style = MaterialTheme.typography.titleMedium,
             fontWeight = FontWeight.Bold
         )
         Text(
-            "Important updates and reminders will appear here.",
+            strings.notificationsEmptyHint,
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             textAlign = TextAlign.Center
@@ -254,37 +259,37 @@ private data class NotificationPresentation(
     val defaultTitle: String
 )
 
-private fun notificationPresentation(type: String): NotificationPresentation =
+private fun notificationPresentation(type: String, strings: FamsStrings): NotificationPresentation =
     when (type.lowercase(Locale.getDefault())) {
         "deadline_reminder" -> NotificationPresentation(
             Icons.Default.Event,
             Color(0xFFF59E0B),
-            "Upcoming deadline"
+            strings.upcomingDeadline
         )
         "announcement" -> NotificationPresentation(
             Icons.Default.Campaign,
             Color(0xFF0088C2),
-            "Announcement"
+            strings.announcement
         )
         "attendance" -> NotificationPresentation(
             Icons.Default.HowToReg,
             Color(0xFF16A34A),
-            "Attendance update"
+            strings.attendanceUpdate
         )
         "grade" -> NotificationPresentation(
             Icons.Default.Grade,
             Color(0xFF7C3AED),
-            "Grade update"
+            strings.gradeUpdate
         )
         else -> NotificationPresentation(
             Icons.Default.Notifications,
             Color(0xFF0088C2),
-            "Notification"
+            strings.notification
         )
     }
 
-private fun notificationTime(createdAt: Long): String {
-    if (createdAt <= 0L) return "Recently"
+private fun notificationTime(createdAt: Long, strings: FamsStrings): String {
+    if (createdAt <= 0L) return strings.recently
 
     val difference = (System.currentTimeMillis() - createdAt).coerceAtLeast(0L)
     val minutes = TimeUnit.MILLISECONDS.toMinutes(difference)
@@ -292,10 +297,10 @@ private fun notificationTime(createdAt: Long): String {
     val days = TimeUnit.MILLISECONDS.toDays(difference)
 
     return when {
-        minutes < 1L -> "Just now"
-        minutes < 60L -> "$minutes min ago"
-        hours < 24L -> "$hours hr ago"
-        days < 7L -> "$days d ago"
+        minutes < 1L -> strings.justNow
+        minutes < 60L -> "$minutes ${strings.minAgo}"
+        hours < 24L -> "$hours ${strings.hrAgo}"
+        days < 7L -> "$days ${strings.dAgo}"
         else -> SimpleDateFormat("MMM d, HH:mm", Locale.getDefault()).format(Date(createdAt))
     }
 }
