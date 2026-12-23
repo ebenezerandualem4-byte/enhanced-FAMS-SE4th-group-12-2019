@@ -29,6 +29,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.fams.app.ui.i18n.AppLanguage
 import com.fams.app.ui.i18n.FontScaleOption
@@ -62,7 +63,7 @@ fun AccessibilitySettingsCard(modifier: Modifier = Modifier) {
                     fontWeight = FontWeight.SemiBold
                 )
                 Text(
-                    text = "Choose your interface language and readable text size.",
+                    text = strings.accessibilitySubtitle,
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -93,8 +94,8 @@ fun AccessibilitySettingsCard(modifier: Modifier = Modifier) {
                     AppLanguage.values().forEach { lang ->
                         val selected = settings.language == lang
                         val subtitle = when (lang) {
-                            AppLanguage.ENGLISH -> "Default academic interface"
-                            AppLanguage.AMHARIC -> "የአማርኛ በይነገጽ"
+                            AppLanguage.ENGLISH -> strings.englishSubtitle
+                            AppLanguage.AMHARIC -> strings.amharicSubtitle
                         }
                         Surface(
                             modifier = Modifier
@@ -180,7 +181,12 @@ fun AccessibilitySettingsCard(modifier: Modifier = Modifier) {
                                     modifier = Modifier.fillMaxWidth(),
                                     contentAlignment = Alignment.Center
                                 ) {
-                                    Text(label, maxLines = 1)
+                                    Text(
+                                        label,
+                                        maxLines = 1,
+                                        softWrap = false,
+                                        overflow = TextOverflow.Ellipsis
+                                    )
                                 }
                             },
                             modifier = Modifier.weight(1f)
@@ -199,14 +205,14 @@ fun AccessibilitySettingsCard(modifier: Modifier = Modifier) {
                         verticalArrangement = Arrangement.spacedBy(4.dp)
                     ) {
                         Text(
-                            text = "Preview",
+                            text = strings.preview,
                             style = MaterialTheme.typography.labelSmall,
                             color = MaterialTheme.colorScheme.primary,
                             fontWeight = FontWeight.SemiBold
                         )
                         Spacer(Modifier.height(1.dp))
                         Text(
-                            text = "Debre Birhan University • Freshman Academic Management System",
+                            text = strings.previewText,
                             style = MaterialTheme.typography.bodyMedium,
                             color = MaterialTheme.colorScheme.onSurface
                         )
