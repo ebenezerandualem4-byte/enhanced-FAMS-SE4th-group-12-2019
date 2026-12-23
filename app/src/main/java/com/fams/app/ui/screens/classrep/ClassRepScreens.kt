@@ -10,6 +10,7 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.Assignment
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -34,6 +35,7 @@ fun ClassRepHomeScreen(
     viewModel: ClassRepViewModel,
     onNavigateToTab: (Int) -> Unit = {}
 ) {
+    val strings = LocalAppStrings.current
     val presentCount = state.attendanceRecords.count { it.status == AttendanceStatus.PRESENT }
     val myAttendanceRate = if (state.attendanceRecords.isEmpty()) 0
     else ((presentCount.toFloat() / state.attendanceRecords.size) * 100f).toInt()
@@ -51,8 +53,8 @@ fun ClassRepHomeScreen(
     ) {
         item {
             HomeWelcomeHeader(
-                roleLabel = "Class Representative",
-                title = state.currentUser?.fullName ?: "Class Representative",
+                roleLabel = strings.classRepresentative,
+                title = state.currentUser?.fullName ?: strings.classRepresentative,
                 subtitle = contextSubtitle
             )
         }
@@ -64,7 +66,7 @@ fun ClassRepHomeScreen(
                         .weight(1f)
                         .clickable { onNavigateToTab(1) },
                     Icons.Default.Today,
-                    "Today's Classes",
+                    strings.todaysClasses,
                     state.todayClasses.size.toString(),
                     MaterialTheme.colorScheme.primaryContainer
                 )
@@ -73,7 +75,7 @@ fun ClassRepHomeScreen(
                         .weight(1f)
                         .clickable { onNavigateToTab(2) },
                     Icons.Default.BarChart,
-                    "My Attendance",
+                    strings.myAttendance,
                     "$myAttendanceRate%",
                     MaterialTheme.colorScheme.secondaryContainer
                 )
@@ -84,8 +86,8 @@ fun ClassRepHomeScreen(
                     Modifier
                         .weight(1f)
                         .clickable { onNavigateToTab(2) },
-                    Icons.Default.Assignment,
-                    "Assignments",
+                    Icons.AutoMirrored.Filled.Assignment,
+                    strings.assignments,
                     state.assignments.size.toString(),
                     MaterialTheme.colorScheme.tertiaryContainer
                 )
@@ -94,7 +96,7 @@ fun ClassRepHomeScreen(
                         .weight(1f)
                         .clickable { onNavigateToTab(4) },
                     Icons.Default.Campaign,
-                    "Announcements",
+                    strings.announcements,
                     state.announcements.size.toString(),
                     MaterialTheme.colorScheme.surfaceVariant
                 )
@@ -103,8 +105,8 @@ fun ClassRepHomeScreen(
 
         item {
             HomeSectionHeader(
-                title = "Today's Classes",
-                actionLabel = if (state.schedule.isNotEmpty()) "Full Schedule" else null,
+                title = strings.todaysClasses,
+                actionLabel = if (state.schedule.isNotEmpty()) strings.fullSchedule else null,
                 onAction = if (state.schedule.isNotEmpty()) { { onNavigateToTab(1) } } else null
             )
         }
@@ -117,7 +119,7 @@ fun ClassRepHomeScreen(
                     colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
                 ) {
                     Text(
-                        "No classes scheduled today.",
+                        strings.noClassesToday,
                         modifier = Modifier.padding(18.dp),
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -159,8 +161,8 @@ fun ClassRepHomeScreen(
 
         item {
             HomeSectionHeader(
-                title = "Announcements",
-                actionLabel = if (state.announcements.isNotEmpty()) "View All" else null,
+                title = strings.announcements,
+                actionLabel = if (state.announcements.isNotEmpty()) strings.viewAll else null,
                 onAction = if (state.announcements.isNotEmpty()) { { onNavigateToTab(4) } } else null
             )
         }
@@ -173,7 +175,7 @@ fun ClassRepHomeScreen(
                     colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
                 ) {
                     Text(
-                        "No announcements posted yet.",
+                        strings.noAnnouncementsYet,
                         modifier = Modifier.padding(18.dp),
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant

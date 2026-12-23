@@ -3,6 +3,7 @@ package com.fams.app.ui.screens.teacher
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.*
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material.icons.outlined.*
 import androidx.compose.material3.*
@@ -88,7 +89,7 @@ fun TeacherDashboard(
                     navigationIcon = {
                         if (showSettings) {
                             IconButton(onClick = { showSettings = false }) {
-                                Icon(Icons.Default.ArrowBack, contentDescription = "Back")
+                                Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = strings.back)
                             }
                         }
                     },
@@ -98,7 +99,7 @@ fun TeacherDashboard(
                             if (unread > 0) Badge { Text(unread.toString()) }
                         }) {
                             IconButton(onClick = { showNotifications = true }) {
-                                Icon(Icons.Default.Notifications, contentDescription = "Notifications")
+                                Icon(Icons.Default.Notifications, contentDescription = strings.notifications)
                             }
                         }
                         IconButton(onClick = {
@@ -106,7 +107,7 @@ fun TeacherDashboard(
                                 if (drawerState.isOpen) drawerState.close() else drawerState.open()
                             }
                         }) {
-                            Icon(Icons.Default.Person, contentDescription = "Profile")
+                            Icon(Icons.Default.Person, contentDescription = strings.profile)
                         }
                         IconButton(onClick = onThemeToggle) {
                             Icon(

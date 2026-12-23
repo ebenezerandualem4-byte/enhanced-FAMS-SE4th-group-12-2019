@@ -3,6 +3,7 @@ package com.fams.app.ui.screens.classrep
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.*
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.MenuBook
 import androidx.compose.material.icons.automirrored.outlined.MenuBook
 import androidx.compose.material.icons.filled.*
@@ -106,7 +107,7 @@ fun ClassRepDashboard(
                     navigationIcon = {
                         if (showSettings) {
                             IconButton(onClick = { showSettings = false }) {
-                                Icon(Icons.Default.ArrowBack, contentDescription = "Back")
+                                Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = strings.back)
                             }
                         }
                     },
@@ -116,7 +117,7 @@ fun ClassRepDashboard(
                             if (unread > 0) Badge { Text(unread.toString()) }
                         }) {
                             IconButton(onClick = { showNotifications = true }) {
-                                Icon(Icons.Default.Notifications, contentDescription = "Notifications")
+                                Icon(Icons.Default.Notifications, contentDescription = strings.notifications)
                             }
                         }
                         IconButton(onClick = {
@@ -124,7 +125,7 @@ fun ClassRepDashboard(
                                 if (drawerState.isOpen) drawerState.close() else drawerState.open()
                             }
                         }) {
-                            Icon(Icons.Default.Person, contentDescription = "Profile")
+                            Icon(Icons.Default.Person, contentDescription = strings.profile)
                         }
                         IconButton(onClick = onThemeToggle) {
                             Icon(
@@ -215,10 +216,11 @@ fun ClassRepDashboard(
 @Composable
 private fun ClassRepCommsScreen(state: ClassRepUiState, viewModel: ClassRepViewModel) {
     var subTab by rememberSaveable { mutableIntStateOf(0) }
+    val strings = LocalAppStrings.current
     Column(modifier = Modifier.fillMaxSize()) {
         TabRow(selectedTabIndex = subTab) {
-            Tab(selected = subTab == 0, onClick = { subTab = 0 }, text = { Text("Announcements") })
-            Tab(selected = subTab == 1, onClick = { subTab = 1 }, text = { Text("Chat") })
+            Tab(selected = subTab == 0, onClick = { subTab = 0 }, text = { Text(strings.announcements) })
+            Tab(selected = subTab == 1, onClick = { subTab = 1 }, text = { Text(strings.chat) })
         }
         when (subTab) {
             0 -> AnnouncementsScreen(
