@@ -39,6 +39,7 @@ import com.fams.app.domain.analytics.StudentRiskSummary
 import com.fams.app.domain.model.AttendanceRecord
 import com.fams.app.domain.model.AttendanceStatus
 import com.fams.app.domain.model.TeacherAttendanceRecord
+import com.fams.app.ui.i18n.LocalAppStrings
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -53,10 +54,11 @@ import androidx.compose.foundation.layout.RowScope
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun CoordinatorAttendanceTab(uiState: CoordinatorUiState, viewModel: CoordinatorViewModel) {
+    val strings = LocalAppStrings.current
     val sectionMap = uiState.sections.associateBy { it.id }
     val selectedSectionName = when (uiState.attendanceSectionId) {
-        "All" -> "All sections"
-        else -> sectionMap[uiState.attendanceSectionId]?.name ?: "All sections"
+        "All" -> strings.allSections
+        else -> sectionMap[uiState.attendanceSectionId]?.name ?: strings.allSections
     }
 
     var sectionMenuExpanded by remember { mutableStateOf(false) }
@@ -151,8 +153,8 @@ fun CoordinatorAttendanceTab(uiState: CoordinatorUiState, viewModel: Coordinator
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Column(modifier = Modifier.weight(1f)) {
-                        Text("Attendance Monitoring", style = MaterialTheme.typography.titleLarge)
-                        val dateSummary = uiState.attendanceDate.ifBlank { "All dates" }
+                        Text(strings.attendanceMonitoring, style = MaterialTheme.typography.titleLarge)
+                        val dateSummary = uiState.attendanceDate.ifBlank { strings.allDates }
                         Text(
                             "$selectedSectionName · $dateSummary",
                             style = MaterialTheme.typography.bodySmall,
@@ -165,7 +167,7 @@ fun CoordinatorAttendanceTab(uiState: CoordinatorUiState, viewModel: Coordinator
                         ) {
                             Icon(
                                 Icons.Default.Tune,
-                                contentDescription = if (showFilters) "Hide filters" else "Show filters",
+                                contentDescription = if (showFilters) strings.hideFilters else strings.showFilters,
                                 tint = if (showFilters || uiState.attendanceSectionId != "All" || uiState.attendanceDate.isNotBlank())
                                     MaterialTheme.colorScheme.primary
                                 else MaterialTheme.colorScheme.onSurfaceVariant
@@ -175,7 +177,7 @@ fun CoordinatorAttendanceTab(uiState: CoordinatorUiState, viewModel: Coordinator
                             onClick = viewModel::loadAttendanceSummary,
                             enabled = !uiState.attendanceLoading
                         ) {
-                            Icon(Icons.Default.Refresh, contentDescription = "Refresh attendance")
+                            Icon(Icons.Default.Refresh, contentDescription = strings.refreshAttendance)
                         }
                     }
                 }
@@ -185,14 +187,14 @@ fun CoordinatorAttendanceTab(uiState: CoordinatorUiState, viewModel: Coordinator
                     onValueChange = { searchQuery = it },
                     modifier = Modifier.fillMaxWidth(),
                     placeholder = {
-                        Text(if (audienceTab == 0) "Search student or subject" else "Search teacher or subject")
+                        Text(if (audienceTab == 0) strings.searchStudentOrSubject else strings.searchTeacherOrSubject)
                     },
                     singleLine = true,
-                    leadingIcon = { Icon(Icons.Default.Search, contentDescription = "Search") },
+                    leadingIcon = { Icon(Icons.Default.Search, contentDescription = strings.search) },
                     trailingIcon = {
                         if (searchQuery.isNotBlank()) {
                             IconButton(onClick = { searchQuery = "" }) {
-                                Icon(Icons.Default.Close, contentDescription = "Clear search")
+                                Icon(Icons.Default.Close, contentDescription = strings.clearSearch)
                             }
                         }
                     }
@@ -217,7 +219,7 @@ fun CoordinatorAttendanceTab(uiState: CoordinatorUiState, viewModel: Coordinator
                                     value = selectedSectionName,
                                     onValueChange = {},
                                     readOnly = true,
-                                    label = { Text("Section") },
+                                    label = { Text(strings.section) },
                                     trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(sectionMenuExpanded) },
                                     singleLine = true,
                                     modifier = Modifier.fillMaxWidth().menuAnchor()
@@ -227,7 +229,7 @@ fun CoordinatorAttendanceTab(uiState: CoordinatorUiState, viewModel: Coordinator
                                     onDismissRequest = { sectionMenuExpanded = false }
                                 ) {
                                     DropdownMenuItem(
-                                        text = { Text("All sections") },
+                                        text = { Text(strings.allSections) },
                                         onClick = {
                                             sectionMenuExpanded = false
                                             viewModel.updateAttendanceSection("All")
@@ -255,8 +257,8 @@ fun CoordinatorAttendanceTab(uiState: CoordinatorUiState, viewModel: Coordinator
                                     onValueChange = {},
                                     enabled = false,
                                     readOnly = true,
-                                    label = { Text("Date") },
-                                    placeholder = { Text("All dates") },
+                                    label = { Text(strings.date) },
+                                    placeholder = { Text(strings.allDates) },
                                     trailingIcon = { Icon(Icons.Default.CalendarToday, contentDescription = null) },
                                     colors = OutlinedTextFieldDefaults.colors(
                                         disabledTextColor = MaterialTheme.colorScheme.onSurface,
@@ -282,12 +284,12 @@ fun CoordinatorAttendanceTab(uiState: CoordinatorUiState, viewModel: Coordinator
                             FilterChip(
                                 selected = uiState.attendanceDate == todayIso,
                                 onClick = { viewModel.updateAttendanceDate(todayIso) },
-                                label = { Text("Today") }
+                                label = { Text(strings.today) }
                             )
                             FilterChip(
                                 selected = uiState.attendanceDate.isBlank(),
                                 onClick = { viewModel.updateAttendanceDate("") },
-                                label = { Text("All dates") }
+                                label = { Text(strings.allDates) }
                             )
                             Spacer(Modifier.weight(1f))
                             OutlinedButton(
@@ -300,7 +302,7 @@ fun CoordinatorAttendanceTab(uiState: CoordinatorUiState, viewModel: Coordinator
                             ) {
                                 Icon(Icons.Default.PictureAsPdf, contentDescription = null, modifier = Modifier.size(16.dp))
                                 Spacer(Modifier.width(4.dp))
-                                Text("PDF")
+                                Text(strings.pdf)
                             }
                             OutlinedButton(
                                 onClick = {
@@ -312,7 +314,7 @@ fun CoordinatorAttendanceTab(uiState: CoordinatorUiState, viewModel: Coordinator
                             ) {
                                 Icon(Icons.Default.TableChart, contentDescription = null, modifier = Modifier.size(16.dp))
                                 Spacer(Modifier.width(4.dp))
-                                Text("Excel")
+                                Text(strings.excel)
                             }
                         }
                     }
@@ -320,6 +322,7 @@ fun CoordinatorAttendanceTab(uiState: CoordinatorUiState, viewModel: Coordinator
             }
         }
 
+<<<<<<< HEAD
         CoordinatorSegmentBar(
             labels = listOf("Students", "Teachers"),
             selectedIndex = audienceTab,
@@ -331,6 +334,20 @@ fun CoordinatorAttendanceTab(uiState: CoordinatorUiState, viewModel: Coordinator
                 "${uiState.attendanceRecords.size} student records"
             else "${uiState.teacherAttendanceRecords.size} teacher records"
         )
+=======
+        SecondaryTabRow(selectedTabIndex = audienceTab) {
+            Tab(
+                selected = audienceTab == 0,
+                onClick = { audienceTab = 0; statusFilter = null },
+                text = { Text("${strings.students} (${uiState.attendanceRecords.size})") }
+            )
+            Tab(
+                selected = audienceTab == 1,
+                onClick = { audienceTab = 1; statusFilter = null },
+                text = { Text("${strings.teachers} (${uiState.teacherAttendanceRecords.size})") }
+            )
+        }
+>>>>>>> 6bb5af5c2b1719f62e6fd437951fdfd79b1c5c64
 
         LazyColumn(
             modifier = Modifier.weight(1f),
@@ -357,19 +374,19 @@ fun CoordinatorAttendanceTab(uiState: CoordinatorUiState, viewModel: Coordinator
                 item {
                     Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                         SummaryCard(
-                            title = "Entries",
+                            title = strings.entries,
                             value = attendanceCount.toString(),
                             icon = Icons.Default.Group,
                             containerColor = MaterialTheme.colorScheme.primaryContainer
                         )
                         SummaryCard(
-                            title = "Present",
+                            title = strings.present,
                             value = presentCount.toString(),
                             icon = Icons.Default.CheckCircle,
                             containerColor = MaterialTheme.colorScheme.secondaryContainer
                         )
                         SummaryCard(
-                            title = "Absent",
+                            title = strings.absent,
                             value = absentCount.toString(),
                             icon = Icons.Default.Warning,
                             containerColor = MaterialTheme.colorScheme.errorContainer
@@ -385,9 +402,9 @@ fun CoordinatorAttendanceTab(uiState: CoordinatorUiState, viewModel: Coordinator
                                 horizontalArrangement = Arrangement.SpaceBetween,
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
-                                Text("Student Attendance Rate", style = MaterialTheme.typography.titleMedium)
+                                Text(strings.studentAttendanceRate, style = MaterialTheme.typography.titleMedium)
                                 Text(
-                                    "$presentCount present · $lateCount late · $absentCount absent",
+                                    "$presentCount ${strings.present} · $lateCount ${strings.late} · $absentCount ${strings.absent}",
                                     style = MaterialTheme.typography.labelSmall,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
@@ -411,7 +428,7 @@ fun CoordinatorAttendanceTab(uiState: CoordinatorUiState, viewModel: Coordinator
 
                 if (atRiskStudents.isNotEmpty()) {
                     item {
-                        Text("At-Risk Students (< 75%)", style = MaterialTheme.typography.titleMedium)
+                        Text("${strings.atRiskStudents} (< 75%)", style = MaterialTheme.typography.titleMedium)
                     }
                     items(atRiskStudents, key = { "risk_${it.studentId}" }) { student ->
                         val isWarned = student.studentId in warnedStudentIds
@@ -429,16 +446,46 @@ fun CoordinatorAttendanceTab(uiState: CoordinatorUiState, viewModel: Coordinator
                 }
 
                 item {
-                    Text("Student Records (${filteredStudentRecords.size})", style = MaterialTheme.typography.titleMedium)
+                    Text("${strings.studentRecords} (${filteredStudentRecords.size})", style = MaterialTheme.typography.titleMedium)
                 }
 
                 if (uiState.attendanceRecords.isNotEmpty()) {
                     item {
+<<<<<<< HEAD
                         AttendanceStatusBar(
                             statusFilter = statusFilter,
                             onSelected = { statusFilter = it },
                             counts = listOf(uiState.attendanceRecords.size, presentCount, lateCount, absentCount)
                         )
+=======
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .horizontalScroll(rememberScrollState()),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            FilterChip(
+                                selected = statusFilter == null,
+                                onClick = { statusFilter = null },
+                                label = { Text("${strings.all} (${uiState.attendanceRecords.size})") }
+                            )
+                            FilterChip(
+                                selected = statusFilter == AttendanceStatus.PRESENT,
+                                onClick = { statusFilter = AttendanceStatus.PRESENT },
+                                label = { Text("${strings.present} ($presentCount)") }
+                            )
+                            FilterChip(
+                                selected = statusFilter == AttendanceStatus.LATE,
+                                onClick = { statusFilter = AttendanceStatus.LATE },
+                                label = { Text("${strings.late} ($lateCount)") }
+                            )
+                            FilterChip(
+                                selected = statusFilter == AttendanceStatus.ABSENT,
+                                onClick = { statusFilter = AttendanceStatus.ABSENT },
+                                label = { Text("${strings.absent} ($absentCount)") }
+                            )
+                        }
+>>>>>>> 6bb5af5c2b1719f62e6fd437951fdfd79b1c5c64
                     }
                 }
 
@@ -455,9 +502,9 @@ fun CoordinatorAttendanceTab(uiState: CoordinatorUiState, viewModel: Coordinator
                             statusFilter != null ||
                             searchQuery.isNotBlank()
                         AttendanceEmptyState(
-                            title = "No attendance records",
-                            message = if (hasFilter) "No records match the selected filters."
-                            else "Attendance records will appear here once sessions are recorded.",
+                            title = strings.noAttendanceRecords,
+                            message = if (hasFilter) strings.noMatchingFilters
+                            else strings.attendanceEmptyHint,
                             showReset = hasFilter,
                             onReset = {
                                 statusFilter = null
@@ -487,19 +534,19 @@ fun CoordinatorAttendanceTab(uiState: CoordinatorUiState, viewModel: Coordinator
                 item {
                     Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                         SummaryCard(
-                            title = "Sessions",
+                            title = strings.sessions,
                             value = teacherRecords.size.toString(),
                             icon = Icons.Default.Group,
                             containerColor = MaterialTheme.colorScheme.primaryContainer
                         )
                         SummaryCard(
-                            title = "Present",
+                            title = strings.present,
                             value = teacherPresent.toString(),
                             icon = Icons.Default.CheckCircle,
                             containerColor = MaterialTheme.colorScheme.secondaryContainer
                         )
                         SummaryCard(
-                            title = "Absent",
+                            title = strings.absent,
                             value = teacherAbsent.toString(),
                             icon = Icons.Default.Warning,
                             containerColor = MaterialTheme.colorScheme.errorContainer
@@ -508,16 +555,46 @@ fun CoordinatorAttendanceTab(uiState: CoordinatorUiState, viewModel: Coordinator
                 }
 
                 item {
-                    Text("Teacher Attendance Records (${filteredTeacherRecords.size})", style = MaterialTheme.typography.titleMedium)
+                    Text("${strings.teacherAttendanceRecords} (${filteredTeacherRecords.size})", style = MaterialTheme.typography.titleMedium)
                 }
 
                 if (teacherRecords.isNotEmpty()) {
                     item {
+<<<<<<< HEAD
                         AttendanceStatusBar(
                             statusFilter = statusFilter,
                             onSelected = { statusFilter = it },
                             counts = listOf(teacherRecords.size, teacherPresent, teacherLate, teacherAbsent)
                         )
+=======
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .horizontalScroll(rememberScrollState()),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            FilterChip(
+                                selected = statusFilter == null,
+                                onClick = { statusFilter = null },
+                                label = { Text("${strings.all} (${teacherRecords.size})") }
+                            )
+                            FilterChip(
+                                selected = statusFilter == AttendanceStatus.PRESENT,
+                                onClick = { statusFilter = AttendanceStatus.PRESENT },
+                                label = { Text("${strings.present} ($teacherPresent)") }
+                            )
+                            FilterChip(
+                                selected = statusFilter == AttendanceStatus.LATE,
+                                onClick = { statusFilter = AttendanceStatus.LATE },
+                                label = { Text("${strings.late} ($teacherLate)") }
+                            )
+                            FilterChip(
+                                selected = statusFilter == AttendanceStatus.ABSENT,
+                                onClick = { statusFilter = AttendanceStatus.ABSENT },
+                                label = { Text("${strings.absent} ($teacherAbsent)") }
+                            )
+                        }
+>>>>>>> 6bb5af5c2b1719f62e6fd437951fdfd79b1c5c64
                     }
                 }
 
@@ -531,9 +608,9 @@ fun CoordinatorAttendanceTab(uiState: CoordinatorUiState, viewModel: Coordinator
                     item {
                         val hasFilter = statusFilter != null || searchQuery.isNotBlank()
                         AttendanceEmptyState(
-                            title = "No teacher attendance records",
-                            message = if (hasFilter) "No records match the selected filters."
-                            else "Teacher attendance marked by class representatives will appear here.",
+                            title = strings.noTeacherAttendanceRecords,
+                            message = if (hasFilter) strings.noMatchingFilters
+                            else strings.teacherAttendanceEmptyHint,
                             showReset = hasFilter,
                             onReset = {
                                 statusFilter = null
@@ -579,10 +656,10 @@ fun CoordinatorAttendanceTab(uiState: CoordinatorUiState, viewModel: Coordinator
                         showDatePicker = false
                     },
                     enabled = datePickerState.selectedDateMillis != null
-                ) { Text("Select") }
+                ) { Text(strings.select) }
             },
             dismissButton = {
-                TextButton(onClick = { showDatePicker = false }) { Text("Cancel") }
+                TextButton(onClick = { showDatePicker = false }) { Text(strings.cancel) }
             }
         ) {
             DatePicker(state = datePickerState)
@@ -623,7 +700,7 @@ private fun AttendanceEmptyState(
             )
             if (showReset) {
                 TextButton(onClick = onReset) {
-                    Text("Reset filters")
+                    Text(LocalAppStrings.current.resetFilters)
                 }
             }
         }
@@ -690,7 +767,8 @@ private fun AtRiskStudentRow(
                 onClick = onWarn,
                 enabled = !isWarned
             ) {
-                Text(if (isWarned) "Warned" else "Warn")
+                val strings = LocalAppStrings.current
+                Text(if (isWarned) strings.warned else strings.warn)
             }
         }
     }
@@ -730,10 +808,11 @@ private fun TeacherAttendanceRecordRow(record: TeacherAttendanceRecord, sectionN
 
 @Composable
 private fun StatusChip(status: AttendanceStatus) {
+    val strings = LocalAppStrings.current
     val (color, label) = when (status) {
-        AttendanceStatus.PRESENT -> MaterialTheme.colorScheme.primary to "Present"
-        AttendanceStatus.LATE -> Color(0xFFFFA000) to "Late"
-        AttendanceStatus.ABSENT -> MaterialTheme.colorScheme.error to "Absent"
+        AttendanceStatus.PRESENT -> MaterialTheme.colorScheme.primary to strings.present
+        AttendanceStatus.LATE -> Color(0xFFFFA000) to strings.late
+        AttendanceStatus.ABSENT -> MaterialTheme.colorScheme.error to strings.absent
     }
     Surface(
         color = color.copy(alpha = 0.12f),

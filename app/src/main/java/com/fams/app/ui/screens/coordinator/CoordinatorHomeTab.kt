@@ -49,8 +49,8 @@ fun CoordinatorHomeTab(
         verticalArrangement = Arrangement.spacedBy(18.dp)
     ) {
         HomeWelcomeHeader(
-            roleLabel = "Academic Coordinator",
-            title = "Coordinator Overview",
+            roleLabel = strings.academicCoordinator,
+            title = strings.coordinatorOverview,
             subtitle = SimpleDateFormat("EEEE, MMM d, yyyy", Locale.getDefault()).format(Date())
         )
 
@@ -81,12 +81,12 @@ fun CoordinatorHomeTab(
                 )
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
-                        "Stream & Department Placement",
+                        strings.streamAndDeptPlacement,
                         style = MaterialTheme.typography.titleSmall,
                         fontWeight = FontWeight.SemiBold
                     )
                     Text(
-                        "Manage Law/COC quotas, applicant scores, and auto-placement.",
+                        strings.placementSubtitle,
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -129,7 +129,7 @@ fun CoordinatorHomeTab(
                             tint = MaterialTheme.colorScheme.tertiary
                         )
                         Text(
-                            text = "$atRiskCount ${strings.atRiskStudents} (<75%) • Tap to Warn",
+                            text = "$atRiskCount ${strings.atRiskStudents} (<75%) • ${strings.tapToWarn}",
                             style = MaterialTheme.typography.labelLarge,
                             color = MaterialTheme.colorScheme.onSurface
                         )
@@ -144,7 +144,7 @@ fun CoordinatorHomeTab(
 
         }
 
-        HomeSectionHeader(title = "System Overview")
+        HomeSectionHeader(title = strings.systemOverview)
 
         // Unified 2x2 Stats Grid
         Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(14.dp)) {
@@ -153,7 +153,7 @@ fun CoordinatorHomeTab(
                     .weight(1f)
                     .clickable { onNavigateToSetupAction(CoordinatorSetupAction.STUDENTS) },
                 Icons.Default.People,
-                "Students",
+                strings.students,
                 totalStudents.toString(),
                 MaterialTheme.colorScheme.surface
             )
@@ -162,7 +162,7 @@ fun CoordinatorHomeTab(
                     .weight(1f)
                     .clickable { onNavigateToSetupAction(CoordinatorSetupAction.TEACHERS) },
                 Icons.Default.School,
-                "Teachers",
+                strings.teachers,
                 totalTeachers.toString(),
                 MaterialTheme.colorScheme.surface
             )
@@ -188,7 +188,7 @@ fun CoordinatorHomeTab(
             )
         }
 
-        HomeSectionHeader(title = "Academic & Attendance Status")
+        HomeSectionHeader(title = strings.academicAndAttendanceStatus)
 
         // Compact Schedule Status Row
         val isPublished = scheduleStatus == "Published"
@@ -216,7 +216,7 @@ fun CoordinatorHomeTab(
                         contentDescription = null,
                         tint = MaterialTheme.colorScheme.primary
                     )
-                    Text("Schedule Status", style = MaterialTheme.typography.bodyMedium)
+                    Text(strings.scheduleStatus, style = MaterialTheme.typography.bodyMedium)
                 }
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
@@ -300,7 +300,7 @@ fun CoordinatorHomeTab(
                         color = rateColor
                     )
                     Text(
-                        text = "Student Attendance Rate",
+                        text = strings.studentAttendanceRate,
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -343,7 +343,7 @@ fun CoordinatorHomeTab(
                         else MaterialTheme.colorScheme.onSurfaceVariant
                     )
                     Text(
-                        text = "$pendingComplaints Pending Complaints",
+                        text = "$pendingComplaints ${strings.pendingComplaints}",
                         style = MaterialTheme.typography.bodyMedium,
                         color = if (pendingComplaints > 0)
                             MaterialTheme.colorScheme.onErrorContainer
@@ -374,7 +374,7 @@ fun CoordinatorHomeTab(
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Text(
-                            "Section Capacity Overview",
+                            strings.sectionCapacityOverview,
                             style = MaterialTheme.typography.titleSmall,
                             fontWeight = FontWeight.SemiBold
                         )
@@ -382,7 +382,7 @@ fun CoordinatorHomeTab(
                             onClick = { onNavigateToSetupAction(CoordinatorSetupAction.SECTIONS) },
                             contentPadding = PaddingValues(horizontal = 8.dp, vertical = 0.dp)
                         ) {
-                            Text("Manage")
+                            Text(strings.manage)
                         }
                     }
                     uiState.sections.forEach { section ->
@@ -395,7 +395,7 @@ fun CoordinatorHomeTab(
                             ) {
                                 Text(section.name, style = MaterialTheme.typography.bodyMedium)
                                 Text(
-                                    "${section.studentCount} / ${section.maxCapacity} students",
+                                    "${section.studentCount} / ${section.maxCapacity} ${strings.studentsUnit}",
                                     style = MaterialTheme.typography.bodySmall,
                                     color = MaterialTheme.colorScheme.primary
                                 )

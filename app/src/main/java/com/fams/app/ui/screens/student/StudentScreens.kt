@@ -12,6 +12,9 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.Assignment
+import androidx.compose.material.icons.automirrored.filled.MenuBook
+import androidx.compose.material.icons.automirrored.filled.OpenInNew
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -48,6 +51,7 @@ fun StudentHomeScreen(
     onNavigateToTab: (Int) -> Unit = {}
 ) {
     val context = LocalContext.current
+    val strings = LocalAppStrings.current
     val scope = rememberCoroutineScope()
     val riskAlert = AcademicAnalytics.evaluateStudentRisk(
         grades = state.grades,
@@ -103,8 +107,8 @@ fun StudentHomeScreen(
     ) {
         item {
             com.fams.app.ui.components.HomeWelcomeHeader(
-                roleLabel = "Student Portal",
-                title = "Welcome, ${state.currentUser?.fullName ?: "Student"}",
+                roleLabel = strings.studentPortal,
+                title = "${strings.welcome}, ${state.currentUser?.fullName ?: strings.student}",
                 subtitle = contextSubtitle
             )
         }
@@ -115,7 +119,7 @@ fun StudentHomeScreen(
                         .weight(1f)
                         .clickable { onNavigateToTab(1) },
                     Icons.Default.Today,
-                    "Today's Classes",
+                    strings.todaysClasses,
                     state.todayClasses.size.toString(),
                     MaterialTheme.colorScheme.primaryContainer
                 )
@@ -124,7 +128,7 @@ fun StudentHomeScreen(
                         .weight(1f)
                         .clickable { onNavigateToTab(2) },
                     Icons.Default.BarChart,
-                    "Attendance",
+                    strings.attendance,
                     "${attendanceRate.toInt()}%",
                     MaterialTheme.colorScheme.secondaryContainer
                 )
@@ -135,8 +139,8 @@ fun StudentHomeScreen(
                     Modifier
                         .weight(1f)
                         .clickable { onNavigateToTab(2) },
-                    Icons.Default.Assignment,
-                    "Pending",
+                    Icons.AutoMirrored.Filled.Assignment,
+                    strings.pending,
                     upcoming.size.toString(),
                     MaterialTheme.colorScheme.tertiaryContainer
                 )
@@ -144,12 +148,18 @@ fun StudentHomeScreen(
                     Modifier
                         .weight(1f)
                         .clickable { onNavigateToTab(2) },
+<<<<<<< HEAD
                     Icons.Default.MenuBook,
                     "Courses",
                     maxOf(
                         state.registeredCourses.size,
                         state.schedule.map { it.subjectId }.distinct().size
                     ).toString(),
+=======
+                    Icons.AutoMirrored.Filled.MenuBook,
+                    strings.courses,
+                    state.schedule.map { it.subjectId }.distinct().size.toString(),
+>>>>>>> 6bb5af5c2b1719f62e6fd437951fdfd79b1c5c64
                     MaterialTheme.colorScheme.surfaceVariant
                 )
             }
@@ -157,8 +167,8 @@ fun StudentHomeScreen(
 
         item {
             com.fams.app.ui.components.HomeSectionHeader(
-                title = "Today's Classes",
-                actionLabel = if (state.schedule.isNotEmpty()) "Full Schedule" else null,
+                title = strings.todaysClasses,
+                actionLabel = if (state.schedule.isNotEmpty()) strings.fullSchedule else null,
                 onAction = if (state.schedule.isNotEmpty()) { { onNavigateToTab(1) } } else null
             )
         }
@@ -166,7 +176,7 @@ fun StudentHomeScreen(
             item {
                 Card(modifier = Modifier.fillMaxWidth()) {
                     Text(
-                        "No classes scheduled for today.",
+                        strings.noClassesToday,
                         modifier = Modifier.padding(16.dp),
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -195,7 +205,7 @@ fun StudentHomeScreen(
                         Column(modifier = Modifier.weight(1f)) {
                             Text(entry.subjectName, style = MaterialTheme.typography.titleSmall)
                             Text(
-                                "${entry.teacherName.ifBlank { "Teacher TBA" }} • ${entry.startTime}–${entry.endTime}",
+                                "${entry.teacherName.ifBlank { strings.teacherTba }} • ${entry.startTime}–${entry.endTime}",
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
@@ -239,7 +249,7 @@ fun StudentHomeScreen(
                     )
                     Column(modifier = Modifier.weight(1f)) {
                         Text(
-                            text = "Academic Standing: ${riskAlert.standing.label}",
+                            text = "${strings.academicStanding}: ${riskAlert.standing.label}",
                             style = MaterialTheme.typography.titleSmall,
                             color = contentColor
                         )
@@ -274,7 +284,7 @@ fun StudentHomeScreen(
                             )
                         } else {
                             Text(
-                                text = "Attendance, assessments, and academic standing are on track.",
+                                text = strings.onTrackMessage,
                                 style = MaterialTheme.typography.bodySmall,
                                 color = contentColor
                             )
@@ -289,18 +299,18 @@ fun StudentHomeScreen(
             item {
                 Card(modifier = Modifier.fillMaxWidth()) {
                     Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                        Text("Assessment & Deadline Status", style = MaterialTheme.typography.titleSmall)
+                        Text(strings.assessmentStatus, style = MaterialTheme.typography.titleSmall)
                         val quizAvgText = assessment.averageQuizPercent?.let { "${it.toInt()}%" } ?: "--"
                         val assignAvgText = assessment.averageAssignmentPercent?.let { "${it.toInt()}%" } ?: "--"
                         Text(
-                            text = "Quizzes: ${assessment.completedQuizzesCount}/${assessment.totalAvailableQuizzes} (Avg $quizAvgText)  •  Assignment Avg: $assignAvgText",
+                            text = "${strings.quizzes}: ${assessment.completedQuizzesCount}/${assessment.totalAvailableQuizzes} (Avg $quizAvgText)  •  ${strings.assignmentAvg}: $assignAvgText",
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                         if (assessment.dueSoonAssignments.isNotEmpty()) {
                             HorizontalDivider(modifier = Modifier.padding(vertical = 4.dp))
                             Text(
-                                text = "Due within 72 hours (${assessment.dueSoonAssignments.size}):",
+                                text = "${strings.dueWithin72Hours} (${assessment.dueSoonAssignments.size}):",
                                 style = MaterialTheme.typography.labelMedium,
                                 color = MaterialTheme.colorScheme.error
                             )
@@ -325,14 +335,14 @@ fun StudentHomeScreen(
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Text("Subject Performance", style = MaterialTheme.typography.titleMedium)
+                    Text(strings.subjectPerformance, style = MaterialTheme.typography.titleMedium)
                     TextButton(onClick = {
                         val date = SimpleDateFormat("yyyy-MM-dd", Locale.getDefault()).format(Date())
                         pdfLauncher.launch("FAMS_Transcript_$date.pdf")
                     }) {
                         Icon(Icons.Default.PictureAsPdf, contentDescription = null, modifier = Modifier.size(18.dp))
                         Spacer(Modifier.width(4.dp))
-                        Text("Export PDF")
+                        Text(strings.exportPdf)
                     }
                 }
             }
@@ -354,8 +364,8 @@ fun StudentHomeScreen(
                         Column(modifier = Modifier.weight(1f)) {
                             Text(subj.subjectName, style = MaterialTheme.typography.titleSmall)
                             val attText = subj.attendanceRate?.let {
-                                "Attendance: ${it.toInt()}% (${subj.attendedCount}/${subj.totalSessions})"
-                            } ?: "No attendance yet"
+                                "${strings.attendance}: ${it.toInt()}% (${subj.attendedCount}/${subj.totalSessions})"
+                            } ?: strings.noAttendanceYet
                             Text(
                                 text = attText,
                                 style = MaterialTheme.typography.bodySmall,
@@ -385,10 +395,10 @@ fun StudentHomeScreen(
             }
         }
 
-        item { Text("Today's Schedule", style = MaterialTheme.typography.titleMedium) }
+        item { Text(strings.todaysSchedule, style = MaterialTheme.typography.titleMedium) }
         if (state.todayClasses.isEmpty()) {
             item { Card(modifier = Modifier.fillMaxWidth()) {
-                Text("No classes today", modifier = Modifier.padding(16.dp),
+                Text(strings.noClassesTodayShort, modifier = Modifier.padding(16.dp),
                     color = MaterialTheme.colorScheme.onSurfaceVariant) } }
         } else {
             items(state.todayClasses) { entry ->
@@ -412,7 +422,7 @@ fun StudentHomeScreen(
             }
         }
 
-        item { com.fams.app.ui.components.HomeSectionHeader("Upcoming Deadlines") }
+        item { com.fams.app.ui.components.HomeSectionHeader(strings.upcomingDeadlines) }
         items(upcoming.take(3)) { a ->
             Card(
                 modifier = Modifier.fillMaxWidth(),
@@ -440,7 +450,7 @@ fun StudentHomeScreen(
             }
         }
 
-        item { com.fams.app.ui.components.HomeSectionHeader("Announcements") }
+        item { com.fams.app.ui.components.HomeSectionHeader(strings.announcements) }
         items(state.announcements.take(3)) { ann ->
             Card(
                 modifier = Modifier.fillMaxWidth(),
@@ -482,10 +492,21 @@ fun StudentScheduleScreen(state: StudentUiState) {
 
 @Composable
 fun StudentCoursesScreen(state: StudentUiState, viewModel: StudentViewModel) {
+    val strings = LocalAppStrings.current
     AcademicCoursesScreen(
         schedule = state.schedule,
+<<<<<<< HEAD
         tabLabels = listOf("Materials", "Assignments", "Quizzes", "Grades", "Attendance"),
         assignedSubjects = state.registeredCourses
+=======
+        tabLabels = listOf(
+            strings.materials,
+            strings.assignments,
+            strings.quizzes,
+            strings.grades,
+            strings.attendance
+        )
+>>>>>>> 6bb5af5c2b1719f62e6fd437951fdfd79b1c5c64
     ) { course, selectedTab ->
         when (selectedTab) {
             0 -> StudentMaterialsTab(state, course.id)
@@ -500,11 +521,12 @@ fun StudentCoursesScreen(state: StudentUiState, viewModel: StudentViewModel) {
 @Composable
 fun StudentMaterialsTab(state: StudentUiState, subjectId: String) {
     val context = LocalContext.current
+    val strings = LocalAppStrings.current
     val mats = state.materials.filter { it.subjectId == subjectId }
     var pdfAttachment by remember { mutableStateOf<Pair<String, String>?>(null) }
     LazyColumn(contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        item { Text("Materials (${mats.size})", style = MaterialTheme.typography.titleMedium) }
-        if (mats.isEmpty()) item { Text("No materials uploaded yet.", color = MaterialTheme.colorScheme.onSurfaceVariant) }
+        item { Text("${strings.materials} (${mats.size})", style = MaterialTheme.typography.titleMedium) }
+        if (mats.isEmpty()) item { Text(strings.noMaterialsYet, color = MaterialTheme.colorScheme.onSurfaceVariant) }
         items(mats) { mat ->
             Card(modifier = Modifier.fillMaxWidth()) {
                 Row(
@@ -525,7 +547,7 @@ fun StudentMaterialsTab(state: StudentUiState, subjectId: String) {
                         )
                         Column(modifier = Modifier.weight(1f)) {
                             Text(mat.title, style = MaterialTheme.typography.titleSmall)
-                            Text("By ${mat.uploaderName}", style = MaterialTheme.typography.bodySmall,
+                            Text("${strings.byAuthor} ${mat.uploaderName}", style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant)
                             if (mat.fileName.isNotBlank()) {
                                 Text(
@@ -556,7 +578,7 @@ fun StudentMaterialsTab(state: StudentUiState, subjectId: String) {
                                 modifier = Modifier.size(16.dp)
                             )
                             Spacer(Modifier.width(4.dp))
-                            Text("Download / Open", style = MaterialTheme.typography.labelSmall)
+                            Text(strings.downloadOpen, style = MaterialTheme.typography.labelSmall)
                         }
                     }
 
@@ -576,11 +598,12 @@ fun StudentMaterialsTab(state: StudentUiState, subjectId: String) {
 @Composable
 fun StudentAssignmentsTab(state: StudentUiState, viewModel: StudentViewModel, subjectId: String, isLoading: Boolean) {
     val context = LocalContext.current
+    val strings = LocalAppStrings.current
     val assignments = state.assignments.filter { it.subjectId == subjectId }
     var showSubmitDialog by remember { mutableStateOf<Assignment?>(null) }
 
     LazyColumn(contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        item { Text("Assignments (${assignments.size})", style = MaterialTheme.typography.titleMedium) }
+        item { Text("${strings.assignments} (${assignments.size})", style = MaterialTheme.typography.titleMedium) }
         items(assignments) { a ->
             val submission = state.mySubmissions[a.id]
             val isPast = a.deadline < System.currentTimeMillis()
@@ -590,21 +613,26 @@ fun StudentAssignmentsTab(state: StudentUiState, viewModel: StudentViewModel, su
                         Text(a.title, style = MaterialTheme.typography.titleMedium)
                         when {
                             submission?.grade != null -> Badge { Text("${submission.grade.toInt()}") }
-                            submission != null -> AssistChip(onClick = {}, label = { Text("Submitted") })
-                            isPast -> AssistChip(onClick = {}, label = { Text("Missed") },
+                            submission != null -> AssistChip(onClick = {}, label = { Text(strings.submitted) })
+                            isPast -> AssistChip(onClick = {}, label = { Text(strings.missed) },
                                 colors = AssistChipDefaults.assistChipColors(
                                     containerColor = MaterialTheme.colorScheme.errorContainer))
+<<<<<<< HEAD
                             else -> Button(
                                 enabled = !isLoading,
                                 onClick = { showSubmitDialog = a },
                                 contentPadding = PaddingValues(horizontal = 12.dp, vertical = 4.dp)
                             ) { Text("Submit") }
+=======
+                            else -> Button(onClick = { showSubmitDialog = a },
+                                contentPadding = PaddingValues(horizontal = 12.dp, vertical = 4.dp)) { Text(strings.submit) }
+>>>>>>> 6bb5af5c2b1719f62e6fd437951fdfd79b1c5c64
                         }
                     }
                     if (a.description.isNotBlank())
                         Text(a.description, style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    Text("Due: ${SimpleDateFormat("MMM d, yyyy HH:mm", Locale.getDefault()).format(Date(a.deadline))}",
+                    Text("${strings.dueLabel}: ${SimpleDateFormat("MMM d, yyyy HH:mm", Locale.getDefault()).format(Date(a.deadline))}",
                         style = MaterialTheme.typography.labelSmall,
                         color = if (isPast) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant)
                     
@@ -614,20 +642,20 @@ fun StudentAssignmentsTab(state: StudentUiState, viewModel: StudentViewModel, su
                             contentPadding = PaddingValues(horizontal = 12.dp, vertical = 4.dp)
                         ) {
                             Icon(
-                                imageVector = if (submission.attachmentType == "local") Icons.Default.InsertDriveFile else Icons.Default.OpenInNew,
+                                imageVector = if (submission.attachmentType == "local") Icons.Default.InsertDriveFile else Icons.AutoMirrored.Filled.OpenInNew,
                                 contentDescription = null,
                                 modifier = Modifier.size(16.dp)
                             )
                             Spacer(Modifier.width(6.dp))
                             Text(
-                                text = if (submission.fileName.isNotBlank()) "View ${submission.fileName}" else "View Submitted File",
+                                text = if (submission.fileName.isNotBlank()) "${strings.viewFilePrefix} ${submission.fileName}" else strings.viewSubmittedFile,
                                 style = MaterialTheme.typography.labelMedium
                             )
                         }
                     }
 
                     if (submission?.feedback?.isNotBlank() == true)
-                        Text("Feedback: ${submission.feedback}", style = MaterialTheme.typography.bodySmall,
+                        Text("${strings.feedbackLabel}: ${submission.feedback}", style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.primary)
                 }
             }
@@ -666,8 +694,13 @@ fun StudentAssignmentsTab(state: StudentUiState, viewModel: StudentViewModel, su
         }
 
         AlertDialog(
+<<<<<<< HEAD
             onDismissRequest = { if (!isLoading) showSubmitDialog = null },
             title = { Text("Submit Assignment: ${a.title}") },
+=======
+            onDismissRequest = { showSubmitDialog = null },
+            title = { Text("${strings.submitAssignment}: ${a.title}") },
+>>>>>>> 6bb5af5c2b1719f62e6fd437951fdfd79b1c5c64
             text = {
                 Column(
                     modifier = Modifier.verticalScroll(rememberScrollState()),
@@ -676,7 +709,7 @@ fun StudentAssignmentsTab(state: StudentUiState, viewModel: StudentViewModel, su
                     OutlinedTextField(
                         value = text,
                         onValueChange = { text = it; errorMessage = null },
-                        label = { Text("Text Answer / Notes") },
+                        label = { Text(strings.textAnswerNotes) },
                         modifier = Modifier.fillMaxWidth(),
                         maxLines = 4,
                         enabled = !isLoading
@@ -684,7 +717,7 @@ fun StudentAssignmentsTab(state: StudentUiState, viewModel: StudentViewModel, su
 
                     HorizontalDivider()
 
-                    Text("Attachment Option (Optional):", style = MaterialTheme.typography.labelMedium)
+                    Text(strings.attachmentOption, style = MaterialTheme.typography.labelMedium)
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.spacedBy(8.dp)
@@ -692,16 +725,26 @@ fun StudentAssignmentsTab(state: StudentUiState, viewModel: StudentViewModel, su
                         FilterChip(
                             selected = attachmentType == "url",
                             onClick = { attachmentType = "url"; errorMessage = null },
+<<<<<<< HEAD
                             label = { Text("Web URL") },
                             leadingIcon = { Icon(Icons.Default.Link, null, Modifier.size(16.dp)) },
                             enabled = !isLoading
+=======
+                            label = { Text(strings.webUrl) },
+                            leadingIcon = { Icon(Icons.Default.Link, null, Modifier.size(16.dp)) }
+>>>>>>> 6bb5af5c2b1719f62e6fd437951fdfd79b1c5c64
                         )
                         FilterChip(
                             selected = attachmentType == "local",
                             onClick = { attachmentType = "local"; errorMessage = null },
+<<<<<<< HEAD
                             label = { Text("Local File") },
                             leadingIcon = { Icon(Icons.Default.AttachFile, null, Modifier.size(16.dp)) },
                             enabled = !isLoading
+=======
+                            label = { Text(strings.localFile) },
+                            leadingIcon = { Icon(Icons.Default.AttachFile, null, Modifier.size(16.dp)) }
+>>>>>>> 6bb5af5c2b1719f62e6fd437951fdfd79b1c5c64
                         )
                     }
 
@@ -709,7 +752,7 @@ fun StudentAssignmentsTab(state: StudentUiState, viewModel: StudentViewModel, su
                         OutlinedTextField(
                             value = webUrl,
                             onValueChange = { webUrl = it; errorMessage = null },
-                            label = { Text("File URL (Google Drive / Web link)") },
+                            label = { Text(strings.fileUrlLabel) },
                             placeholder = { Text("https://drive.google.com/...") },
                             modifier = Modifier.fillMaxWidth(),
                             singleLine = true,
@@ -733,11 +776,11 @@ fun StudentAssignmentsTab(state: StudentUiState, viewModel: StudentViewModel, su
                         ) {
                             Icon(Icons.Default.AttachFile, null)
                             Spacer(Modifier.width(8.dp))
-                            Text(if (selectedFileName.isBlank()) "Choose File from Device" else "Change File")
+                            Text(if (selectedFileName.isBlank()) strings.chooseFileFromDevice else strings.changeFile)
                         }
                         if (selectedFileName.isNotBlank()) {
                             Text(
-                                text = "Attached: $selectedFileName",
+                                text = "${strings.attached}: $selectedFileName",
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.primary
                             )
@@ -757,14 +800,14 @@ fun StudentAssignmentsTab(state: StudentUiState, viewModel: StudentViewModel, su
                                     strokeCap = StrokeCap.Round
                                 )
                                 Text(
-                                    text = "Uploading: ${(state.uploadProgress!! * 100).toInt()}%",
+                                    text = "${strings.uploading}: ${(state.uploadProgress!! * 100).toInt()}%",
                                     style = MaterialTheme.typography.labelMedium,
                                     color = MaterialTheme.colorScheme.primary
                                 )
                             } else {
                                 CircularProgressIndicator()
                                 Text(
-                                    text = "Processing...",
+                                    text = strings.processing,
                                     style = MaterialTheme.typography.labelMedium
                                 )
                             }
@@ -806,6 +849,7 @@ fun StudentAssignmentsTab(state: StudentUiState, viewModel: StudentViewModel, su
                         viewModel.submitAssignment(a.id, text, fileUrl, fileName, attachmentType)
                     }
                 ) {
+<<<<<<< HEAD
                     if (isLoading) {
                         CircularProgressIndicator(
                             modifier = Modifier.size(18.dp),
@@ -823,16 +867,23 @@ fun StudentAssignmentsTab(state: StudentUiState, viewModel: StudentViewModel, su
                     onClick = { showSubmitDialog = null }
                 ) { Text("Cancel") }
             }
+=======
+                    Text(strings.submit)
+                }
+            },
+            dismissButton = { TextButton(onClick = { showSubmitDialog = null }) { Text(strings.cancel) } }
+>>>>>>> 6bb5af5c2b1719f62e6fd437951fdfd79b1c5c64
         )
     }
 }
 
 @Composable
 fun StudentQuizzesTab(state: StudentUiState, viewModel: StudentViewModel, subjectId: String) {
+    val strings = LocalAppStrings.current
     val quizzes = state.quizzes.filter { it.subjectId == subjectId && it.isAvailable }
     LazyColumn(contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        item { Text("Available Quizzes", style = MaterialTheme.typography.titleMedium) }
-        if (quizzes.isEmpty()) item { Text("No quizzes available.", color = MaterialTheme.colorScheme.onSurfaceVariant) }
+        item { Text(strings.availableQuizzes, style = MaterialTheme.typography.titleMedium) }
+        if (quizzes.isEmpty()) item { Text(strings.noQuizzesAvailable, color = MaterialTheme.colorScheme.onSurfaceVariant) }
         items(quizzes) { quiz ->
             Card(modifier = Modifier.fillMaxWidth()) {
                 Column(modifier = Modifier.padding(16.dp)) {
@@ -844,7 +895,7 @@ fun StudentQuizzesTab(state: StudentUiState, viewModel: StudentViewModel, subjec
                     Button(onClick = { viewModel.startQuiz(quiz) }, modifier = Modifier.fillMaxWidth()) {
                         Icon(Icons.Default.PlayArrow, null, modifier = Modifier.size(18.dp))
                         Spacer(Modifier.width(8.dp))
-                        Text("Start Quiz")
+                        Text(strings.startQuiz)
                     }
                 }
             }
@@ -854,10 +905,11 @@ fun StudentQuizzesTab(state: StudentUiState, viewModel: StudentViewModel, subjec
 
 @Composable
 fun StudentGradesTab(state: StudentUiState, subjectId: String) {
+    val strings = LocalAppStrings.current
     val grades = state.grades.filter { it.subjectId == subjectId }
     LazyColumn(contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        item { Text("Assessments & Grades", style = MaterialTheme.typography.titleMedium) }
-        if (grades.isEmpty()) item { Text("No grades recorded yet.", color = MaterialTheme.colorScheme.onSurfaceVariant) }
+        item { Text(strings.assessmentsAndGrades, style = MaterialTheme.typography.titleMedium) }
+        if (grades.isEmpty()) item { Text(strings.noGradesYet, color = MaterialTheme.colorScheme.onSurfaceVariant) }
         items(grades, key = { it.id.ifBlank { it.subjectId } }) { grade ->
             Card(modifier = Modifier.fillMaxWidth()) {
                 Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -891,7 +943,7 @@ fun StudentGradesTab(state: StudentUiState, subjectId: String) {
                     if (grade.assessments.isNotEmpty()) {
                         HorizontalDivider()
                         Text(
-                            "Assessment Breakdown",
+                            strings.assessmentBreakdown,
                             style = MaterialTheme.typography.labelLarge,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
@@ -953,17 +1005,18 @@ fun StudentAttendanceTab(state: StudentUiState, viewModel: StudentViewModel, sub
 
 @Composable
 fun StudentNotificationsScreen(state: StudentUiState, viewModel: StudentViewModel) {
+    val strings = LocalAppStrings.current
     LazyColumn(contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         item {
             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically) {
-                Text("Notifications", style = MaterialTheme.typography.titleMedium)
+                Text(strings.notifications, style = MaterialTheme.typography.titleMedium)
                 val unread = state.notifications.count { !it.isRead }
                 if (unread > 0) Badge { Text(unread.toString()) }
             }
         }
         if (state.notifications.isEmpty()) {
-            item { Text("No notifications.", color = MaterialTheme.colorScheme.onSurfaceVariant) }
+            item { Text(strings.noNotificationsShort, color = MaterialTheme.colorScheme.onSurfaceVariant) }
         }
         items(state.notifications) { notif ->
             Card(modifier = Modifier.fillMaxWidth(),
@@ -982,7 +1035,7 @@ fun StudentNotificationsScreen(state: StudentUiState, viewModel: StudentViewMode
                             color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                     if (!notif.isRead) {
-                        TextButton(onClick = { viewModel.markNotificationRead(notif.id) }) { Text("Read") }
+                        TextButton(onClick = { viewModel.markNotificationRead(notif.id) }) { Text(strings.read) }
                     }
                 }
             }

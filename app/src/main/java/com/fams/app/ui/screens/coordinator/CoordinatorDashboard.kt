@@ -5,6 +5,8 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.automirrored.filled.Logout
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material.icons.outlined.*
 import androidx.compose.material3.*
@@ -141,7 +143,7 @@ fun CoordinatorDashboard(
                 navigationIcon = {
                     if (showSettings) {
                         IconButton(onClick = { showSettings = false }) {
-                            Icon(Icons.Default.ArrowBack, contentDescription = "Back")
+                            Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = strings.back)
                         }
                     }
                 },
@@ -160,7 +162,7 @@ fun CoordinatorDashboard(
                         )
                     }
                     IconButton(onClick = onSignOut) {
-                        Icon(Icons.Default.Logout, contentDescription = "Sign out")
+                        Icon(Icons.AutoMirrored.Filled.Logout, contentDescription = strings.signOut)
                     }
                 },
                 colors = TopAppBarDefaults.topAppBarColors(
@@ -302,7 +304,9 @@ private fun CoordinatorUsersTab(
     selectedSubTab: Int,
     onSubTabSelected: (Int) -> Unit
 ) {
+    val strings = LocalAppStrings.current
     Column(modifier = Modifier.fillMaxSize()) {
+<<<<<<< HEAD
         CoordinatorSegmentBar(
             labels = listOf("Students", "Teachers"),
             selectedIndex = selectedSubTab,
@@ -310,6 +314,12 @@ private fun CoordinatorUsersTab(
             hint = if (selectedSubTab == 0) "Search, filter, and import students."
             else "Search, filter, and import teachers."
         )
+=======
+        TabRow(selectedTabIndex = selectedSubTab) {
+            Tab(selected = selectedSubTab == 0, onClick = { onSubTabSelected(0) }, text = { Text(strings.students) })
+            Tab(selected = selectedSubTab == 1, onClick = { onSubTabSelected(1) }, text = { Text(strings.teachers) })
+        }
+>>>>>>> 6bb5af5c2b1719f62e6fd437951fdfd79b1c5c64
         when (selectedSubTab) {
             0 -> StudentsTab(uiState, viewModel)
             1 -> TeachersTab(uiState, viewModel)

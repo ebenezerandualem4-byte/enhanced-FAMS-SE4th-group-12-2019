@@ -4,6 +4,7 @@ import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.MenuBook
 import androidx.compose.material.icons.automirrored.outlined.MenuBook
 import androidx.compose.material.icons.filled.*
@@ -107,7 +108,7 @@ fun StudentDashboard(
                     navigationIcon = {
                         if (showSettings) {
                             IconButton(onClick = { showSettings = false }) {
-                                Icon(Icons.Default.ArrowBack, contentDescription = "Back")
+                                Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = strings.back)
                             }
                         }
                     },
@@ -115,7 +116,7 @@ fun StudentDashboard(
                         val unread = state.notifications.count { !it.isRead }
                         BadgedBox(badge = { if (unread > 0) Badge { Text(unread.toString()) } }) {
                             IconButton(onClick = { showNotifications = true }) {
-                                Icon(Icons.Default.Notifications, contentDescription = "Notifications")
+                                Icon(Icons.Default.Notifications, contentDescription = strings.notifications)
                             }
                         }
                         IconButton(onClick = {
@@ -123,7 +124,7 @@ fun StudentDashboard(
                                 if (drawerState.isOpen) drawerState.close() else drawerState.open()
                             }
                         }) {
-                            Icon(Icons.Default.Person, contentDescription = "Profile")
+                            Icon(Icons.Default.Person, contentDescription = strings.profile)
                         }
                         IconButton(onClick = onThemeToggle) {
                             Icon(
@@ -217,10 +218,11 @@ fun StudentDashboard(
 @Composable
 private fun StudentCommunityScreen(state: StudentUiState, viewModel: StudentViewModel) {
     var subTab by rememberSaveable { mutableIntStateOf(0) }
+    val strings = LocalAppStrings.current
     Column(modifier = Modifier.fillMaxSize()) {
         TabRow(selectedTabIndex = subTab) {
-            Tab(selected = subTab == 0, onClick = { subTab = 0 }, text = { Text("Announcements") })
-            Tab(selected = subTab == 1, onClick = { subTab = 1 }, text = { Text("Chat") })
+            Tab(selected = subTab == 0, onClick = { subTab = 0 }, text = { Text(strings.announcements) })
+            Tab(selected = subTab == 1, onClick = { subTab = 1 }, text = { Text(strings.chat) })
         }
         when (subTab) {
             0 -> AnnouncementsScreen(
