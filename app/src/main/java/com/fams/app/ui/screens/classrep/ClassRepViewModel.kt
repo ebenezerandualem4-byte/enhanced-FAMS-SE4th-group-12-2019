@@ -50,6 +50,7 @@ data class ClassRepUiState(
     val activePeriod: AcademicPeriod? = null,
     val registeredCourses: List<Subject> = emptyList(),
     val isLoading: Boolean = false,
+    val hasLoaded: Boolean = false,
     val uploadProgress: Float? = null,
     val isProfileSaving: Boolean = false,
     val errorMessage: String? = null,
@@ -76,7 +77,16 @@ class ClassRepViewModel(
 
     private fun loadCurrentUser() {
         viewModelScope.launch {
-            val user = authRepo.getCurrentUser() ?: return@launch
+            _state.value = _state.value.copy(isLoading = true)
+            val user = authRepo.getCurrentUser()
+            if (user == null) {
+                _state.value = _state.value.copy(
+                    isLoading = false,
+                    hasLoaded = true,
+                    errorMessage = "Unable to load the signed-in class representative account."
+                )
+                return@launch
+            }
             _state.value = _state.value.copy(currentUser = user)
             loadAll(user)
         }
@@ -180,7 +190,8 @@ class ClassRepViewModel(
                 semesterSchedule = semesterSchedule,
                 activePeriod = activePeriod,
                 registeredCourses = registeredCourses,
-                isLoading = false
+                isLoading = false,
+                hasLoaded = true
             )
         }
     }

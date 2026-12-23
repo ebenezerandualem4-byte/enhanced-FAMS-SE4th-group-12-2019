@@ -54,57 +54,65 @@ class BulkImportRepository(
         }.filter { row ->
             row.studentId.isNotBlank() || row.fullName.isNotBlank() ||
                 row.email.isNotBlank() || row.phone.isNotBlank()
-        }
-            .sortedBy { it.fullName.lowercase() }
+        }.sortedBy { it.fullName.lowercase() }
 
-        var success = 0
-        val failed = mutableListOf<String>()
-        val credentials = mutableListOf<CreatedCredential>()
-        var processed = 0
+        if (rows.isEmpty()) {
+            return ImportResult(0, listOf("No student data rows were found in the spreadsheet."))
+        }
+
         onProgress(ImportProgress(total = rows.size))
 
-        rows.forEach { row ->
-            if (row.fullName.isBlank() || row.email.isBlank()) {
-                failed.add("Row ${row.sourceRowNumber}: full name and email are required.")
-            } else {
-                val result = userRepository.createUser(
-                    fullName = row.fullName,
-                    email = row.email,
-                    phone = row.phone,
-                    role = UserRole.STUDENT,
-                    studentId = row.studentId,
-                    sectionId = sectionId
-                )
-                result.fold(
-                    onSuccess = { tempPassword ->
-                        success++
-                        credentials.add(CreatedCredential(row.fullName, row.email, tempPassword))
-                        sectionRepository.incrementStudentCount(sectionId).onFailure { error ->
-                            failed.add(
-                                "${row.fullName} (${row.email}): account created, " +
-                                    "but section count update failed: ${error.message}"
-                            )
-                        }
-                    },
-                    onFailure = { err ->
-                        failed.add("${row.fullName} (${row.email}): ${err.message}")
-                    }
-                )
-            }
-            processed++
-            onProgress(
-                ImportProgress(
-                    processed = processed,
-                    total = rows.size,
-                    succeeded = success,
-                    failed = failed.size
-                )
+        val processedCount = java.util.concurrent.atomic.AtomicInteger(0)
+        val successCount = java.util.concurrent.atomic.AtomicInteger(0)
+        val failedCount = java.util.concurrent.atomic.AtomicInteger(0)
+
+        val specs = rows.map { row ->
+            UserRepository.BulkUserSpec(
+                fullName = row.fullName,
+                email = row.email,
+                phone = row.phone,
+                studentId = row.studentId
             )
         }
-        if (rows.isEmpty()) {
-            failed.add("No student data rows were found in the spreadsheet.")
+
+        val itemResults = userRepository.createUsersBulk(
+            specs = specs,
+            role = UserRole.STUDENT,
+            sectionId = sectionId,
+            onItemCompleted = { res ->
+                if (res.temporaryPassword != null) successCount.incrementAndGet()
+                else failedCount.incrementAndGet()
+                val done = processedCount.incrementAndGet()
+                onProgress(
+                    ImportProgress(
+                        processed = done,
+                        total = rows.size,
+                        succeeded = successCount.get(),
+                        failed = failedCount.get()
+                    )
+                )
+            }
+        )
+
+        val failed = mutableListOf<String>()
+        val credentials = mutableListOf<CreatedCredential>()
+        itemResults.forEach { res ->
+            val pwd = res.temporaryPassword
+            if (pwd != null) {
+                credentials.add(CreatedCredential(res.spec.fullName, res.spec.email, pwd))
+            } else {
+                failed.add("${res.spec.fullName} (${res.spec.email}): ${res.errorMessage ?: "Import failed"}")
+            }
         }
-        return ImportResult(success, failed, credentials)
+
+        val succeededTotal = credentials.size
+        if (succeededTotal > 0 && sectionId.isNotBlank()) {
+            sectionRepository.incrementStudentCountBy(sectionId, succeededTotal).onFailure { error ->
+                failed.add("Accounts created, but section count update failed: ${error.message}")
+            }
+        }
+
+        return ImportResult(succeededTotal, failed, credentials)
     }
 
     suspend fun importTeachers(
@@ -118,49 +126,58 @@ class BulkImportRepository(
             row.teacherId.isNotBlank() || row.fullName.isNotBlank() ||
                 row.email.isNotBlank() || row.phone.isNotBlank() ||
                 row.specialization.isNotBlank()
+        }.sortedBy { it.fullName.lowercase() }
+
+        if (rows.isEmpty()) {
+            return ImportResult(0, listOf("No teacher data rows were found in the spreadsheet."))
         }
-        var success = 0
-        val failed = mutableListOf<String>()
-        val credentials = mutableListOf<CreatedCredential>()
-        var processed = 0
+
         onProgress(ImportProgress(total = rows.size))
 
-        rows.forEach { row ->
-            if (row.fullName.isBlank() || row.email.isBlank()) {
-                failed.add("Row ${row.sourceRowNumber}: full name and email are required.")
-            } else {
-                val result = userRepository.createUser(
-                    fullName = row.fullName,
-                    email = row.email,
-                    phone = row.phone,
-                    role = UserRole.TEACHER,
-                    teacherId = row.teacherId,
-                    specialization = row.specialization
-                )
-                result.fold(
-                    onSuccess = { tempPassword ->
-                        success++
-                        credentials.add(CreatedCredential(row.fullName, row.email, tempPassword))
-                    },
-                    onFailure = { err ->
-                        failed.add("${row.fullName} (${row.email}): ${err.message}")
-                    }
-                )
-            }
-            processed++
-            onProgress(
-                ImportProgress(
-                    processed = processed,
-                    total = rows.size,
-                    succeeded = success,
-                    failed = failed.size
-                )
+        val processedCount = java.util.concurrent.atomic.AtomicInteger(0)
+        val successCount = java.util.concurrent.atomic.AtomicInteger(0)
+        val failedCount = java.util.concurrent.atomic.AtomicInteger(0)
+
+        val specs = rows.map { row ->
+            UserRepository.BulkUserSpec(
+                fullName = row.fullName,
+                email = row.email,
+                phone = row.phone,
+                teacherId = row.teacherId,
+                specialization = row.specialization
             )
         }
-        if (rows.isEmpty()) {
-            failed.add("No teacher data rows were found in the spreadsheet.")
+
+        val itemResults = userRepository.createUsersBulk(
+            specs = specs,
+            role = UserRole.TEACHER,
+            onItemCompleted = { res ->
+                if (res.temporaryPassword != null) successCount.incrementAndGet()
+                else failedCount.incrementAndGet()
+                val done = processedCount.incrementAndGet()
+                onProgress(
+                    ImportProgress(
+                        processed = done,
+                        total = rows.size,
+                        succeeded = successCount.get(),
+                        failed = failedCount.get()
+                    )
+                )
+            }
+        )
+
+        val failed = mutableListOf<String>()
+        val credentials = mutableListOf<CreatedCredential>()
+        itemResults.forEach { res ->
+            val pwd = res.temporaryPassword
+            if (pwd != null) {
+                credentials.add(CreatedCredential(res.spec.fullName, res.spec.email, pwd))
+            } else {
+                failed.add("${res.spec.fullName} (${res.spec.email}): ${res.errorMessage ?: "Import failed"}")
+            }
         }
-        return ImportResult(success, failed, credentials)
+
+        return ImportResult(credentials.size, failed, credentials)
     }
 
     private fun parseExcel(context: Context, uri: Uri, isStudent: Boolean): List<ImportRow> {

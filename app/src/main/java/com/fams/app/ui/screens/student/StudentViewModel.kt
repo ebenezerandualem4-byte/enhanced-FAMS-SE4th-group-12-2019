@@ -57,6 +57,7 @@ data class StudentUiState(
     val activePeriod: AcademicPeriod? = null,
     val registeredCourses: List<Subject> = emptyList(),
     val isLoading: Boolean = false,
+    val hasLoaded: Boolean = false,
     val uploadProgress: Float? = null,
     val isProfileSaving: Boolean = false,
     val errorMessage: String? = null,
@@ -87,7 +88,16 @@ class StudentViewModel(
 
     private fun loadCurrentUser() {
         viewModelScope.launch {
-            val user = authRepo.getCurrentUser() ?: return@launch
+            _state.value = _state.value.copy(isLoading = true)
+            val user = authRepo.getCurrentUser()
+            if (user == null) {
+                _state.value = _state.value.copy(
+                    isLoading = false,
+                    hasLoaded = true,
+                    errorMessage = "Unable to load the signed-in student account."
+                )
+                return@launch
+            }
             _state.value = _state.value.copy(currentUser = user)
             loadAll(user)
         }
@@ -240,7 +250,8 @@ class StudentViewModel(
                 semesterSchedule = semesterSchedule,
                 activePeriod = activePeriod,
                 registeredCourses = registeredCourses,
-                isLoading = false
+                isLoading = false,
+                hasLoaded = true
             )
         }
     }
@@ -248,45 +259,50 @@ class StudentViewModel(
     fun addNote(title: String, body: String) {
         viewModelScope.launch {
             val user = _state.value.currentUser ?: return@launch
+            _state.value = _state.value.copy(isLoading = true)
             val note = com.fams.app.domain.model.Note(userId = user.uid, title = title, body = body, createdAt = System.currentTimeMillis())
             notesRepo.addNote(note).fold(
                 onSuccess = { loadNotes(user.uid) },
-                onFailure = { _state.value = _state.value.copy(errorMessage = it.message) }
+                onFailure = { _state.value = _state.value.copy(isLoading = false, errorMessage = it.message) }
             )
         }
     }
 
     private fun loadNotes(userId: String) {
         viewModelScope.launch {
+            _state.value = _state.value.copy(isLoading = true)
             val notes = notesRepo.getNotes(userId).getOrElse { emptyList() }
-            _state.value = _state.value.copy(notes = notes)
+            _state.value = _state.value.copy(notes = notes, isLoading = false)
         }
     }
 
     fun addTodo(title: String) {
         viewModelScope.launch {
             val user = _state.value.currentUser ?: return@launch
+            _state.value = _state.value.copy(isLoading = true)
             val todo = com.fams.app.domain.model.TodoItem(userId = user.uid, title = title, timestamp = System.currentTimeMillis())
             todoRepo.addTodo(todo).fold(
                 onSuccess = { loadTodos(user.uid) },
-                onFailure = { _state.value = _state.value.copy(errorMessage = it.message) }
+                onFailure = { _state.value = _state.value.copy(isLoading = false, errorMessage = it.message) }
             )
         }
     }
 
     private fun loadTodos(userId: String) {
         viewModelScope.launch {
+            _state.value = _state.value.copy(isLoading = true)
             val todos = todoRepo.getTodos(userId).getOrElse { emptyList() }
-            _state.value = _state.value.copy(todos = todos)
+            _state.value = _state.value.copy(todos = todos, isLoading = false)
         }
     }
 
     fun toggleTodo(id: String, done: Boolean) {
         viewModelScope.launch {
             val user = _state.value.currentUser ?: return@launch
+            _state.value = _state.value.copy(isLoading = true)
             todoRepo.toggleDone(id, done).fold(
                 onSuccess = { loadTodos(user.uid) },
-                onFailure = { _state.value = _state.value.copy(errorMessage = it.message) }
+                onFailure = { _state.value = _state.value.copy(isLoading = false, errorMessage = it.message) }
             )
         }
     }
@@ -294,9 +310,10 @@ class StudentViewModel(
     fun deleteTodo(id: String) {
         viewModelScope.launch {
             val user = _state.value.currentUser ?: return@launch
+            _state.value = _state.value.copy(isLoading = true)
             todoRepo.deleteTodo(id).fold(
                 onSuccess = { loadTodos(user.uid) },
-                onFailure = { _state.value = _state.value.copy(errorMessage = it.message) }
+                onFailure = { _state.value = _state.value.copy(isLoading = false, errorMessage = it.message) }
             )
         }
     }
@@ -353,6 +370,7 @@ class StudentViewModel(
 
     fun loadAvailableUsers() {
         viewModelScope.launch {
+            _state.value = _state.value.copy(isLoading = true)
             val user = _state.value.currentUser ?: return@launch
             val schedule = _state.value.schedule
             val teacherIds = schedule.map { it.teacherId }.distinct()
@@ -363,12 +381,13 @@ class StudentViewModel(
             val sectionStudents = studentsResult.filter { it.sectionId == user.sectionId && it.uid != user.uid }
 
             val combined = (relevantTeachers + sectionStudents).distinctBy { it.uid }
-            _state.value = _state.value.copy(availableUsers = combined)
+            _state.value = _state.value.copy(availableUsers = combined, isLoading = false)
         }
     }
 
     fun checkInWithQrCode(code: String) {
         viewModelScope.launch {
+            _state.value = _state.value.copy(isLoading = true)
             val user = _state.value.currentUser ?: return@launch
             repo.checkInWithQrCode(code, user).fold(
                 onSuccess = { record ->
@@ -376,11 +395,13 @@ class StudentViewModel(
                         .getOrElse { _state.value.attendanceRecords + record }
                     _state.value = _state.value.copy(
                         attendanceRecords = updated,
+                        isLoading = false,
                         successMessage = "Checked in for ${record.subjectName}"
                     )
                 },
                 onFailure = { e ->
                     _state.value = _state.value.copy(
+                        isLoading = false,
                         errorMessage = e.message ?: "QR check-in failed"
                     )
                 }
@@ -452,6 +473,7 @@ class StudentViewModel(
 
     fun submitComplaint(category: ComplaintCategory, title: String, description: String, targetTeacherId: String) {
         viewModelScope.launch {
+            _state.value = _state.value.copy(isLoading = true)
             val user = _state.value.currentUser ?: return@launch
             val complaint = Complaint(studentId = user.uid, studentName = user.fullName,
                 category = category, title = title, description = description,
@@ -461,7 +483,7 @@ class StudentViewModel(
                     loadAll(user)
                     _state.value = _state.value.copy(successMessage = "Complaint submitted")
                 },
-                onFailure = { _state.value = _state.value.copy(errorMessage = it.message) }
+                onFailure = { _state.value = _state.value.copy(isLoading = false, errorMessage = it.message) }
             )
         }
     }
@@ -478,6 +500,7 @@ class StudentViewModel(
 
     fun submitQuiz(answers: Map<String, String>) {
         viewModelScope.launch {
+            _state.value = _state.value.copy(isLoading = true)
             val user = _state.value.currentUser ?: return@launch
             val quiz = _state.value.activeQuiz ?: return@launch
             var score = 0.0
@@ -497,26 +520,29 @@ class StudentViewModel(
                         .filter { it.quizId != quiz.id } + allSessions)
                     _state.value = _state.value.copy(
                         activeQuiz = null,
+                        isLoading = false,
                         quizSessions = updatedSessions,
                         successMessage = "Quiz submitted! Score: ${score.toInt()}/${quiz.questions.size}"
                     )
                 },
-                onFailure = { _state.value = _state.value.copy(errorMessage = it.message) }
+                onFailure = { _state.value = _state.value.copy(isLoading = false, errorMessage = it.message) }
             )
         }
     }
 
     fun markNotificationRead(id: String) {
         viewModelScope.launch {
+            _state.value = _state.value.copy(isLoading = true)
             repo.markNotificationRead(id)
             val user = _state.value.currentUser ?: return@launch
             val notifs = repo.getNotifications(user.uid).getOrElse { emptyList() }
-            _state.value = _state.value.copy(notifications = notifs)
+            _state.value = _state.value.copy(notifications = notifs, isLoading = false)
         }
     }
 
     fun replyToAnnouncement(announcementId: String, message: String) {
         viewModelScope.launch {
+            _state.value = _state.value.copy(isLoading = true)
             val user = _state.value.currentUser ?: return@launch
             repo.replyToAnnouncement(announcementId,
                 AnnouncementReply(authorId = user.uid, authorName = user.fullName, message = message))

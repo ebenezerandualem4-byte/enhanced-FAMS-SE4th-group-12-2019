@@ -25,6 +25,7 @@ fun TeacherSubjectsPanel(uiState: ScheduleUiState, viewModel: ScheduleViewModel)
     var showDialog by remember { mutableStateOf(false) }
     var isSelectionMode by remember { mutableStateOf(false) }
     var showDeleteConfirm by remember { mutableStateOf(false) }
+    var showEraseAllConfirm by remember { mutableStateOf(false) }
     val selected = remember { mutableStateListOf<String>() }
     val teacherById = uiState.teachers.associateBy { it.uid }
     val subjectById = uiState.subjects.associateBy { it.id }
@@ -43,11 +44,57 @@ fun TeacherSubjectsPanel(uiState: ScheduleUiState, viewModel: ScheduleViewModel)
             LazyColumn(contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 if (!isSelectionMode) {
                     item {
-                        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                            Text("Assigned Teachers", style = MaterialTheme.typography.titleMedium)
-                            Text("Each row shows a teacher and the subject they are assigned to.",
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Column(
+                                modifier = Modifier.weight(1f),
+                                verticalArrangement = Arrangement.spacedBy(4.dp)
+                            ) {
+                                Text("Assigned Teachers", style = MaterialTheme.typography.titleMedium)
+                                Text(
+                                    "Each row shows a teacher and the subject they are assigned to.",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                            }
+                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                if (uiState.teacherSubjects.isNotEmpty()) {
+                                    OutlinedButton(
+                                        onClick = { showEraseAllConfirm = true },
+                                        enabled = !uiState.isLoading,
+                                        colors = ButtonDefaults.outlinedButtonColors(
+                                            contentColor = MaterialTheme.colorScheme.error
+                                        ),
+                                        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp)
+                                    ) {
+                                        Icon(
+                                            Icons.Default.DeleteSweep,
+                                            contentDescription = null,
+                                            modifier = Modifier.size(16.dp)
+                                        )
+                                        Spacer(Modifier.width(4.dp))
+                                        Text("Erase")
+                                    }
+                                }
+                                if (uiState.teachers.isNotEmpty() && uiState.subjects.isNotEmpty()) {
+                                    FilledTonalButton(
+                                        onClick = { viewModel.autoAssignTeachers() },
+                                        enabled = !uiState.isLoading,
+                                        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp)
+                                    ) {
+                                        Icon(
+                                            Icons.Default.AutoAwesome,
+                                            contentDescription = null,
+                                            modifier = Modifier.size(16.dp)
+                                        )
+                                        Spacer(Modifier.width(4.dp))
+                                        Text("Auto-Assign")
+                                    }
+                                }
+                            }
                         }
                     }
                 }
@@ -104,6 +151,26 @@ fun TeacherSubjectsPanel(uiState: ScheduleUiState, viewModel: ScheduleViewModel)
                 modifier = Modifier.align(Alignment.BottomEnd).padding(16.dp)
             ) { Icon(Icons.Default.Add, null) }
         }
+    }
+
+    if (showEraseAllConfirm) {
+        AlertDialog(
+            onDismissRequest = { showEraseAllConfirm = false },
+            title = { Text("Erase All Assignments?") },
+            text = { Text("This will remove all ${uiState.teacherSubjects.size} teacher-subject assignment(s) for this term.") },
+            confirmButton = {
+                Button(
+                    onClick = {
+                        viewModel.eraseAllTeacherSubjects()
+                        showEraseAllConfirm = false
+                    },
+                    colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.error)
+                ) { Text("Erase All") }
+            },
+            dismissButton = {
+                TextButton(onClick = { showEraseAllConfirm = false }) { Text("Cancel") }
+            }
+        )
     }
 
     if (showDeleteConfirm) {

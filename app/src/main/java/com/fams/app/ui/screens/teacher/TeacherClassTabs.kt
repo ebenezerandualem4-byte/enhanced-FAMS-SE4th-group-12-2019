@@ -28,6 +28,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.window.Dialog
 import com.fams.app.domain.analytics.AcademicAnalytics
 import com.fams.app.domain.model.*
 import com.fams.app.ui.components.QrCodeGenerator
@@ -355,8 +356,16 @@ fun AttendanceTab(state: TeacherUiState, viewModel: TeacherViewModel, sectionId:
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(16.dp),
-                enabled = state.sectionStudents.isNotEmpty()
+                enabled = state.sectionStudents.isNotEmpty() && !state.isLoading
             ) {
+                if (state.isLoading) {
+                    CircularProgressIndicator(
+                        modifier = Modifier.size(18.dp),
+                        color = MaterialTheme.colorScheme.onPrimary,
+                        strokeWidth = 2.dp
+                    )
+                    Spacer(Modifier.width(8.dp))
+                }
                 Text(if (hasExistingToday) "Update Attendance" else "Submit Attendance")
             }
         }
@@ -369,56 +378,49 @@ fun AttendanceTab(state: TeacherUiState, viewModel: TeacherViewModel, sectionId:
         val expiresText = remember(session.expiresAt) {
             SimpleDateFormat("HH:mm", Locale.getDefault()).format(Date(session.expiresAt))
         }
-        AlertDialog(
-            onDismissRequest = { viewModel.closeQrSession() },
-            icon = {
-                Surface(
-                    shape = RoundedCornerShape(16.dp),
-                    color = MaterialTheme.colorScheme.primaryContainer
-                ) {
-                    Icon(
-                        Icons.Default.QrCode2,
-                        contentDescription = null,
-                        tint = MaterialTheme.colorScheme.primary,
-                        modifier = Modifier.padding(12.dp)
-                    )
-                }
-            },
-            title = { Text("QR attendance") },
-            text = {
+        Dialog(onDismissRequest = { if (!state.isLoading) viewModel.closeQrSession() }) {
+            Surface(
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(24.dp),
+                color = MaterialTheme.colorScheme.surface
+            ) {
                 Column(
-                    modifier = Modifier.fillMaxWidth(),
+                    modifier = Modifier
+                        .verticalScroll(rememberScrollState())
+                        .padding(20.dp),
                     horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.spacedBy(12.dp)
+                    verticalArrangement = Arrangement.spacedBy(14.dp)
                 ) {
+                    Text("QR attendance", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
                     Text(
                         session.subjectName,
                         style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.Medium
+                        textAlign = TextAlign.Center
+                    )
+                    Text(
+                        "Students scan this from the FAMS camera. It does not leave the app.",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        textAlign = TextAlign.Center
                     )
                     if (qrBitmap != null) {
-                        Image(
-                            bitmap = qrBitmap.asImageBitmap(),
-                            contentDescription = "Attendance QR Code",
-                            modifier = Modifier.size(200.dp)
-                        )
+                        Surface(shape = RoundedCornerShape(16.dp), color = MaterialTheme.colorScheme.surface, shadowElevation = 1.dp) {
+                            Image(
+                                bitmap = qrBitmap.asImageBitmap(),
+                                contentDescription = "Attendance QR Code",
+                                modifier = Modifier.padding(12.dp).size(240.dp)
+                            )
+                        }
                     }
-                    Surface(
-                        shape = RoundedCornerShape(12.dp),
-                        color = MaterialTheme.colorScheme.primaryContainer
-                    ) {
+                    Surface(shape = RoundedCornerShape(14.dp), color = MaterialTheme.colorScheme.primaryContainer) {
                         Column(
-                            modifier = Modifier.padding(horizontal = 20.dp, vertical = 10.dp),
+                            modifier = Modifier.padding(horizontal = 24.dp, vertical = 12.dp),
                             horizontalAlignment = Alignment.CenterHorizontally
                         ) {
-                            Text(
-                                "SESSION CODE",
-                                style = MaterialTheme.typography.labelSmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
+                            Text("Session code", style = MaterialTheme.typography.labelMedium)
                             Text(
                                 session.code,
-                                style = MaterialTheme.typography.headlineSmall,
+                                style = MaterialTheme.typography.headlineMedium,
                                 fontWeight = FontWeight.Bold,
                                 color = MaterialTheme.colorScheme.primary
                             )
@@ -426,42 +428,55 @@ fun AttendanceTab(state: TeacherUiState, viewModel: TeacherViewModel, sectionId:
                     }
                     LinearProgressIndicator(
                         progress = {
-                            if (state.sectionStudents.isEmpty()) 0f else
-                                (state.qrSessionCheckIns.size.toFloat() / state.sectionStudents.size)
-                                    .coerceIn(0f, 1f)
+                            if (state.sectionStudents.isEmpty()) 0f
+                            else (state.qrSessionCheckIns.size.toFloat() / state.sectionStudents.size).coerceIn(0f, 1f)
                         },
-                        modifier = Modifier.fillMaxWidth()
+                        modifier = Modifier.fillMaxWidth().height(8.dp)
                     )
                     Text(
-                        text = "${state.qrSessionCheckIns.size} of ${state.sectionStudents.size} checked in · expires $expiresText",
-                        style = MaterialTheme.typography.labelMedium
+                        "${state.qrSessionCheckIns.size} of ${state.sectionStudents.size} checked in · expires $expiresText",
+                        style = MaterialTheme.typography.bodyMedium
                     )
                     if (state.qrSessionCheckIns.isNotEmpty()) {
                         Column(
                             modifier = Modifier.fillMaxWidth(),
-                            verticalArrangement = Arrangement.spacedBy(2.dp)
+                            verticalArrangement = Arrangement.spacedBy(6.dp)
                         ) {
-                            state.qrSessionCheckIns.take(5).forEach { rec ->
-                                Text("• ${rec.studentName}", style = MaterialTheme.typography.bodySmall)
+                            state.qrSessionCheckIns.take(6).forEach { rec ->
+                                Text(rec.studentName, style = MaterialTheme.typography.bodyMedium)
                             }
-                            if (state.qrSessionCheckIns.size > 5) {
-                                Text("...and ${state.qrSessionCheckIns.size - 5} more",
-                                    style = MaterialTheme.typography.labelSmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            if (state.qrSessionCheckIns.size > 6) {
+                                Text(
+                                    "${state.qrSessionCheckIns.size - 6} more checked in",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
                             }
                         }
                     }
-                }
-            },
-            dismissButton = {
-                OutlinedButton(onClick = { viewModel.closeQrSession() }) { Text("Close Only") }
-            },
-            confirmButton = {
-                Button(onClick = { viewModel.finalizeQrSessionWithAbsents() }) {
-                    Text("Close & Mark Absent")
+                    OutlinedButton(
+                        onClick = { viewModel.closeQrSession() },
+                        enabled = !state.isLoading,
+                        modifier = Modifier.fillMaxWidth().height(48.dp)
+                    ) { Text("Close without marking absences") }
+                    Button(
+                        onClick = { viewModel.finalizeQrSessionWithAbsents() },
+                        enabled = !state.isLoading,
+                        modifier = Modifier.fillMaxWidth().height(48.dp)
+                    ) {
+                        if (state.isLoading) {
+                            CircularProgressIndicator(
+                                modifier = Modifier.size(18.dp),
+                                color = MaterialTheme.colorScheme.onPrimary,
+                                strokeWidth = 2.dp
+                            )
+                            Spacer(Modifier.width(8.dp))
+                        }
+                        Text("Close and mark the rest absent")
+                    }
                 }
             }
-        )
+        }
     }
 }
 
@@ -530,7 +545,10 @@ fun MaterialsTab(state: TeacherUiState, viewModel: TeacherViewModel, sectionId: 
                                     )
                                 }
                             }
-                            IconButton(onClick = { viewModel.deleteMaterial(mat.id, sectionId) }) {
+                            IconButton(
+                                onClick = { viewModel.deleteMaterial(mat.id, sectionId) },
+                                enabled = !state.isLoading
+                            ) {
                                 Icon(Icons.Default.Delete, null, tint = MaterialTheme.colorScheme.error)
                             }
                         }
@@ -718,7 +736,7 @@ fun AddMaterialDialog(
                                 color = MaterialTheme.colorScheme.primary
                             )
                         } else {
-                            CircularProgressIndicator()
+                            CircularProgressIndicator(modifier = Modifier.size(18.dp), strokeWidth = 2.dp)
                             Text(
                                 text = "Processing...",
                                 style = MaterialTheme.typography.labelMedium
@@ -767,11 +785,19 @@ fun AddMaterialDialog(
                     }
                 }
             ) {
+                if (isLoading) {
+                    CircularProgressIndicator(
+                        modifier = Modifier.size(18.dp),
+                        color = MaterialTheme.colorScheme.onPrimary,
+                        strokeWidth = 2.dp
+                    )
+                    Spacer(Modifier.width(8.dp))
+                }
                 Text("Add Material")
             }
         },
         dismissButton = {
-            TextButton(onClick = onDismiss) { Text("Cancel") }
+            TextButton(onClick = onDismiss, enabled = !isLoading) { Text("Cancel") }
         }
     )
 }
@@ -816,7 +842,11 @@ fun AssignmentsTab(state: TeacherUiState, viewModel: TeacherViewModel, sectionId
             LazyColumn(contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 item { Text("Submissions (${state.submissions.size})", style = MaterialTheme.typography.titleMedium) }
                 items(state.submissions) { sub ->
-                    SubmissionCard(sub, onGrade = { g, f -> viewModel.gradeSubmission(sub.id, g, f) })
+                    SubmissionCard(
+                        sub = sub,
+                        isLoading = state.isLoading,
+                        onGrade = { g, f -> viewModel.gradeSubmission(sub.id, g, f) }
+                    )
                 }
             }
         }
@@ -824,18 +854,28 @@ fun AssignmentsTab(state: TeacherUiState, viewModel: TeacherViewModel, sectionId
 
     if (showCreate) {
         val subjects = state.schedule.filter { it.sectionId == sectionId }.map { it.subjectId to it.subjectName }.distinct()
-        CreateAssignmentDialog(subjects = subjects, onDismiss = { showCreate = false },
+        
+        LaunchedEffect(state.successMessage) {
+            if (state.successMessage == "Assignment created") {
+                showCreate = false
+            }
+        }
+
+        CreateAssignmentDialog(
+            subjects = subjects,
+            isLoading = state.isLoading,
+            onDismiss = { showCreate = false },
             onConfirm = { title, desc, subId, subName, deadline ->
                 viewModel.createAssignment(Assignment(title = title, description = desc,
                     subjectId = subId, subjectName = subName, sectionId = sectionId,
                     teacherId = state.currentUser?.uid ?: "", deadline = deadline))
-                showCreate = false
-            })
+            }
+        )
     }
 }
 
 @Composable
-fun SubmissionCard(sub: Submission, onGrade: (Double, String) -> Unit) {
+fun SubmissionCard(sub: Submission, isLoading: Boolean, onGrade: (Double, String) -> Unit) {
     val context = LocalContext.current
     var showGrade by remember { mutableStateOf(false) }
     Card(modifier = Modifier.fillMaxWidth()) {
@@ -843,7 +883,7 @@ fun SubmissionCard(sub: Submission, onGrade: (Double, String) -> Unit) {
             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                 Text(sub.studentName, style = MaterialTheme.typography.titleSmall)
                 if (sub.grade != null) Badge { Text("${sub.grade.toInt()}") }
-                else TextButton(onClick = { showGrade = true }) { Text("Grade") }
+                else TextButton(onClick = { showGrade = true }, enabled = !isLoading) { Text("Grade") }
             }
             if (sub.textResponse.isNotBlank()) {
                 Text(sub.textResponse, style = MaterialTheme.typography.bodySmall,
@@ -872,32 +912,50 @@ fun SubmissionCard(sub: Submission, onGrade: (Double, String) -> Unit) {
             }
         }
     }
-    if (showGrade) GradeDialog(onDismiss = { showGrade = false },
-        onConfirm = { g, f -> onGrade(g, f); showGrade = false })
+    if (showGrade) GradeDialog(
+        isLoading = isLoading,
+        onDismiss = { showGrade = false },
+        onConfirm = { g, f -> onGrade(g, f) }
+    )
 }
 
 @Composable
-fun GradeDialog(onDismiss: () -> Unit, onConfirm: (Double, String) -> Unit) {
+fun GradeDialog(isLoading: Boolean, onDismiss: () -> Unit, onConfirm: (Double, String) -> Unit) {
     var grade by remember { mutableStateOf("") }
     var feedback by remember { mutableStateOf("") }
     AlertDialog(onDismissRequest = onDismiss, title = { Text("Grade Submission") },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 OutlinedTextField(value = grade, onValueChange = { grade = it },
-                    label = { Text("Grade (0-100)") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
+                    label = { Text("Grade (0-100)") }, modifier = Modifier.fillMaxWidth(), singleLine = true,
+                    enabled = !isLoading)
                 OutlinedTextField(value = feedback, onValueChange = { feedback = it },
-                    label = { Text("Feedback") }, modifier = Modifier.fillMaxWidth(), maxLines = 3)
+                    label = { Text("Feedback") }, modifier = Modifier.fillMaxWidth(), maxLines = 3,
+                    enabled = !isLoading)
             }
         },
         confirmButton = {
-            Button(onClick = { grade.toDoubleOrNull()?.let { onConfirm(it, feedback) } }) { Text("Save") }
+            Button(
+                onClick = { grade.toDoubleOrNull()?.let { onConfirm(it, feedback) } },
+                enabled = !isLoading && grade.toDoubleOrNull() != null
+            ) {
+                if (isLoading) {
+                    CircularProgressIndicator(
+                        modifier = Modifier.size(18.dp),
+                        color = MaterialTheme.colorScheme.onPrimary,
+                        strokeWidth = 2.dp
+                    )
+                    Spacer(Modifier.width(6.dp))
+                }
+                Text("Save")
+            }
         },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } }
+        dismissButton = { TextButton(onClick = onDismiss, enabled = !isLoading) { Text("Cancel") } }
     )
 }
 
 @Composable
-fun CreateAssignmentDialog(subjects: List<Pair<String,String>>, onDismiss: () -> Unit,
+fun CreateAssignmentDialog(subjects: List<Pair<String,String>>, isLoading: Boolean, onDismiss: () -> Unit,
     onConfirm: (String, String, String, String, Long) -> Unit) {
     var title by remember { mutableStateOf("") }
     var desc by remember { mutableStateOf("") }
@@ -908,27 +966,44 @@ fun CreateAssignmentDialog(subjects: List<Pair<String,String>>, onDismiss: () ->
             Column(modifier = Modifier.verticalScroll(rememberScrollState()),
                 verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 OutlinedTextField(value = title, onValueChange = { title = it },
-                    label = { Text("Title") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
+                    label = { Text("Title") }, modifier = Modifier.fillMaxWidth(), singleLine = true,
+                    enabled = !isLoading)
                 OutlinedTextField(value = desc, onValueChange = { desc = it },
-                    label = { Text("Description") }, modifier = Modifier.fillMaxWidth(), maxLines = 3)
+                    label = { Text("Description") }, modifier = Modifier.fillMaxWidth(), maxLines = 3,
+                    enabled = !isLoading)
                 OutlinedTextField(value = days, onValueChange = { days = it },
-                    label = { Text("Days until deadline") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
+                    label = { Text("Days until deadline") }, modifier = Modifier.fillMaxWidth(), singleLine = true,
+                    enabled = !isLoading)
                 subjects.forEach { (id, name) ->
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        RadioButton(selected = sel?.first == id, onClick = { sel = id to name })
+                        RadioButton(selected = sel?.first == id, onClick = { sel = id to name },
+                            enabled = !isLoading)
                         Text(name)
                     }
                 }
             }
         },
         confirmButton = {
-            Button(onClick = {
-                val s = sel ?: return@Button
-                val deadline = System.currentTimeMillis() + (days.toLongOrNull() ?: 7L) * 86400000L
-                if (title.isNotBlank()) onConfirm(title, desc, s.first, s.second, deadline)
-            }) { Text("Create") }
+            Button(
+                onClick = {
+                    val s = sel ?: return@Button
+                    val deadline = System.currentTimeMillis() + (days.toLongOrNull() ?: 7L) * 86400000L
+                    if (title.isNotBlank()) onConfirm(title, desc, s.first, s.second, deadline)
+                },
+                enabled = !isLoading && title.isNotBlank()
+            ) {
+                if (isLoading) {
+                    CircularProgressIndicator(
+                        modifier = Modifier.size(18.dp),
+                        color = MaterialTheme.colorScheme.onPrimary,
+                        strokeWidth = 2.dp
+                    )
+                    Spacer(Modifier.width(6.dp))
+                }
+                Text("Create")
+            }
         },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } }
+        dismissButton = { TextButton(onClick = onDismiss, enabled = !isLoading) { Text("Cancel") } }
     )
 }
 
@@ -1274,6 +1349,7 @@ fun GradesTab(state: TeacherUiState, viewModel: TeacherViewModel, sectionId: Str
         SectionAssessmentDesignDialog(
             subjectName = selectedSubject.second,
             initialItems = templateItems,
+            isLoading = state.isLoading,
             onDismiss = { showDesignDialog = false },
             onSave = { items ->
                 viewModel.saveAssessmentScheme(
@@ -1282,7 +1358,6 @@ fun GradesTab(state: TeacherUiState, viewModel: TeacherViewModel, sectionId: Str
                     subjectName = selectedSubject.second,
                     items = items
                 )
-                showDesignDialog = false
             }
         )
     }
@@ -1293,6 +1368,7 @@ fun GradesTab(state: TeacherUiState, viewModel: TeacherViewModel, sectionId: Str
             subjectName = selectedSubject.second,
             templateItems = templateItems,
             existingGrade = existingGrade,
+            isLoading = state.isLoading,
             onDismiss = { selStudent = null },
             onSave = { totalPercent, items ->
                 viewModel.saveGrade(
@@ -1307,7 +1383,6 @@ fun GradesTab(state: TeacherUiState, viewModel: TeacherViewModel, sectionId: Str
                     ),
                     sectionId
                 )
-                selStudent = null
             }
         )
     }
@@ -1326,6 +1401,7 @@ private fun formatMark(value: Double): String =
 private fun SectionAssessmentDesignDialog(
     subjectName: String,
     initialItems: List<AssessmentTemplateItem>,
+    isLoading: Boolean,
     onDismiss: () -> Unit,
     onSave: (List<AssessmentTemplateItem>) -> Unit
 ) {
@@ -1492,13 +1568,21 @@ private fun SectionAssessmentDesignDialog(
                     }
                     if (valid.isNotEmpty()) onSave(valid)
                 },
-                enabled = totalWeight > 0.0 && rows.any { it.name.isNotBlank() }
+                enabled = !isLoading && totalWeight > 0.0 && rows.any { it.name.isNotBlank() }
             ) {
+                if (isLoading) {
+                    CircularProgressIndicator(
+                        modifier = Modifier.size(18.dp),
+                        color = MaterialTheme.colorScheme.onPrimary,
+                        strokeWidth = 2.dp
+                    )
+                    Spacer(Modifier.width(6.dp))
+                }
                 Text("Save Design")
             }
         },
         dismissButton = {
-            TextButton(onClick = onDismiss) { Text("Cancel") }
+            TextButton(onClick = onDismiss, enabled = !isLoading) { Text("Cancel") }
         }
     )
 }
@@ -1509,6 +1593,7 @@ private fun StudentMarksDialog(
     subjectName: String,
     templateItems: List<AssessmentTemplateItem>,
     existingGrade: Grade?,
+    isLoading: Boolean,
     onDismiss: () -> Unit,
     onSave: (Double, List<AssessmentItem>) -> Unit
 ) {
@@ -1596,13 +1681,21 @@ private fun StudentMarksDialog(
         confirmButton = {
             Button(
                 onClick = { onSave(percentage, parsedItems) },
-                enabled = totalMax > 0.0
+                enabled = !isLoading && totalMax > 0.0
             ) {
+                if (isLoading) {
+                    CircularProgressIndicator(
+                        modifier = Modifier.size(18.dp),
+                        color = MaterialTheme.colorScheme.onPrimary,
+                        strokeWidth = 2.dp
+                    )
+                    Spacer(Modifier.width(6.dp))
+                }
                 Text("Save Marks")
             }
         },
         dismissButton = {
-            TextButton(onClick = onDismiss) { Text("Cancel") }
+            TextButton(onClick = onDismiss, enabled = !isLoading) { Text("Cancel") }
         }
     )
 }

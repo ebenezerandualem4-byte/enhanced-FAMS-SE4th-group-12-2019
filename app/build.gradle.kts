@@ -68,6 +68,7 @@ android {
 dependencies {
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.lifecycle.runtime.ktx)
+    implementation(libs.androidx.lifecycle.runtime.compose)
     implementation(libs.androidx.lifecycle.viewmodel.compose)
     implementation(libs.androidx.activity.compose)
     implementation(platform(libs.androidx.compose.bom))
@@ -98,8 +99,12 @@ dependencies {
     // iTextG for PDF
     implementation(libs.itextg)
 
-    // Google Code Scanner for QR attendance
-    implementation(libs.play.services.code.scanner)
+    // In-app QR camera
+    implementation(libs.androidx.camera.camera2)
+    implementation(libs.androidx.camera.lifecycle)
+    implementation(libs.androidx.camera.view)
+    implementation(libs.mlkit.barcode)
+    implementation(libs.guava)
 
     // Cloudinary free-tier file storage
     implementation(libs.cloudinary.android)

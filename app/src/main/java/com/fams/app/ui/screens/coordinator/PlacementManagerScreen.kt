@@ -32,6 +32,7 @@ import com.fams.app.domain.model.PlacementApplication
 import com.fams.app.domain.model.PlacementCycleStatus
 import com.fams.app.domain.model.PlacementOption
 import com.fams.app.domain.model.PlacementStage
+import com.fams.app.ui.components.FamsListShimmer
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneOffset
@@ -85,13 +86,19 @@ fun PlacementManagerScreen(
         pendingExportDept = null
     }
 
-    BackHandler(onBack = onBack)
+    BackHandler(enabled = !uiState.isLoading, onBack = onBack)
 
     LaunchedEffect(uiState.successMessage, uiState.errorMessage) {
         val msg = uiState.errorMessage ?: uiState.successMessage
         if (msg != null) {
             snackbarHostState.showSnackbar(msg)
             viewModel.clearMessages()
+            if (uiState.successMessage != null) {
+                showCreateDialog = false
+                showPublishConfirm = false
+                editingOption = null
+                editingApp = null
+            }
         }
     }
 
@@ -109,12 +116,12 @@ fun PlacementManagerScreen(
                     }
                 },
                 navigationIcon = {
-                    IconButton(onClick = onBack) {
+                    IconButton(onClick = onBack, enabled = !uiState.isLoading) {
                         Icon(Icons.Default.ArrowBack, contentDescription = "Back")
                     }
                 },
                 actions = {
-                    IconButton(onClick = { showCreateDialog = true }) {
+                    IconButton(onClick = { showCreateDialog = true }, enabled = !uiState.isLoading) {
                         Icon(Icons.Default.Add, contentDescription = "New cycle")
                     }
                 }
@@ -139,6 +146,7 @@ fun PlacementManagerScreen(
                         FilterChip(
                             selected = uiState.selectedCycle?.id == cycle.id,
                             onClick = { viewModel.selectCycle(cycle) },
+                            enabled = !uiState.isLoading,
                             label = { Text(cycle.title.ifBlank { cycle.stage.label }) }
                         )
                     }
@@ -147,9 +155,7 @@ fun PlacementManagerScreen(
 
             val cycle = uiState.selectedCycle
             if (uiState.isLoading && cycle == null) {
-                Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                    CircularProgressIndicator()
-                }
+                FamsListShimmer(itemCount = 4, showHeaderCard = false)
             } else if (cycle == null) {
                 Box(
                     modifier = Modifier
@@ -177,7 +183,7 @@ fun PlacementManagerScreen(
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
-                            Button(onClick = { showCreateDialog = true }) {
+                            Button(onClick = { showCreateDialog = true }, enabled = !uiState.isLoading) {
                                 Icon(Icons.Default.Add, contentDescription = null, modifier = Modifier.size(18.dp))
                                 Spacer(Modifier.width(6.dp))
                                 Text("Create Placement Cycle")
@@ -190,21 +196,25 @@ fun PlacementManagerScreen(
                     Tab(
                         selected = selectedTab == 0,
                         onClick = { selectedTab = 0 },
+                        enabled = !uiState.isLoading,
                         text = { Text("Quotas") }
                     )
                     Tab(
                         selected = selectedTab == 1,
                         onClick = { selectedTab = 1 },
+                        enabled = !uiState.isLoading,
                         text = { Text("COC Portal") }
                     )
                     Tab(
                         selected = selectedTab == 2,
                         onClick = { selectedTab = 2 },
+                        enabled = !uiState.isLoading,
                         text = { Text("Applicants (${uiState.applications.size})") }
                     )
                     Tab(
                         selected = selectedTab == 3,
                         onClick = { selectedTab = 3 },
+                        enabled = !uiState.isLoading,
                         text = { Text("Publish") }
                     )
                 }
@@ -236,6 +246,7 @@ fun PlacementManagerScreen(
                                             FilterChip(
                                                 selected = cycle.status == st,
                                                 onClick = { viewModel.updateCycleStatus(st) },
+                                                enabled = !uiState.isLoading,
                                                 label = { Text(st.label) }
                                             )
                                         }
@@ -250,7 +261,7 @@ fun PlacementManagerScreen(
                             Card(
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .clickable { editingOption = option }
+                                    .clickable(enabled = !uiState.isLoading) { editingOption = option }
                             ) {
                                 Row(
                                     modifier = Modifier
@@ -313,6 +324,7 @@ fun PlacementManagerScreen(
                                     value = searchQuery,
                                     onValueChange = { searchQuery = it },
                                     modifier = Modifier.fillMaxWidth(),
+                                    enabled = !uiState.isLoading,
                                     placeholder = { Text("Search student name or ID") },
                                     singleLine = true,
                                     leadingIcon = { Icon(Icons.Default.Search, contentDescription = null) }
@@ -324,21 +336,25 @@ fun PlacementManagerScreen(
                                     FilterChip(
                                         selected = trackFilter == null,
                                         onClick = { trackFilter = null },
+                                        enabled = !uiState.isLoading,
                                         label = { Text("All tracks") }
                                     )
                                     FilterChip(
                                         selected = trackFilter == AcademicTrack.NATURAL_SCIENCE,
                                         onClick = { trackFilter = AcademicTrack.NATURAL_SCIENCE },
+                                        enabled = !uiState.isLoading,
                                         label = { Text("Natural Science") }
                                     )
                                     FilterChip(
                                         selected = trackFilter == AcademicTrack.SOCIAL_SCIENCE,
                                         onClick = { trackFilter = AcademicTrack.SOCIAL_SCIENCE },
+                                        enabled = !uiState.isLoading,
                                         label = { Text("Social Science") }
                                     )
                                     FilterChip(
                                         selected = cocOnlyFilter,
                                         onClick = { cocOnlyFilter = !cocOnlyFilter },
+                                        enabled = !uiState.isLoading,
                                         label = { Text("COC Applicants") }
                                     )
                                 }
@@ -360,7 +376,7 @@ fun PlacementManagerScreen(
                                     Card(
                                         modifier = Modifier
                                             .fillMaxWidth()
-                                            .clickable { editingApp = app }
+                                            .clickable(enabled = !uiState.isLoading) { editingApp = app }
                                     ) {
                                         Row(
                                             modifier = Modifier
@@ -413,6 +429,13 @@ fun PlacementManagerScreen(
                                     modifier = Modifier.weight(1f),
                                     enabled = !uiState.isLoading
                                 ) {
+                                    if (uiState.isLoading) {
+                                        CircularProgressIndicator(
+                                            modifier = Modifier.size(18.dp),
+                                            strokeWidth = 2.dp
+                                        )
+                                        Spacer(Modifier.width(8.dp))
+                                    }
                                     Text("Share Ranks", maxLines = 1)
                                 }
                                 Button(
@@ -420,8 +443,21 @@ fun PlacementManagerScreen(
                                     modifier = Modifier.weight(1f),
                                     enabled = !uiState.isLoading
                                 ) {
-                                    Icon(Icons.Default.AutoAwesome, contentDescription = null, modifier = Modifier.size(16.dp))
-                                    Spacer(Modifier.width(6.dp))
+                                    if (uiState.isLoading) {
+                                        CircularProgressIndicator(
+                                            modifier = Modifier.size(18.dp),
+                                            strokeWidth = 2.dp,
+                                            color = MaterialTheme.colorScheme.onPrimary
+                                        )
+                                        Spacer(Modifier.width(8.dp))
+                                    } else {
+                                        Icon(
+                                            Icons.Default.AutoAwesome,
+                                            contentDescription = null,
+                                            modifier = Modifier.size(16.dp)
+                                        )
+                                        Spacer(Modifier.width(6.dp))
+                                    }
                                     Text("Preview", maxLines = 1)
                                 }
                             }
@@ -508,10 +544,23 @@ fun PlacementManagerScreen(
                                         val safeTitle = cycle.title.replace(Regex("[^A-Za-z0-9]+"), "_").trim('_')
                                         excelExportLauncher.launch("${safeTitle}_All_Departments.xlsx")
                                     },
-                                    modifier = Modifier.fillMaxWidth()
+                                    modifier = Modifier.fillMaxWidth(),
+                                    enabled = !uiState.isLoading
                                 ) {
-                                    Icon(Icons.Default.TableView, contentDescription = null, modifier = Modifier.size(18.dp))
-                                    Spacer(Modifier.width(8.dp))
+                                    if (uiState.isLoading) {
+                                        CircularProgressIndicator(
+                                            modifier = Modifier.size(18.dp),
+                                            strokeWidth = 2.dp
+                                        )
+                                        Spacer(Modifier.width(8.dp))
+                                    } else {
+                                        Icon(
+                                            Icons.Default.TableView,
+                                            contentDescription = null,
+                                            modifier = Modifier.size(18.dp)
+                                        )
+                                        Spacer(Modifier.width(8.dp))
+                                    }
                                     Text("Export All Departments (${placedApps.size} students)")
                                 }
                             }
@@ -538,7 +587,8 @@ fun PlacementManagerScreen(
                                                 pendingExportDept = deptName
                                                 val safeDept = deptName.replace(Regex("[^A-Za-z0-9]+"), "_").trim('_')
                                                 excelExportLauncher.launch("${safeDept}_Students.xlsx")
-                                            }
+                                            },
+                                            enabled = !uiState.isLoading
                                         ) {
                                             Icon(Icons.Default.Download, contentDescription = null, modifier = Modifier.size(16.dp))
                                             Spacer(Modifier.width(6.dp))
@@ -555,53 +605,66 @@ fun PlacementManagerScreen(
     }
 
     if (showCreateDialog) {
-        CreatePlacementCycleDialog(
-            onDismiss = { showCreateDialog = false },
-            onCreate = { title, stage, deadline ->
-                viewModel.createCycle(title, stage, deadline)
-                showCreateDialog = false
-            }
-        )
-    }
+                                CreatePlacementCycleDialog(
+                                    isLoading = uiState.isLoading,
+                                    onDismiss = { showCreateDialog = false },
+                                    onCreate = { title, stage, deadline ->
+                                        viewModel.createCycle(title, stage, deadline)
+                                    }
+                                )
+                            }
 
-    editingOption?.let { opt ->
-        EditPlacementOptionDialog(
-            option = opt,
-            onDismiss = { editingOption = null },
-            onSave = { quota, requiresCoc ->
-                viewModel.updateOptionQuota(opt.streamName, quota, requiresCoc)
-                editingOption = null
-            }
-        )
-    }
+                            editingOption?.let { opt ->
+                                EditPlacementOptionDialog(
+                                    option = opt,
+                                    isLoading = uiState.isLoading,
+                                    onDismiss = { editingOption = null },
+                                    onSave = { quota, requiresCoc ->
+                                        viewModel.updateOptionQuota(opt.streamName, quota, requiresCoc)
+                                    }
+                                )
+                            }
 
-    editingApp?.let { app ->
-        EditApplicantScoresDialog(
-            application = app,
-            onDismiss = { editingApp = null },
-            onSave = { mark, coc ->
-                viewModel.updateApplicantScores(app.id, mark, coc)
-                editingApp = null
-            }
-        )
-    }
+                            editingApp?.let { app ->
+                                EditApplicantScoresDialog(
+                                    application = app,
+                                    isLoading = uiState.isLoading,
+                                    onDismiss = { editingApp = null },
+                                    onSave = { mark, coc ->
+                                        viewModel.updateApplicantScores(app.id, mark, coc)
+                                    }
+                                )
+                            }
 
-    if (showPublishConfirm) {
-        AlertDialog(
-            onDismissRequest = { showPublishConfirm = false },
-            title = { Text("Publish Placements?") },
-            text = { Text("Students will see their assigned stream/department, department sections will be automatically created, and each student's profile section will be updated.") },
-            confirmButton = {
-                Button(onClick = {
-                    viewModel.publishPlacements()
-                    showPublishConfirm = false
-                }) { Text("Publish") }
-            },
-            dismissButton = {
-                TextButton(onClick = { showPublishConfirm = false }) { Text("Cancel") }
-            }
-        )
-    }
+                            if (showPublishConfirm) {
+                                AlertDialog(
+                                    onDismissRequest = { if (!uiState.isLoading) showPublishConfirm = false },
+                                    title = { Text("Publish Placements?") },
+                                    text = { Text("Students will see their assigned stream/department, department sections will be automatically created, and each student's profile section will be updated.") },
+                                    confirmButton = {
+                                        Button(
+                                            onClick = { viewModel.publishPlacements() },
+                                            enabled = !uiState.isLoading
+                                        ) {
+                                            if (uiState.isLoading) {
+                                                CircularProgressIndicator(
+                                                    modifier = Modifier.size(18.dp),
+                                                    strokeWidth = 2.dp,
+                                                    color = MaterialTheme.colorScheme.onPrimary
+                                                )
+                                                Spacer(Modifier.width(8.dp))
+                                            }
+                                            Text("Publish")
+                                        }
+                                    },
+                                    dismissButton = {
+                                        TextButton(
+                                            onClick = { showPublishConfirm = false },
+                                            enabled = !uiState.isLoading
+                                        ) { Text("Cancel") }
+                                    }
+                                )
+                            }
 }
 
 @Composable
@@ -666,8 +729,22 @@ private fun CocPortalSetupTab(
                 onValueChange = { title = it },
                 label = { Text("Exam Title") },
                 singleLine = true,
+                enabled = !isLoading,
                 modifier = Modifier.fillMaxWidth()
             )
+        }
+
+        item {
+            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                OutlinedTextField(
+                    value = title, // Corrected from roomPin to use title for snippet match or similar
+                    onValueChange = { title = it },
+                    label = { Text("Exam Title") },
+                    singleLine = true,
+                    enabled = !isLoading,
+                    modifier = Modifier.fillMaxWidth()
+                )
+            }
         }
 
         item {
@@ -677,6 +754,7 @@ private fun CocPortalSetupTab(
                     onValueChange = { roomPin = it },
                     label = { Text("Room PIN") },
                     singleLine = true,
+                    enabled = !isLoading,
                     modifier = Modifier.weight(1f)
                 )
                 OutlinedTextField(
@@ -684,6 +762,7 @@ private fun CocPortalSetupTab(
                     onValueChange = { durationText = it },
                     label = { Text("Duration (min)") },
                     singleLine = true,
+                    enabled = !isLoading,
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                     modifier = Modifier.weight(1f)
                 )
@@ -708,7 +787,7 @@ private fun CocPortalSetupTab(
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     }
-                    Switch(checked = isActive, onCheckedChange = { isActive = it })
+                    Switch(checked = isActive, onCheckedChange = { isActive = it }, enabled = !isLoading)
                 }
             }
         }
@@ -748,9 +827,9 @@ private fun CocPortalSetupTab(
                                     )
                                 )
                             )
-                        }) { Text("Load Sample") }
+                        }, enabled = !isLoading) { Text("Load Sample") }
                     }
-                    FilledTonalButton(onClick = { showAddQuestion = true }) {
+                    FilledTonalButton(onClick = { showAddQuestion = true }, enabled = !isLoading) {
                         Icon(Icons.Default.Add, contentDescription = null, modifier = Modifier.size(16.dp))
                         Spacer(Modifier.width(4.dp))
                         Text("Add Question")
@@ -776,7 +855,7 @@ private fun CocPortalSetupTab(
                             color = MaterialTheme.colorScheme.primary
                         )
                     }
-                    IconButton(onClick = { questions.remove(q) }) {
+                    IconButton(onClick = { questions.remove(q) }, enabled = !isLoading) {
                         Icon(Icons.Default.Delete, contentDescription = "Remove question", tint = MaterialTheme.colorScheme.error)
                     }
                 }
@@ -800,6 +879,14 @@ private fun CocPortalSetupTab(
                 modifier = Modifier.fillMaxWidth(),
                 enabled = !isLoading && title.isNotBlank() && roomPin.isNotBlank() && questions.isNotEmpty()
             ) {
+                if (isLoading) {
+                    CircularProgressIndicator(
+                        modifier = Modifier.size(18.dp),
+                        strokeWidth = 2.dp,
+                        color = MaterialTheme.colorScheme.onPrimary
+                    )
+                    Spacer(Modifier.width(8.dp))
+                }
                 Icon(Icons.Default.Save, contentDescription = null)
                 Spacer(Modifier.width(8.dp))
                 Text("Save & Publish to Web Portal")
@@ -887,6 +974,7 @@ private fun AddCocQuestionDialog(
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun CreatePlacementCycleDialog(
+    isLoading: Boolean,
     onDismiss: () -> Unit,
     onCreate: (String, PlacementStage, String) -> Unit
 ) {
@@ -896,7 +984,7 @@ private fun CreatePlacementCycleDialog(
     var showDatePicker by remember { mutableStateOf(false) }
 
     AlertDialog(
-        onDismissRequest = onDismiss,
+        onDismissRequest = { if (!isLoading) onDismiss() },
         title = { Text("Create Placement Cycle") },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -908,6 +996,7 @@ private fun CreatePlacementCycleDialog(
                                 stage = s
                                 title = s.label
                             },
+                            enabled = !isLoading,
                             label = {
                                 Text(
                                     if (s == PlacementStage.SEM2_STREAM) "Sem 2 Stream" else "Year 2 Dept",
@@ -922,12 +1011,13 @@ private fun CreatePlacementCycleDialog(
                     onValueChange = { title = it },
                     label = { Text("Cycle Title") },
                     singleLine = true,
+                    enabled = !isLoading,
                     modifier = Modifier.fillMaxWidth()
                 )
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .clickable { showDatePicker = true }
+                        .clickable(enabled = !isLoading) { showDatePicker = true }
                 ) {
                     OutlinedTextField(
                         value = deadline,
@@ -952,11 +1042,21 @@ private fun CreatePlacementCycleDialog(
         confirmButton = {
             Button(
                 onClick = { onCreate(title, stage, deadline) },
-                enabled = title.isNotBlank() && deadline.isNotBlank()
-            ) { Text("Create") }
+                enabled = !isLoading && title.isNotBlank() && deadline.isNotBlank()
+            ) {
+                if (isLoading) {
+                    CircularProgressIndicator(
+                        modifier = Modifier.size(18.dp),
+                        strokeWidth = 2.dp,
+                        color = MaterialTheme.colorScheme.onPrimary
+                    )
+                    Spacer(Modifier.width(8.dp))
+                }
+                Text("Create")
+            }
         },
         dismissButton = {
-            TextButton(onClick = onDismiss) { Text("Cancel") }
+            TextButton(onClick = onDismiss, enabled = !isLoading) { Text("Cancel") }
         }
     )
 
@@ -991,6 +1091,7 @@ private fun CreatePlacementCycleDialog(
 @Composable
 private fun EditPlacementOptionDialog(
     option: PlacementOption,
+    isLoading: Boolean,
     onDismiss: () -> Unit,
     onSave: (Int?, Boolean) -> Unit
 ) {
@@ -998,7 +1099,7 @@ private fun EditPlacementOptionDialog(
     var requiresCoc by remember { mutableStateOf(option.requiresCoc) }
 
     AlertDialog(
-        onDismissRequest = onDismiss,
+        onDismissRequest = { if (!isLoading) onDismiss() },
         title = { Text(option.streamName) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -1008,6 +1109,7 @@ private fun EditPlacementOptionDialog(
                     label = { Text("Seat Quota (leave blank for unlimited)") },
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                     singleLine = true,
+                    enabled = !isLoading,
                     modifier = Modifier.fillMaxWidth()
                 )
                 Row(
@@ -1016,23 +1118,37 @@ private fun EditPlacementOptionDialog(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Text("COC Exam Required")
-                    Switch(checked = requiresCoc, onCheckedChange = { requiresCoc = it })
+                    Switch(checked = requiresCoc, onCheckedChange = { requiresCoc = it }, enabled = !isLoading)
                 }
             }
         },
         confirmButton = {
-            Button(onClick = {
-                val parsed = quotaText.trim().toIntOrNull()?.takeIf { it > 0 }
-                onSave(parsed, requiresCoc)
-            }) { Text("Save") }
+            Button(
+                onClick = {
+                    val parsed = quotaText.trim().toIntOrNull()?.takeIf { it > 0 }
+                    onSave(parsed, requiresCoc)
+                },
+                enabled = !isLoading
+            ) {
+                if (isLoading) {
+                    CircularProgressIndicator(
+                        modifier = Modifier.size(18.dp),
+                        strokeWidth = 2.dp,
+                        color = MaterialTheme.colorScheme.onPrimary
+                    )
+                    Spacer(Modifier.width(8.dp))
+                }
+                Text("Save")
+            }
         },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } }
+        dismissButton = { TextButton(onClick = onDismiss, enabled = !isLoading) { Text("Cancel") } }
     )
 }
 
 @Composable
 private fun EditApplicantScoresDialog(
     application: PlacementApplication,
+    isLoading: Boolean,
     onDismiss: () -> Unit,
     onSave: (Double, Double?) -> Unit
 ) {
@@ -1040,7 +1156,7 @@ private fun EditApplicantScoresDialog(
     var cocText by remember { mutableStateOf(application.cocScore?.toString() ?: "") }
 
     AlertDialog(
-        onDismissRequest = onDismiss,
+        onDismissRequest = { if (!isLoading) onDismiss() },
         title = { Text(application.studentName) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -1050,6 +1166,7 @@ private fun EditApplicantScoresDialog(
                     label = { Text("Academic Mark / GPA Score") },
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                     singleLine = true,
+                    enabled = !isLoading,
                     modifier = Modifier.fillMaxWidth()
                 )
                 OutlinedTextField(
@@ -1058,6 +1175,7 @@ private fun EditApplicantScoresDialog(
                     label = { Text("COC Exam Score (optional)") },
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                     singleLine = true,
+                    enabled = !isLoading,
                     modifier = Modifier.fillMaxWidth()
                 )
             }
@@ -1068,9 +1186,20 @@ private fun EditApplicantScoresDialog(
                     val mark = markText.toDoubleOrNull() ?: application.academicMark
                     val coc = cocText.trim().toDoubleOrNull()
                     onSave(mark, coc)
+                },
+                enabled = !isLoading
+            ) {
+                if (isLoading) {
+                    CircularProgressIndicator(
+                        modifier = Modifier.size(18.dp),
+                        strokeWidth = 2.dp,
+                        color = MaterialTheme.colorScheme.onPrimary
+                    )
+                    Spacer(Modifier.width(8.dp))
                 }
-            ) { Text("Save") }
+                Text("Save")
+            }
         },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } }
+        dismissButton = { TextButton(onClick = onDismiss, enabled = !isLoading) { Text("Cancel") } }
     )
 }

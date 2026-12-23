@@ -35,6 +35,7 @@ class MainActivity : ComponentActivity() {
             var isDarkTheme by remember { mutableStateOf(systemDark) }
             var language by remember { mutableStateOf(AppPreferencesManager.loadLanguage(this)) }
             var fontScaleOption by remember { mutableStateOf(AppPreferencesManager.loadFontScale(this)) }
+            var onboardingDone by remember { mutableStateOf(AppPreferencesManager.isOnboardingDone(this)) }
             val currentDensity = LocalDensity.current
 
             val controller = remember(language, fontScaleOption) {
@@ -68,10 +69,15 @@ class MainActivity : ComponentActivity() {
                         OfflineStatusBanner()
                         FAMSNavGraph(
                             navController = navController,
-                            startDestination = NavRoutes.LOGIN,
+                            startDestination = if (onboardingDone) NavRoutes.LOGIN else NavRoutes.ONBOARDING,
                             isDarkTheme = isDarkTheme,
                             onThemeToggle = { isDarkTheme = !isDarkTheme },
-                            sessionViewModel = sessionViewModel
+                            sessionViewModel = sessionViewModel,
+                            onboardingDone = onboardingDone,
+                            onOnboardingFinished = {
+                                AppPreferencesManager.setOnboardingDone(this@MainActivity)
+                                onboardingDone = true
+                            }
                         )
                     }
                 }

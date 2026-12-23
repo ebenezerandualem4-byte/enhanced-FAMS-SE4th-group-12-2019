@@ -1,6 +1,7 @@
 package com.fams.app.ui.navigation
 
 object NavRoutes {
+    const val ONBOARDING = "onboarding"
     const val LOGIN = "login"
     const val CHANGE_PASSWORD = "change_password"
     const val COORDINATOR_DASHBOARD = "coordinator_dashboard"

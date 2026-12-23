@@ -2,6 +2,7 @@ package com.fams.app.data.repository
 
 import com.fams.app.data.offline.NetworkMonitor
 import com.fams.app.di.FirebaseModule
+import com.fams.app.domain.model.Section
 import com.fams.app.domain.model.User
 import com.fams.app.domain.model.UserRole
 import com.google.firebase.FirebaseApp
@@ -10,9 +11,14 @@ import com.google.firebase.firestore.FieldValue
 import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.functions.FirebaseFunctions
 import com.google.firebase.functions.FirebaseFunctionsException
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.tasks.await
 import java.security.MessageDigest
 import java.security.SecureRandom
+import java.util.Collections
 
 class UserRepository(
     private val firestore: FirebaseFirestore = FirebaseModule.firestore,
@@ -35,6 +41,224 @@ class UserRepository(
                 .filter { it.role == UserRole.TEACHER }
             Result.success(users.sortedBy { it.fullName })
         } catch (e: Exception) { Result.failure(e) }
+    }
+
+    data class BulkUserSpec(
+        val fullName: String,
+        val email: String,
+        val phone: String,
+        val studentId: String = "",
+        val teacherId: String = "",
+        val specialization: String = ""
+    )
+
+    data class BulkUserItemResult(
+        val spec: BulkUserSpec,
+        val temporaryPassword: String? = null,
+        val errorMessage: String? = null
+    )
+
+    /**
+     * High-throughput bulk provisioning:
+     * 1. Validates readiness, active term/stream, and existing IDs/emails ONCE instead of per-row.
+     * 2. Uses a pool of secondary FirebaseAuth apps with bounded concurrency (10 workers)
+     *    so Auth + Firestore writes run in parallel without interfering with each other.
+     */
+    suspend fun createUsersBulk(
+        specs: List<BulkUserSpec>,
+        role: UserRole,
+        sectionId: String = "",
+        onItemCompleted: (BulkUserItemResult) -> Unit = {}
+    ): List<BulkUserItemResult> = coroutineScope {
+        if (specs.isEmpty()) return@coroutineScope emptyList()
+        if (!NetworkMonitor.isOnline.value) {
+            return@coroutineScope specs.map { spec ->
+                BulkUserItemResult(spec, errorMessage = "Internet connection is required for user registration.")
+                    .also(onItemCompleted)
+            }
+        }
+
+        val trimmedSection = sectionId.trim()
+        val readiness = validateProvisioningReadiness(role, trimmedSection)
+        readiness.exceptionOrNull()?.let { err ->
+            return@coroutineScope specs.map { spec ->
+                BulkUserItemResult(spec, errorMessage = err.message ?: "Provisioning not ready.")
+                    .also(onItemCompleted)
+            }
+        }
+
+        val activePeriodId = runCatching {
+            firestore.collection("config").document("academicPeriod").get().await()
+                .getString("activePeriodId").orEmpty()
+        }.getOrDefault("")
+        val streamId = if (role == UserRole.STUDENT && trimmedSection.isNotBlank()) {
+            runCatching {
+                firestore.collection("sections").document(trimmedSection).get().await()
+                    .getString("streamId").orEmpty()
+            }.getOrDefault("")
+        } else ""
+
+        // Preload existing emails & identifiers ONCE to avoid N full-collection scans
+        val existingEmails = Collections.synchronizedSet(mutableSetOf<String>())
+        val existingIds = Collections.synchronizedSet(mutableSetOf<String>())
+        runCatching {
+            val snap = firestore.collection("users").get().await()
+            val idField = if (role == UserRole.STUDENT) "studentId" else "teacherId"
+            snap.documents.forEach { doc ->
+                doc.getString("email")?.trim()?.lowercase()?.takeIf { it.isNotBlank() }?.let(existingEmails::add)
+                doc.getString(idField)?.let(::normalizeIdentifier)?.takeIf { it.isNotBlank() }?.let(existingIds::add)
+            }
+        }
+
+        val poolSize = 10
+        val slotPool = Channel<Int>(poolSize)
+        repeat(poolSize) { slotPool.send(it) }
+
+        val primaryApp = FirebaseApp.getInstance()
+        val results = specs.map { spec ->
+            async {
+                val slot = slotPool.receive()
+                try {
+                    createSingleBulkUserOnSlot(
+                        slot = slot,
+                        primaryApp = primaryApp,
+                        spec = spec,
+                        role = role,
+                        sectionId = trimmedSection,
+                        academicPeriodId = activePeriodId,
+                        streamId = streamId,
+                        existingEmails = existingEmails,
+                        existingIds = existingIds
+                    )
+                } finally {
+                    slotPool.send(slot)
+                }.also(onItemCompleted)
+            }
+        }.awaitAll()
+
+        slotPool.close()
+        results
+    }
+
+    private suspend fun createSingleBulkUserOnSlot(
+        slot: Int,
+        primaryApp: FirebaseApp,
+        spec: BulkUserSpec,
+        role: UserRole,
+        sectionId: String,
+        academicPeriodId: String,
+        streamId: String,
+        existingEmails: MutableSet<String>,
+        existingIds: MutableSet<String>
+    ): BulkUserItemResult {
+        val normalizedEmail = spec.email.trim().lowercase()
+        val trimmedName = spec.fullName.trim()
+        val trimmedPhone = spec.phone.trim()
+        val trimmedStudentId = spec.studentId.trim()
+        val trimmedTeacherId = spec.teacherId.trim()
+        val trimmedSpec = spec.specialization.trim()
+
+        if (trimmedName.isBlank() || normalizedEmail.isBlank()) {
+            return BulkUserItemResult(spec, errorMessage = "Full name and email are required.")
+        }
+        if (!existingEmails.add(normalizedEmail)) {
+            return BulkUserItemResult(spec, errorMessage = "Email is already registered.")
+        }
+
+        val identifier = if (role == UserRole.STUDENT) trimmedStudentId else trimmedTeacherId
+        val normalizedId = normalizeIdentifier(identifier)
+        if (normalizedId.isNotBlank() && !existingIds.add(normalizedId)) {
+            val label = if (role == UserRole.STUDENT) "Student ID" else "Teacher ID"
+            return BulkUserItemResult(spec, errorMessage = "$label is already in use.")
+        }
+
+        val appName = "ProvisioningApp_$slot"
+        val secondaryApp = try {
+            FirebaseApp.getInstance(appName)
+        } catch (_: IllegalStateException) {
+            FirebaseApp.initializeApp(primaryApp.applicationContext, primaryApp.options, appName)
+        }
+        val auth = FirebaseAuth.getInstance(secondaryApp)
+        val temporaryPassword = generateTemporaryPassword()
+        var authUserCreated = false
+
+        return try {
+            val uid = try {
+                val authResult = auth.createUserWithEmailAndPassword(normalizedEmail, temporaryPassword).await()
+                authUserCreated = true
+                authResult.user?.uid ?: throw Exception("Failed to create Auth user.")
+            } finally {
+                auth.signOut()
+            }
+
+            val studentIdKey = if (role == UserRole.STUDENT && trimmedStudentId.isNotBlank()) {
+                identifierKey(trimmedStudentId)
+            } else ""
+            val teacherIdKey = if (role == UserRole.TEACHER && trimmedTeacherId.isNotBlank()) {
+                identifierKey(trimmedTeacherId)
+            } else ""
+
+            val userDoc = hashMapOf(
+                "uid" to uid,
+                "fullName" to trimmedName,
+                "email" to normalizedEmail,
+                "phone" to trimmedPhone,
+                "role" to role.value,
+                "studentId" to trimmedStudentId,
+                "studentIdKey" to studentIdKey,
+                "teacherId" to trimmedTeacherId,
+                "teacherIdKey" to teacherIdKey,
+                "specialization" to trimmedSpec,
+                "sectionId" to sectionId,
+                "academicPeriodId" to academicPeriodId,
+                "streamId" to streamId,
+                "mustChangePassword" to true,
+                "createdAt" to FieldValue.serverTimestamp()
+            )
+            val userRef = firestore.collection("users").document(uid)
+            val reservationRef = when {
+                studentIdKey.isNotBlank() -> firestore.collection("studentIdRegistry").document(studentIdKey)
+                teacherIdKey.isNotBlank() -> firestore.collection("teacherIdRegistry").document(teacherIdKey)
+                else -> null
+            }
+            val reservation = when {
+                studentIdKey.isNotBlank() -> mapOf(
+                    "uid" to uid,
+                    "studentId" to trimmedStudentId,
+                    "normalizedIdentifier" to normalizeIdentifier(trimmedStudentId),
+                    "createdAt" to FieldValue.serverTimestamp()
+                )
+                teacherIdKey.isNotBlank() -> mapOf(
+                    "uid" to uid,
+                    "teacherId" to trimmedTeacherId,
+                    "normalizedIdentifier" to normalizeIdentifier(trimmedTeacherId),
+                    "createdAt" to FieldValue.serverTimestamp()
+                )
+                else -> null
+            }
+
+            firestore.runTransaction { transaction ->
+                if (reservationRef != null && reservation != null) {
+                    if (transaction.get(reservationRef).exists()) {
+                        val label = if (studentIdKey.isNotBlank()) "Student ID" else "Teacher ID"
+                        throw IllegalArgumentException("$label is already in use.")
+                    }
+                    transaction.set(reservationRef, reservation)
+                }
+                transaction.set(userRef, userDoc)
+            }.await()
+
+            BulkUserItemResult(spec = spec, temporaryPassword = temporaryPassword)
+        } catch (e: Exception) {
+            if (authUserCreated) {
+                runCatching {
+                    auth.signInWithEmailAndPassword(normalizedEmail, temporaryPassword).await()
+                    auth.currentUser?.delete()?.await()
+                }
+                auth.signOut()
+            }
+            BulkUserItemResult(spec = spec, errorMessage = e.message ?: "Failed to create account.")
+        }
     }
 
     suspend fun createUser(
@@ -520,6 +744,62 @@ class UserRepository(
                 ).await()
             Result.success(Unit)
         } catch (e: Exception) { Result.failure(e) }
+    }
+
+    /**
+     * Batch-assigns many students to their target sections and updates section counts
+     * in chunked Firestore batches (<= 450 operations per batch).
+     */
+    suspend fun assignStudentsToSectionsBatch(
+        assignments: List<Pair<String, Section>>,
+        activePeriodId: String
+    ): Result<Int> {
+        if (assignments.isEmpty()) return Result.success(0)
+        if (!NetworkMonitor.isOnline.value) {
+            return Result.failure(Exception("Internet connection is required to assign sections."))
+        }
+        return try {
+            val usersCol = firestore.collection("users")
+            val sectionsCol = firestore.collection("sections")
+            val addedPerSection = mutableMapOf<String, Int>()
+            val ops = mutableListOf<(com.google.firebase.firestore.WriteBatch) -> Unit>()
+
+            for ((uid, section) in assignments) {
+                val periodId = section.academicPeriodId.ifBlank { activePeriodId }
+                ops.add { batch ->
+                    batch.update(
+                        usersCol.document(uid),
+                        mapOf(
+                            "sectionId" to section.id,
+                            "academicPeriodId" to periodId,
+                            "streamId" to section.streamId
+                        )
+                    )
+                }
+                addedPerSection[section.id] = (addedPerSection[section.id] ?: 0) + 1
+            }
+
+            for ((sectionId, delta) in addedPerSection) {
+                if (delta > 0) {
+                    ops.add { batch ->
+                        batch.update(
+                            sectionsCol.document(sectionId),
+                            "studentCount",
+                            FieldValue.increment(delta.toLong())
+                        )
+                    }
+                }
+            }
+
+            ops.chunked(450).forEach { chunk ->
+                val batch = firestore.batch()
+                chunk.forEach { op -> op(batch) }
+                batch.commit().await()
+            }
+            Result.success(assignments.size)
+        } catch (e: Exception) {
+            Result.failure(e)
+        }
     }
 
     fun mapDocToUser(id: String, data: Map<String, Any>?): User? {

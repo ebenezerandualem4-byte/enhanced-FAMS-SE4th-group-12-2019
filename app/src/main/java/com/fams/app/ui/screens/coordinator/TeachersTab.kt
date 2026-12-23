@@ -18,6 +18,7 @@ import com.fams.app.domain.model.Subject
 import com.fams.app.domain.model.User
 import com.fams.app.ui.components.SelectableItem
 import com.fams.app.ui.components.SelectionModeHeader
+import com.fams.app.ui.components.FamsListShimmer
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -71,8 +72,8 @@ fun TeachersTab(
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(horizontal = 16.dp, vertical = 10.dp),
-                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                        .padding(horizontal = 16.dp, vertical = 16.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
                     Row(
                         modifier = Modifier.fillMaxWidth(),
@@ -164,12 +165,12 @@ fun TeachersTab(
 
         Box(modifier = Modifier.weight(1f)) {
             if (uiState.isLoading && !uiState.isImporting) {
-                CircularProgressIndicator(modifier = Modifier.align(Alignment.Center))
+                FamsListShimmer(itemCount = 4, showHeaderCard = false)
             } else {
                 LazyColumn(
                     modifier = Modifier.fillMaxSize(),
                     contentPadding = PaddingValues(16.dp),
-                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                    verticalArrangement = Arrangement.spacedBy(14.dp)
                 ) {
                     item {
                         if (!isSelectionMode) {
@@ -309,23 +310,41 @@ fun TeachersTab(
 
     if (showDeleteConfirm) {
         AlertDialog(
-            onDismissRequest = { showDeleteConfirm = false },
+            onDismissRequest = { if (!uiState.isLoading) showDeleteConfirm = false },
             title = { Text("Delete ${selected.size} Teachers?") },
             text = { Text("This will permanently delete the selected teacher accounts.") },
             confirmButton = {
-                Button(onClick = {
-                    viewModel.deleteUsers(selected.toList())
-                    selected.clear(); isSelectionMode = false; showDeleteConfirm = false
-                }, colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.error)) {
+                Button(
+                    onClick = {
+                        viewModel.deleteUsers(selected.toList())
+                        selected.clear(); isSelectionMode = false; showDeleteConfirm = false
+                    },
+                    enabled = !uiState.isLoading,
+                    colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.error)
+                ) {
+                    if (uiState.isLoading) {
+                        CircularProgressIndicator(
+                            modifier = Modifier.size(18.dp),
+                            color = MaterialTheme.colorScheme.onError,
+                            strokeWidth = 2.dp
+                        )
+                        Spacer(Modifier.width(8.dp))
+                    }
                     Text("Delete")
                 }
             },
-            dismissButton = { TextButton(onClick = { showDeleteConfirm = false }) { Text("Cancel") } }
+            dismissButton = {
+                TextButton(
+                    onClick = { showDeleteConfirm = false },
+                    enabled = !uiState.isLoading
+                ) { Text("Cancel") }
+            }
         )
     }
 
     if (showAddDialog) {
         AddTeacherDialog(
+            isLoading = uiState.isLoading,
             onDismiss = { showAddDialog = false },
             onConfirm = { fullName, email, phone, teacherId, specialization ->
                 viewModel.addTeacher(fullName, email, phone, teacherId, specialization)
@@ -338,6 +357,7 @@ fun TeachersTab(
         AssignTeacherToSubjectDialog(
             teacher = assignTeacher!!,
             subjects = uiState.subjects,
+            isLoading = uiState.isLoading,
             assignedSubjectIds = uiState.teacherSubjects
                 .filter { it.teacherId == assignTeacher!!.uid }
                 .map { it.subjectId }.toSet(),
@@ -439,6 +459,7 @@ fun AssignTeacherToSubjectDialog(
     teacher: User,
     subjects: List<Subject>,
     assignedSubjectIds: Set<String>,
+    isLoading: Boolean = false,
     onDismiss: () -> Unit,
     onConfirm: (String, String) -> Unit
 ) {
@@ -446,7 +467,7 @@ fun AssignTeacherToSubjectDialog(
     var expanded by remember { mutableStateOf(false) }
 
     AlertDialog(
-        onDismissRequest = onDismiss,
+        onDismissRequest = { if (!isLoading) onDismiss() },
         title = { Text("Assign ${teacher.fullName} to subject") },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -473,7 +494,7 @@ fun AssignTeacherToSubjectDialog(
                                     }
                                     expanded = false
                                 },
-                                enabled = !alreadyAssigned
+                                enabled = !alreadyAssigned && !isLoading
                             )
                         }
                     }
@@ -490,23 +511,45 @@ fun AssignTeacherToSubjectDialog(
             }
         },
         confirmButton = {
-            Button(onClick = { onConfirm(teacher.uid, selectedSubjectId) }, enabled = selectedSubjectId.isNotBlank()) {
+            Button(
+                onClick = { onConfirm(teacher.uid, selectedSubjectId) },
+                enabled = !isLoading && selectedSubjectId.isNotBlank()
+            ) {
+                if (isLoading) {
+                    CircularProgressIndicator(
+                        modifier = Modifier.size(18.dp),
+                        color = MaterialTheme.colorScheme.onPrimary,
+                        strokeWidth = 2.dp
+                    )
+                    Spacer(Modifier.width(8.dp))
+                }
                 Text("Assign")
             }
         },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } }
+        dismissButton = {
+            TextButton(
+                onClick = onDismiss,
+                enabled = !isLoading
+            ) { Text("Cancel") }
+        }
     )
 }
 
 @Composable
-fun AddTeacherDialog(onDismiss: () -> Unit, onConfirm: (String, String, String, String, String) -> Unit) {
+fun AddTeacherDialog(
+    isLoading: Boolean = false,
+    onDismiss: () -> Unit,
+    onConfirm: (String, String, String, String, String) -> Unit
+) {
     var fullName by remember { mutableStateOf("") }
     var email by remember { mutableStateOf("") }
     var phone by remember { mutableStateOf("") }
     var teacherId by remember { mutableStateOf("") }
     var specialization by remember { mutableStateOf("") }
 
-    AlertDialog(onDismissRequest = onDismiss, title = { Text("Add Teacher") },
+    AlertDialog(
+        onDismissRequest = { if (!isLoading) onDismiss() },
+        title = { Text("Add Teacher") },
         text = {
             Column(modifier = Modifier.verticalScroll(rememberScrollState()),
                 verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -525,9 +568,24 @@ fun AddTeacherDialog(onDismiss: () -> Unit, onConfirm: (String, String, String, 
         confirmButton = {
             Button(
                 onClick = { onConfirm(fullName, email, phone, teacherId, specialization) },
-                enabled = fullName.isNotBlank() && email.isNotBlank()
-            ) { Text("Add") }
+                enabled = !isLoading && fullName.isNotBlank() && email.isNotBlank()
+            ) {
+                if (isLoading) {
+                    CircularProgressIndicator(
+                        modifier = Modifier.size(18.dp),
+                        color = MaterialTheme.colorScheme.onPrimary,
+                        strokeWidth = 2.dp
+                    )
+                    Spacer(Modifier.width(8.dp))
+                }
+                Text("Add")
+            }
         },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } }
+        dismissButton = {
+            TextButton(
+                onClick = onDismiss,
+                enabled = !isLoading
+            ) { Text("Cancel") }
+        }
     )
 }

@@ -192,11 +192,62 @@ class ScheduleDataRepository(
         } catch (e: Exception) { Result.failure(e) }
     }
 
+    suspend fun assignTeacherSubjectsBatch(
+        assignments: List<Pair<String, String>>,
+        academicPeriodId: String
+    ): Result<Int> {
+        if (assignments.isEmpty()) return Result.success(0)
+        return try {
+            val activePeriodId = firestore.collection("config")
+                .document("academicPeriod").get().await()
+                .getString("activePeriodId")
+            if (activePeriodId != academicPeriodId) {
+                return Result.failure(
+                    IllegalStateException("Select the active academic period before assigning teachers.")
+                )
+            }
+            val collection = firestore.collection("teacherSubjects")
+            assignments.chunked(450).forEach { chunk ->
+                val batch = firestore.batch()
+                chunk.forEach { (teacherId, subjectId) ->
+                    val ref = collection.document()
+                    batch.set(
+                        ref,
+                        mapOf(
+                            "teacherId" to teacherId,
+                            "subjectId" to subjectId,
+                            "academicPeriodId" to academicPeriodId
+                        )
+                    )
+                }
+                batch.commit().await()
+            }
+            Result.success(assignments.size)
+        } catch (e: Exception) {
+            Result.failure(e)
+        }
+    }
+
     suspend fun removeTeacherSubject(id: String): Result<Unit> {
         return try {
             firestore.collection("teacherSubjects").document(id).delete().await()
             Result.success(Unit)
         } catch (e: Exception) { Result.failure(e) }
+    }
+
+    suspend fun removeTeacherSubjectsBatch(ids: List<String>): Result<Int> {
+        if (ids.isEmpty()) return Result.success(0)
+        return try {
+            val collection = firestore.collection("teacherSubjects")
+            ids.chunked(450).forEach { chunk ->
+                val batch = firestore.batch()
+                chunk.forEach { id -> batch.delete(collection.document(id)) }
+                batch.commit().await()
+            }
+            Result.success(ids.size)
+        } catch (e: Exception) {
+            Result.failure(e)
+        }
     }
 
     // ── Teacher Unavailability ────────────────────────────────────────────────

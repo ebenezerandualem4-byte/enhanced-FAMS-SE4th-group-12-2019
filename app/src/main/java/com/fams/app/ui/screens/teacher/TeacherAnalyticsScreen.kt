@@ -23,6 +23,7 @@ import com.fams.app.data.export.ReportExporter
 import com.fams.app.domain.analytics.AcademicAnalytics
 import com.fams.app.domain.model.AttendanceRecord
 import com.fams.app.domain.model.AttendanceStatus
+import com.fams.app.ui.components.FamsListShimmer
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -141,9 +142,7 @@ fun TeacherAnalyticsScreen(
         }
 
         if (state.isLoading) {
-            Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                CircularProgressIndicator()
-            }
+            FamsListShimmer(itemCount = 4, showHeaderCard = false)
         } else {
             LazyColumn(
                 verticalArrangement = Arrangement.spacedBy(16.dp),

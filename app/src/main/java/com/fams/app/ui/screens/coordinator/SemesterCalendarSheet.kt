@@ -41,7 +41,7 @@ fun SemesterCalendarDialog(
     var activeDateField by remember { mutableStateOf<Pair<String, String>?>(null) }
 
     Dialog(
-        onDismissRequest = onDismiss,
+        onDismissRequest = { if (!isSaving) onDismiss() },
         properties = DialogProperties(usePlatformDefaultWidth = false)
     ) {
         Scaffold(
@@ -58,7 +58,10 @@ fun SemesterCalendarDialog(
                         }
                     },
                     navigationIcon = {
-                        IconButton(onClick = onDismiss) {
+                        IconButton(
+                            onClick = onDismiss,
+                            enabled = !isSaving
+                        ) {
                             Icon(Icons.Default.Close, contentDescription = "Close")
                         }
                     },
@@ -67,6 +70,13 @@ fun SemesterCalendarDialog(
                             onClick = { onSave(draft) },
                             enabled = !isSaving
                         ) {
+                            if (isSaving) {
+                                CircularProgressIndicator(
+                                    modifier = Modifier.size(18.dp),
+                                    strokeWidth = 2.dp
+                                )
+                                Spacer(Modifier.width(8.dp))
+                            }
                             Text("Save", fontWeight = FontWeight.Bold)
                         }
                     }
@@ -109,7 +119,8 @@ fun SemesterCalendarDialog(
                             }
                             Switch(
                                 checked = draft.isPublished,
-                                onCheckedChange = { draft = draft.copy(isPublished = it) }
+                                onCheckedChange = { draft = draft.copy(isPublished = it) },
+                                enabled = !isSaving
                             )
                         }
                     }
@@ -128,42 +139,42 @@ fun SemesterCalendarDialog(
                     MilestoneDateField(
                         label = "Class Starting Day",
                         value = draft.sem1ClassStart,
-                        onPick = { activeDateField = "sem1ClassStart" to draft.sem1ClassStart }
+                        onPick = { if (!isSaving) activeDateField = "sem1ClassStart" to draft.sem1ClassStart }
                     )
                 }
                 item {
                     MilestoneDateField(
                         label = "Mid Exam Day",
                         value = draft.sem1MidExam,
-                        onPick = { activeDateField = "sem1MidExam" to draft.sem1MidExam }
+                        onPick = { if (!isSaving) activeDateField = "sem1MidExam" to draft.sem1MidExam }
                     )
                 }
                 item {
                     MilestoneDateField(
                         label = "Assessment Finishing Day",
                         value = draft.sem1AssessmentEnd,
-                        onPick = { activeDateField = "sem1AssessmentEnd" to draft.sem1AssessmentEnd }
+                        onPick = { if (!isSaving) activeDateField = "sem1AssessmentEnd" to draft.sem1AssessmentEnd }
                     )
                 }
                 item {
                     MilestoneDateField(
                         label = "Final Exam Day",
                         value = draft.sem1FinalExam,
-                        onPick = { activeDateField = "sem1FinalExam" to draft.sem1FinalExam }
+                        onPick = { if (!isSaving) activeDateField = "sem1FinalExam" to draft.sem1FinalExam }
                     )
                 }
                 item {
                     MilestoneDateField(
                         label = "First Semester Placement Choice Day",
                         value = draft.sem1PlacementChoice,
-                        onPick = { activeDateField = "sem1PlacementChoice" to draft.sem1PlacementChoice }
+                        onPick = { if (!isSaving) activeDateField = "sem1PlacementChoice" to draft.sem1PlacementChoice }
                     )
                 }
                 item {
                     MilestoneDateField(
                         label = "Quota & Mark Announcement Day",
                         value = draft.sem1QuotaAnnouncement,
-                        onPick = { activeDateField = "sem1QuotaAnnouncement" to draft.sem1QuotaAnnouncement }
+                        onPick = { if (!isSaving) activeDateField = "sem1QuotaAnnouncement" to draft.sem1QuotaAnnouncement }
                     )
                 }
                 item {
@@ -177,6 +188,7 @@ fun SemesterCalendarDialog(
                             label = { Text("Min Mark Required") },
                             placeholder = { Text("e.g. 65% / GPA 2.75") },
                             singleLine = true,
+                            enabled = !isSaving,
                             modifier = Modifier.weight(1f)
                         )
                         OutlinedTextField(
@@ -185,6 +197,7 @@ fun SemesterCalendarDialog(
                             label = { Text("Quota Summary") },
                             placeholder = { Text("e.g. Law: 80 seats") },
                             singleLine = true,
+                            enabled = !isSaving,
                             modifier = Modifier.weight(1f)
                         )
                     }
@@ -193,14 +206,14 @@ fun SemesterCalendarDialog(
                     MilestoneDateField(
                         label = "First Semester Placement Result Day",
                         value = draft.sem1PlacementResult,
-                        onPick = { activeDateField = "sem1PlacementResult" to draft.sem1PlacementResult }
+                        onPick = { if (!isSaving) activeDateField = "sem1PlacementResult" to draft.sem1PlacementResult }
                     )
                 }
                 item {
                     MilestoneDateField(
                         label = "First Semester Break",
                         value = draft.sem1Break,
-                        onPick = { activeDateField = "sem1Break" to draft.sem1Break }
+                        onPick = { if (!isSaving) activeDateField = "sem1Break" to draft.sem1Break }
                     )
                 }
 
@@ -218,42 +231,42 @@ fun SemesterCalendarDialog(
                     MilestoneDateField(
                         label = "Second Semester Class Starting Day",
                         value = draft.sem2ClassStart,
-                        onPick = { activeDateField = "sem2ClassStart" to draft.sem2ClassStart }
+                        onPick = { if (!isSaving) activeDateField = "sem2ClassStart" to draft.sem2ClassStart }
                     )
                 }
                 item {
                     MilestoneDateField(
                         label = "Second Semester Mid Exam Day",
                         value = draft.sem2MidExam,
-                        onPick = { activeDateField = "sem2MidExam" to draft.sem2MidExam }
+                        onPick = { if (!isSaving) activeDateField = "sem2MidExam" to draft.sem2MidExam }
                     )
                 }
                 item {
                     MilestoneDateField(
                         label = "Second Semester Assessment Finishing Day",
                         value = draft.sem2AssessmentEnd,
-                        onPick = { activeDateField = "sem2AssessmentEnd" to draft.sem2AssessmentEnd }
+                        onPick = { if (!isSaving) activeDateField = "sem2AssessmentEnd" to draft.sem2AssessmentEnd }
                     )
                 }
                 item {
                     MilestoneDateField(
                         label = "Second Semester Final Exam Day",
                         value = draft.sem2FinalExam,
-                        onPick = { activeDateField = "sem2FinalExam" to draft.sem2FinalExam }
+                        onPick = { if (!isSaving) activeDateField = "sem2FinalExam" to draft.sem2FinalExam }
                     )
                 }
                 item {
                     MilestoneDateField(
                         label = "Year-2 Placement Choice Day",
                         value = draft.sem2PlacementChoice,
-                        onPick = { activeDateField = "sem2PlacementChoice" to draft.sem2PlacementChoice }
+                        onPick = { if (!isSaving) activeDateField = "sem2PlacementChoice" to draft.sem2PlacementChoice }
                     )
                 }
                 item {
                     MilestoneDateField(
                         label = "Sem 2 Quota & Mark Announcement Day",
                         value = draft.sem2QuotaAnnouncement,
-                        onPick = { activeDateField = "sem2QuotaAnnouncement" to draft.sem2QuotaAnnouncement }
+                        onPick = { if (!isSaving) activeDateField = "sem2QuotaAnnouncement" to draft.sem2QuotaAnnouncement }
                     )
                 }
                 item {
@@ -267,6 +280,7 @@ fun SemesterCalendarDialog(
                             label = { Text("Min Mark Required") },
                             placeholder = { Text("e.g. 70% / CGPA 3.0") },
                             singleLine = true,
+                            enabled = !isSaving,
                             modifier = Modifier.weight(1f)
                         )
                         OutlinedTextField(
@@ -275,6 +289,7 @@ fun SemesterCalendarDialog(
                             label = { Text("Quota Summary") },
                             placeholder = { Text("e.g. SE: 120, CS: 100") },
                             singleLine = true,
+                            enabled = !isSaving,
                             modifier = Modifier.weight(1f)
                         )
                     }
@@ -283,14 +298,14 @@ fun SemesterCalendarDialog(
                     MilestoneDateField(
                         label = "Year-2 Placement Result Day",
                         value = draft.sem2PlacementResult,
-                        onPick = { activeDateField = "sem2PlacementResult" to draft.sem2PlacementResult }
+                        onPick = { if (!isSaving) activeDateField = "sem2PlacementResult" to draft.sem2PlacementResult }
                     )
                 }
                 item {
                     MilestoneDateField(
                         label = "Department Student Distribution Day",
                         value = draft.sem2DeptDistribution,
-                        onPick = { activeDateField = "sem2DeptDistribution" to draft.sem2DeptDistribution }
+                        onPick = { if (!isSaving) activeDateField = "sem2DeptDistribution" to draft.sem2DeptDistribution }
                     )
                 }
 
@@ -300,8 +315,17 @@ fun SemesterCalendarDialog(
                         enabled = !isSaving,
                         modifier = Modifier.fillMaxWidth()
                     ) {
-                        Icon(Icons.Default.Save, contentDescription = null)
-                        Spacer(Modifier.width(8.dp))
+                        if (isSaving) {
+                            CircularProgressIndicator(
+                                modifier = Modifier.size(18.dp),
+                                color = MaterialTheme.colorScheme.onPrimary,
+                                strokeWidth = 2.dp
+                            )
+                            Spacer(Modifier.width(8.dp))
+                        } else {
+                            Icon(Icons.Default.Save, contentDescription = null)
+                            Spacer(Modifier.width(8.dp))
+                        }
                         Text(if (draft.isPublished) "Save & Publish Calendar" else "Save Calendar Draft")
                     }
                 }

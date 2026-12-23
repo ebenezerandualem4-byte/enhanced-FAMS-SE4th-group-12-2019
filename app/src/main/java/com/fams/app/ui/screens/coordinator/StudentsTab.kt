@@ -16,6 +16,7 @@ import com.fams.app.domain.model.User
 import com.fams.app.domain.model.UserRole
 import com.fams.app.ui.components.SelectableItem
 import com.fams.app.ui.components.SelectionModeHeader
+import com.fams.app.ui.components.FamsListShimmer
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 
@@ -51,8 +52,8 @@ fun StudentsTab(
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(horizontal = 16.dp, vertical = 10.dp),
-                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                        .padding(horizontal = 16.dp, vertical = 16.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
                     Row(
                         modifier = Modifier.fillMaxWidth(),
@@ -137,12 +138,12 @@ fun StudentsTab(
 
         Box(modifier = Modifier.weight(1f)) {
             if (uiState.isLoading && !uiState.isImporting) {
-                CircularProgressIndicator(modifier = Modifier.align(Alignment.Center))
+                FamsListShimmer(itemCount = 4, showHeaderCard = false)
             } else {
                 LazyColumn(
                     modifier = Modifier.fillMaxSize(),
                     contentPadding = PaddingValues(16.dp),
-                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                    verticalArrangement = Arrangement.spacedBy(14.dp)
                 ) {
                     item {
                         if (!isSelectionMode) {

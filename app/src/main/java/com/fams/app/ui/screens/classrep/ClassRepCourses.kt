@@ -32,11 +32,12 @@ import java.util.*
 fun ClassRepCoursesScreen(state: ClassRepUiState, viewModel: ClassRepViewModel) {
     AcademicCoursesScreen(
         schedule = state.schedule,
-        tabLabels = listOf("Materials", "Assignments", "Quizzes", "Grades", "Attendance")
+        tabLabels = listOf("Materials", "Assignments", "Quizzes", "Grades", "Attendance"),
+        assignedSubjects = state.registeredCourses
     ) { course, selectedTab ->
         when (selectedTab) {
             0 -> ClassRepMaterialsTab(state, course.id)
-            1 -> ClassRepAssignmentsTab(state, viewModel, course.id)
+            1 -> ClassRepAssignmentsTab(state, viewModel, course.id, state.isLoading)
             2 -> ClassRepQuizzesTab(state, viewModel, course.id)
             3 -> ClassRepGradesTab(state, course.id)
             4 -> ClassRepAttendanceTab(state, viewModel, course.id)
@@ -121,7 +122,7 @@ fun ClassRepMaterialsTab(state: ClassRepUiState, subjectId: String) {
 }
 
 @Composable
-fun ClassRepAssignmentsTab(state: ClassRepUiState, viewModel: ClassRepViewModel, subjectId: String) {
+fun ClassRepAssignmentsTab(state: ClassRepUiState, viewModel: ClassRepViewModel, subjectId: String, isLoading: Boolean) {
     val context = LocalContext.current
     val assignments = state.assignments.filter { it.subjectId == subjectId }
     var showSubmitDialog by remember { mutableStateOf<Assignment?>(null) }
@@ -142,6 +143,7 @@ fun ClassRepAssignmentsTab(state: ClassRepUiState, viewModel: ClassRepViewModel,
                                 colors = AssistChipDefaults.assistChipColors(
                                     containerColor = MaterialTheme.colorScheme.errorContainer))
                             else -> Button(
+                                enabled = !isLoading,
                                 onClick = { showSubmitDialog = a },
                                 contentPadding = PaddingValues(horizontal = 12.dp, vertical = 4.dp)
                             ) {
@@ -214,7 +216,7 @@ fun ClassRepAssignmentsTab(state: ClassRepUiState, viewModel: ClassRepViewModel,
         }
 
         AlertDialog(
-            onDismissRequest = { showSubmitDialog = null },
+            onDismissRequest = { if (!isLoading) showSubmitDialog = null },
             title = { Text("Submit Assignment: ${a.title}") },
             text = {
                 Column(
@@ -226,7 +228,8 @@ fun ClassRepAssignmentsTab(state: ClassRepUiState, viewModel: ClassRepViewModel,
                         onValueChange = { text = it; errorMessage = null },
                         label = { Text("Your answer") },
                         modifier = Modifier.fillMaxWidth(),
-                        maxLines = 4
+                        maxLines = 4,
+                        enabled = !isLoading
                     )
 
                     HorizontalDivider()
@@ -240,13 +243,15 @@ fun ClassRepAssignmentsTab(state: ClassRepUiState, viewModel: ClassRepViewModel,
                             selected = attachmentType == "url",
                             onClick = { attachmentType = "url"; errorMessage = null },
                             label = { Text("Web URL") },
-                            leadingIcon = { Icon(Icons.Default.Link, null, Modifier.size(16.dp)) }
+                            leadingIcon = { Icon(Icons.Default.Link, null, Modifier.size(16.dp)) },
+                            enabled = !isLoading
                         )
                         FilterChip(
                             selected = attachmentType == "local",
                             onClick = { attachmentType = "local"; errorMessage = null },
                             label = { Text("Local File") },
-                            leadingIcon = { Icon(Icons.Default.AttachFile, null, Modifier.size(16.dp)) }
+                            leadingIcon = { Icon(Icons.Default.AttachFile, null, Modifier.size(16.dp)) },
+                            enabled = !isLoading
                         )
                     }
 
@@ -257,7 +262,8 @@ fun ClassRepAssignmentsTab(state: ClassRepUiState, viewModel: ClassRepViewModel,
                             label = { Text("File URL (Google Drive / Web link)") },
                             placeholder = { Text("https://drive.google.com/...") },
                             modifier = Modifier.fillMaxWidth(),
-                            singleLine = true
+                            singleLine = true,
+                            enabled = !isLoading
                         )
                     } else {
                         Button(
@@ -272,7 +278,8 @@ fun ClassRepAssignmentsTab(state: ClassRepUiState, viewModel: ClassRepViewModel,
                                     )
                                 )
                             },
-                            modifier = Modifier.fillMaxWidth()
+                            modifier = Modifier.fillMaxWidth(),
+                            enabled = !isLoading
                         ) {
                             Icon(Icons.Default.AttachFile, null)
                             Spacer(Modifier.width(8.dp))
@@ -287,7 +294,7 @@ fun ClassRepAssignmentsTab(state: ClassRepUiState, viewModel: ClassRepViewModel,
                         }
                     }
 
-                    if (state.isLoading) {
+                    if (isLoading) {
                         Column(
                             modifier = Modifier.fillMaxWidth().padding(vertical = 16.dp),
                             horizontalAlignment = Alignment.CenterHorizontally,
@@ -325,7 +332,7 @@ fun ClassRepAssignmentsTab(state: ClassRepUiState, viewModel: ClassRepViewModel,
             },
             confirmButton = {
                 Button(
-                    enabled = !state.isLoading,
+                    enabled = !isLoading,
                     onClick = {
                         val fileUrl: String
                         val fileName: String
@@ -349,10 +356,23 @@ fun ClassRepAssignmentsTab(state: ClassRepUiState, viewModel: ClassRepViewModel,
                         viewModel.submitAssignment(a.id, text, fileUrl, fileName, attachmentType)
                     }
                 ) {
+                    if (isLoading) {
+                        CircularProgressIndicator(
+                            modifier = Modifier.size(18.dp),
+                            strokeWidth = 2.dp,
+                            color = MaterialTheme.colorScheme.onPrimary
+                        )
+                        Spacer(Modifier.width(8.dp))
+                    }
                     Text("Submit")
                 }
             },
-            dismissButton = { TextButton(onClick = { showSubmitDialog = null }) { Text("Cancel") } }
+            dismissButton = {
+                TextButton(
+                    enabled = !isLoading,
+                    onClick = { showSubmitDialog = null }
+                ) { Text("Cancel") }
+            }
         )
     }
 }
@@ -472,6 +492,7 @@ fun ClassRepAttendanceTab(state: ClassRepUiState, viewModel: ClassRepViewModel, 
 
     if (showQrDialog) {
         QrCheckInDialog(
+            isLoading = state.isLoading,
             onDismiss = { showQrDialog = false },
             onSubmitCode = { viewModel.checkInWithQrCode(it) }
         )

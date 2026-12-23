@@ -23,6 +23,7 @@ import com.fams.app.domain.model.Section
 import com.fams.app.domain.model.Subject
 import com.fams.app.ui.components.SelectableItem
 import com.fams.app.ui.components.SelectionModeHeader
+import com.fams.app.ui.components.FamsListShimmer
 import kotlin.math.ceil
 import androidx.compose.material3.ExperimentalMaterial3Api
 
@@ -31,6 +32,7 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 @Composable
 fun SectionsTab(uiState: CoordinatorUiState, viewModel: CoordinatorViewModel) {
     var showAutoDialog by remember { mutableStateOf(false) }
+    var showAutoAllDialog by remember { mutableStateOf(false) }
     var showManualDialog by remember { mutableStateOf(false) }
     var showConfigDialog by remember { mutableStateOf(false) }
     var showStreamCoursesDialog by remember { mutableStateOf(false) }
@@ -63,6 +65,25 @@ fun SectionsTab(uiState: CoordinatorUiState, viewModel: CoordinatorViewModel) {
             }
         }
     }
+    val selectedStreamStudentCount = remember(
+        uiState.students,
+        uiState.sections,
+        uiState.activeAcademicPeriod,
+        uiState.legacyAcademicPeriodId,
+        selectedStreamId
+    ) {
+        val activePeriodId = uiState.activeAcademicPeriod?.id
+        val sectionById = uiState.sections.associateBy { it.id }
+        uiState.students.count { student ->
+            val belongsToActivePeriod = student.academicPeriodId == activePeriodId ||
+                (student.academicPeriodId.isBlank() &&
+                    uiState.legacyAcademicPeriodId == activePeriodId)
+            val studentStreamId = student.streamId.ifBlank {
+                sectionById[student.sectionId]?.streamId.orEmpty()
+            }
+            belongsToActivePeriod && studentStreamId == selectedStreamId
+        }
+    }
 
     Column(modifier = Modifier.fillMaxSize()) {
         if (isSelectionMode) {
@@ -82,8 +103,8 @@ fun SectionsTab(uiState: CoordinatorUiState, viewModel: CoordinatorViewModel) {
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(horizontal = 16.dp, vertical = 10.dp),
-                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                        .padding(horizontal = 16.dp, vertical = 16.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
                     Row(
                         modifier = Modifier.fillMaxWidth(),
@@ -158,12 +179,12 @@ fun SectionsTab(uiState: CoordinatorUiState, viewModel: CoordinatorViewModel) {
 
         Box(modifier = Modifier.weight(1f)) {
             if (uiState.isLoading) {
-                CircularProgressIndicator(modifier = Modifier.align(Alignment.Center))
+                FamsListShimmer(itemCount = 4, showHeaderCard = false)
             } else {
                 LazyColumn(
                     modifier = Modifier.fillMaxSize(),
                     contentPadding = PaddingValues(16.dp),
-                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                    verticalArrangement = Arrangement.spacedBy(14.dp)
                 ) {
                     item {
                         if (!isSelectionMode) {
@@ -251,12 +272,23 @@ fun SectionsTab(uiState: CoordinatorUiState, viewModel: CoordinatorViewModel) {
                                 }
                                 OutlinedButton(
                                     onClick = { showAutoDialog = true },
-                                    modifier = Modifier.weight(1f),
-                                    contentPadding = PaddingValues(horizontal = 10.dp, vertical = 8.dp)
+                                    modifier = Modifier.weight(1.2f),
+                                    contentPadding = PaddingValues(horizontal = 10.dp, vertical = 8.dp),
+                                    enabled = !uiState.isLoading && selectedStreamId.isNotBlank()
                                 ) {
                                     Icon(Icons.Default.AutoAwesome, null, modifier = Modifier.size(16.dp))
                                     Spacer(Modifier.width(6.dp))
-                                    Text("Auto-Generate", maxLines = 1)
+                                    Text("Auto (Selected)", maxLines = 1)
+                                }
+                                OutlinedButton(
+                                    onClick = { showAutoAllDialog = true },
+                                    modifier = Modifier.weight(1.2f),
+                                    contentPadding = PaddingValues(horizontal = 10.dp, vertical = 8.dp),
+                                    enabled = !uiState.isLoading && uiState.academicStreams.isNotEmpty()
+                                ) {
+                                    Icon(Icons.Default.Dashboard, null, modifier = Modifier.size(16.dp))
+                                    Spacer(Modifier.width(6.dp))
+                                    Text("Auto (All)", maxLines = 1)
                                 }
                             }
                             val unassignedCount = uiState.studentsNeedingSectionAssignment
@@ -264,7 +296,8 @@ fun SectionsTab(uiState: CoordinatorUiState, viewModel: CoordinatorViewModel) {
                                 Spacer(Modifier.height(6.dp))
                                 Button(
                                     onClick = { viewModel.autoAssignStudentsToSections() },
-                                    modifier = Modifier.fillMaxWidth()
+                                    modifier = Modifier.fillMaxWidth(),
+                                    enabled = !uiState.isLoading
                                 ) {
                                     Icon(Icons.Default.SortByAlpha, null, modifier = Modifier.size(18.dp))
                                     Spacer(Modifier.width(8.dp))
@@ -345,22 +378,42 @@ fun SectionsTab(uiState: CoordinatorUiState, viewModel: CoordinatorViewModel) {
 
     if (showDeleteConfirm) {
         AlertDialog(
-            onDismissRequest = { showDeleteConfirm = false },
+            onDismissRequest = { if (!uiState.isLoading) showDeleteConfirm = false },
             title = { Text("Delete ${selectedSections.size} Sections?") },
             text = { Text("This will permanently delete the selected sections.") },
             confirmButton = {
-                Button(onClick = {
-                    viewModel.deleteSections(selectedSections.toList())
-                    selectedSections.clear(); isSelectionMode = false; showDeleteConfirm = false
-                }, colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.error)) { Text("Delete") }
+                Button(
+                    onClick = {
+                        viewModel.deleteSections(selectedSections.toList())
+                        selectedSections.clear(); isSelectionMode = false; showDeleteConfirm = false
+                    },
+                    enabled = !uiState.isLoading,
+                    colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.error)
+                ) {
+                    if (uiState.isLoading) {
+                        CircularProgressIndicator(
+                            modifier = Modifier.size(18.dp),
+                            color = MaterialTheme.colorScheme.onError,
+                            strokeWidth = 2.dp
+                        )
+                        Spacer(Modifier.width(8.dp))
+                    }
+                    Text("Delete")
+                }
             },
-            dismissButton = { TextButton(onClick = { showDeleteConfirm = false }) { Text("Cancel") } }
+            dismissButton = {
+                TextButton(
+                    onClick = { showDeleteConfirm = false },
+                    enabled = !uiState.isLoading
+                ) { Text("Cancel") }
+            }
         )
     }
 
     if (showConfigDialog) {
         MaxStudentsConfigDialog(
             current = uiState.maxStudentsPerSection,
+            isLoading = uiState.isLoading,
             onDismiss = { showConfigDialog = false },
             onConfirm = { max -> viewModel.setMaxStudentsPerSection(max); showConfigDialog = false }
         )
@@ -368,9 +421,10 @@ fun SectionsTab(uiState: CoordinatorUiState, viewModel: CoordinatorViewModel) {
 
     if (showAutoDialog) {
         AutoGenerateSectionsDialog(
-            totalStudents = uiState.students.size,
+            totalStudents = selectedStreamStudentCount,
             maxPerSection = uiState.maxStudentsPerSection,
             streamName = uiState.academicStreams.firstOrNull { it.id == selectedStreamId }?.name.orEmpty(),
+            isLoading = uiState.isLoading,
             onDismiss = { showAutoDialog = false },
             onConfirm = { count, capacity ->
                 viewModel.autoGenerateSections(count, capacity, selectedStreamId)
@@ -379,10 +433,23 @@ fun SectionsTab(uiState: CoordinatorUiState, viewModel: CoordinatorViewModel) {
         )
     }
 
+    if (showAutoAllDialog) {
+        AutoGenerateAllStreamsDialog(
+            uiState = uiState,
+            isLoading = uiState.isLoading,
+            onDismiss = { showAutoAllDialog = false },
+            onConfirm = { capacity ->
+                viewModel.autoGenerateAllStreamsSections(capacity)
+                showAutoAllDialog = false
+            }
+        )
+    }
+
     if (showManualDialog) {
         AddSectionDialog(
             streams = uiState.academicStreams,
             subjects = uiState.subjects,
+            isLoading = uiState.isLoading,
             onDismiss = { showManualDialog = false },
             onConfirm = { name, capacity, streamId ->
                 viewModel.addSection(name, capacity, streamId)
@@ -397,6 +464,7 @@ fun SectionsTab(uiState: CoordinatorUiState, viewModel: CoordinatorViewModel) {
             StreamCoursesChecklistDialog(
                 stream = activeStream,
                 subjects = uiState.subjects,
+                isLoading = uiState.isLoading,
                 onDismiss = { showStreamCoursesDialog = false },
                 onSave = { subjectIds ->
                     viewModel.updateStreamSubjects(activeStream, subjectIds)
@@ -408,10 +476,15 @@ fun SectionsTab(uiState: CoordinatorUiState, viewModel: CoordinatorViewModel) {
 }
 
 @Composable
-fun MaxStudentsConfigDialog(current: Int, onDismiss: () -> Unit, onConfirm: (Int) -> Unit) {
+fun MaxStudentsConfigDialog(
+    current: Int,
+    isLoading: Boolean = false,
+    onDismiss: () -> Unit,
+    onConfirm: (Int) -> Unit
+) {
     var value by remember { mutableStateOf(current.toString()) }
     AlertDialog(
-        onDismissRequest = onDismiss,
+        onDismissRequest = { if (!isLoading) onDismiss() },
         title = { Text("Max Students per Section") },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -421,17 +494,108 @@ fun MaxStudentsConfigDialog(current: Int, onDismiss: () -> Unit, onConfirm: (Int
                 OutlinedTextField(value = value, onValueChange = { value = it },
                     label = { Text("Max students per section") }, modifier = Modifier.fillMaxWidth(),
                     singleLine = true, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                    supportingText = { Text("e.g. 30 → 250 students = 9 sections") })
+                    supportingText = { Text("e.g. 30 → 250 students = 9 sections") },
+                    enabled = !isLoading)
             }
         },
         confirmButton = {
             val parsed = value.toIntOrNull() ?: 0
             Button(
                 onClick = { onConfirm(parsed) },
-                enabled = parsed > 0
-            ) { Text("Save") }
+                enabled = !isLoading && parsed > 0
+            ) {
+                if (isLoading) {
+                    CircularProgressIndicator(
+                        modifier = Modifier.size(18.dp),
+                        color = MaterialTheme.colorScheme.onPrimary,
+                        strokeWidth = 2.dp
+                    )
+                    Spacer(Modifier.width(8.dp))
+                }
+                Text("Save")
+            }
         },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } }
+        dismissButton = {
+            TextButton(
+                onClick = onDismiss,
+                enabled = !isLoading
+            ) { Text("Cancel") }
+        }
+    )
+}
+
+@Composable
+fun AutoGenerateAllStreamsDialog(
+    uiState: CoordinatorUiState,
+    isLoading: Boolean = false,
+    onDismiss: () -> Unit,
+    onConfirm: (Int) -> Unit
+) {
+    val legacyPeriodId = uiState.legacyAcademicPeriodId
+    val activePeriodId = uiState.activeAcademicPeriod?.id
+    val existingSectionIds = uiState.sections.map { it.id }.toSet()
+    
+    val unassignedStudents = uiState.students.filter { student ->
+        val belongsToActivePeriod = student.academicPeriodId == activePeriodId ||
+                (student.academicPeriodId.isBlank() && legacyPeriodId == activePeriodId)
+        belongsToActivePeriod && student.sectionId !in existingSectionIds
+    }
+
+    AlertDialog(
+        onDismissRequest = { if (!isLoading) onDismiss() },
+        title = { Text("Auto-Generate All Streams") },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                Text("This will calculate the required number of sections for every stream based on unassigned students and the current max capacity.",
+                    style = MaterialTheme.typography.bodySmall)
+                
+                Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)) {
+                    Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        Text("Unassigned Students: ${unassignedStudents.size}")
+                        Text("Max per section: ${uiState.maxStudentsPerSection}")
+                        
+                        val streamCounts = uiState.academicStreams.map { stream ->
+                            val count = unassignedStudents.count { it.streamId == stream.id }
+                            val needed = if (uiState.maxStudentsPerSection > 0) ceil(count.toDouble() / uiState.maxStudentsPerSection).toInt() else 0
+                            stream.name to needed
+                        }.filter { it.second > 0 }
+
+                        if (streamCounts.isNotEmpty()) {
+                            HorizontalDivider(modifier = Modifier.padding(vertical = 4.dp))
+                            streamCounts.forEach { (name, needed) ->
+                                Text("$name: $needed sections", style = MaterialTheme.typography.labelMedium)
+                            }
+                        } else {
+                            Text("No new sections needed.", color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.labelMedium)
+                        }
+                    }
+                }
+            }
+        },
+        confirmButton = {
+            Button(
+                onClick = { onConfirm(uiState.maxStudentsPerSection) },
+                enabled = !isLoading && unassignedStudents.isNotEmpty() && uiState.maxStudentsPerSection > 0
+            ) {
+                if (isLoading) {
+                    CircularProgressIndicator(
+                        modifier = Modifier.size(18.dp),
+                        color = MaterialTheme.colorScheme.onPrimary,
+                        strokeWidth = 2.dp
+                    )
+                    Spacer(Modifier.width(8.dp))
+                }
+                Icon(Icons.Default.AutoAwesome, null, modifier = Modifier.size(16.dp))
+                Spacer(Modifier.width(4.dp))
+                Text("Generate for All")
+            }
+        },
+        dismissButton = {
+            TextButton(
+                onClick = onDismiss,
+                enabled = !isLoading
+            ) { Text("Cancel") }
+        }
     )
 }
 
@@ -440,18 +604,19 @@ fun AutoGenerateSectionsDialog(
     totalStudents: Int,
     maxPerSection: Int,
     streamName: String,
+    isLoading: Boolean = false,
     onDismiss: () -> Unit,
     onConfirm: (Int, Int) -> Unit
 ) {
     val sectionsNeeded = if (maxPerSection > 0) ceil(totalStudents.toDouble() / maxPerSection).toInt() else 0
     AlertDialog(
-        onDismissRequest = onDismiss,
+        onDismissRequest = { if (!isLoading) onDismiss() },
         title = { Text("Auto-Generate Sections") },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)) {
                     Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                        Text("Registered students: $totalStudents")
+                        Text("Students in this stream: $totalStudents")
                         Text("Max per section: $maxPerSection")
                         Text("Stream: $streamName")
                         HorizontalDivider(modifier = Modifier.padding(vertical = 4.dp))
@@ -470,19 +635,38 @@ fun AutoGenerateSectionsDialog(
             }
         },
         confirmButton = {
-            Button(onClick = { if (sectionsNeeded > 0) onConfirm(sectionsNeeded, maxPerSection) },
-                enabled = sectionsNeeded > 0) {
+            Button(
+                onClick = { if (sectionsNeeded > 0) onConfirm(sectionsNeeded, maxPerSection) },
+                enabled = !isLoading && sectionsNeeded > 0
+            ) {
+                if (isLoading) {
+                    CircularProgressIndicator(
+                        modifier = Modifier.size(18.dp),
+                        color = MaterialTheme.colorScheme.onPrimary,
+                        strokeWidth = 2.dp
+                    )
+                    Spacer(Modifier.width(8.dp))
+                }
                 Icon(Icons.Default.AutoAwesome, null, modifier = Modifier.size(16.dp))
                 Spacer(Modifier.width(4.dp))
                 Text("Generate $sectionsNeeded Sections")
             }
         },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } }
+        dismissButton = {
+            TextButton(
+                onClick = onDismiss,
+                enabled = !isLoading
+            ) { Text("Cancel") }
+        }
     )
 }
 
 @Composable
-fun SectionCard(section: Section, onDelete: (() -> Unit)?) {
+fun SectionCard(
+    section: Section,
+    isLoading: Boolean = false,
+    onDelete: (() -> Unit)?
+) {
     var showDeleteConfirm by remember { mutableStateOf(false) }
     val fillPercent = if (section.maxCapacity > 0) section.studentCount.toFloat() / section.maxCapacity else 0f
 
@@ -531,7 +715,10 @@ fun SectionCard(section: Section, onDelete: (() -> Unit)?) {
                         color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
                 if (onDelete != null) {
-                    IconButton(onClick = { showDeleteConfirm = true }) {
+                    IconButton(
+                        onClick = { showDeleteConfirm = true },
+                        enabled = !isLoading
+                    ) {
                         Icon(Icons.Default.Delete, contentDescription = "Delete", tint = MaterialTheme.colorScheme.error)
                     }
                 }
@@ -547,14 +734,32 @@ fun SectionCard(section: Section, onDelete: (() -> Unit)?) {
 
     if (showDeleteConfirm && onDelete != null) {
         AlertDialog(
-            onDismissRequest = { showDeleteConfirm = false },
+            onDismissRequest = { if (!isLoading) showDeleteConfirm = false },
             title = { Text("Delete Section") },
             text = { Text("Delete '${section.name}'? This cannot be undone.") },
             confirmButton = {
-                Button(onClick = { onDelete(); showDeleteConfirm = false },
-                    colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.error)) { Text("Delete") }
+                Button(
+                    onClick = { onDelete(); showDeleteConfirm = false },
+                    enabled = !isLoading,
+                    colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.error)
+                ) {
+                    if (isLoading) {
+                        CircularProgressIndicator(
+                            modifier = Modifier.size(18.dp),
+                            color = MaterialTheme.colorScheme.onError,
+                            strokeWidth = 2.dp
+                        )
+                        Spacer(Modifier.width(8.dp))
+                    }
+                    Text("Delete")
+                }
             },
-            dismissButton = { TextButton(onClick = { showDeleteConfirm = false }) { Text("Cancel") } }
+            dismissButton = {
+                TextButton(
+                    onClick = { showDeleteConfirm = false },
+                    enabled = !isLoading
+                ) { Text("Cancel") }
+            }
         )
     }
 }
@@ -567,6 +772,7 @@ private const val MAX_STREAM_CREDIT_HOURS = 40
 fun AddSectionDialog(
     streams: List<AcademicStream>,
     subjects: List<Subject>,
+    isLoading: Boolean = false,
     onDismiss: () -> Unit,
     onConfirm: (String, Int, String) -> Unit
 ) {
@@ -587,15 +793,21 @@ fun AddSectionDialog(
     val streamCredits = streamSubjects.sumOf { it.creditHours }
 
     AlertDialog(
-        onDismissRequest = onDismiss,
+        onDismissRequest = { if (!isLoading) onDismiss() },
         title = { Text("Add Section") },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                OutlinedTextField(value = name, onValueChange = { name = it },
-                    label = { Text("Section Name (e.g. Section A)") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
+                OutlinedTextField(
+                    value = name,
+                    onValueChange = { name = it },
+                    label = { Text("Section Name (e.g. Section A)") },
+                    modifier = Modifier.fillMaxWidth(),
+                    singleLine = true,
+                    enabled = !isLoading
+                )
                 ExposedDropdownMenuBox(
                     expanded = streamExpanded,
-                    onExpandedChange = { streamExpanded = it }
+                    onExpandedChange = { if (!isLoading) streamExpanded = it }
                 ) {
                     OutlinedTextField(
                         value = selectedStream?.name ?: "",
@@ -603,7 +815,8 @@ fun AddSectionDialog(
                         readOnly = true,
                         label = { Text("Academic stream") },
                         trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(streamExpanded) },
-                        modifier = Modifier.fillMaxWidth().menuAnchor()
+                        modifier = Modifier.fillMaxWidth().menuAnchor(),
+                        enabled = !isLoading
                     )
                     ExposedDropdownMenu(
                         expanded = streamExpanded,
@@ -620,9 +833,15 @@ fun AddSectionDialog(
                         }
                     }
                 }
-                OutlinedTextField(value = capacity, onValueChange = { capacity = it },
-                    label = { Text("Max Capacity") }, modifier = Modifier.fillMaxWidth(), singleLine = true,
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number))
+                OutlinedTextField(
+                    value = capacity,
+                    onValueChange = { capacity = it },
+                    label = { Text("Max Capacity") },
+                    modifier = Modifier.fillMaxWidth(),
+                    singleLine = true,
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                    enabled = !isLoading
+                )
 
                 if (selectedStream != null && streamSubjects.isNotEmpty()) {
                     Card(
@@ -643,11 +862,26 @@ fun AddSectionDialog(
                 onClick = {
                     onConfirm(name, capacity.toIntOrNull() ?: 30, selectedStreamId)
                 },
-                enabled = name.isNotBlank() && selectedStreamId.isNotBlank() &&
+                enabled = !isLoading && name.isNotBlank() && selectedStreamId.isNotBlank() &&
                     (capacity.toIntOrNull() ?: 0) > 0
-            ) { Text("Create") }
+            ) {
+                if (isLoading) {
+                    CircularProgressIndicator(
+                        modifier = Modifier.size(18.dp),
+                        color = MaterialTheme.colorScheme.onPrimary,
+                        strokeWidth = 2.dp
+                    )
+                    Spacer(Modifier.width(8.dp))
+                }
+                Text("Create")
+            }
         },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } }
+        dismissButton = {
+            TextButton(
+                onClick = onDismiss,
+                enabled = !isLoading
+            ) { Text("Cancel") }
+        }
     )
 }
 
@@ -655,6 +889,7 @@ fun AddSectionDialog(
 fun StreamCoursesChecklistDialog(
     stream: AcademicStream,
     subjects: List<Subject>,
+    isLoading: Boolean = false,
     onDismiss: () -> Unit,
     onSave: (List<String>) -> Unit
 ) {
@@ -682,7 +917,7 @@ fun StreamCoursesChecklistDialog(
     val exceedsMax = totalCredits > MAX_STREAM_CREDIT_HOURS
 
     AlertDialog(
-        onDismissRequest = onDismiss,
+        onDismissRequest = { if (!isLoading) onDismiss() },
         title = {
             Column {
                 Text("${stream.name} Courses", style = MaterialTheme.typography.titleMedium)
@@ -784,7 +1019,7 @@ fun StreamCoursesChecklistDialog(
                         Row(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .clickable {
+                                .clickable(enabled = !isLoading) {
                                     if (isChecked) selectedSubjectIds.remove(subject.id)
                                     else selectedSubjectIds.add(subject.id)
                                 }
@@ -796,7 +1031,8 @@ fun StreamCoursesChecklistDialog(
                                 onCheckedChange = { checked ->
                                     if (checked && !isChecked) selectedSubjectIds.add(subject.id)
                                     else if (!checked) selectedSubjectIds.remove(subject.id)
-                                }
+                                },
+                                enabled = !isLoading
                             )
                             Column(modifier = Modifier.weight(1f)) {
                                 val title = if (subject.code.isNotBlank()) "${subject.code} • ${subject.name}" else subject.name
@@ -817,9 +1053,24 @@ fun StreamCoursesChecklistDialog(
         confirmButton = {
             Button(
                 onClick = { onSave(selectedSubjectIds.toList()) },
-                enabled = !exceedsMax && subjects.isNotEmpty()
-            ) { Text("Save Courses") }
+                enabled = !isLoading && !exceedsMax && subjects.isNotEmpty()
+            ) {
+                if (isLoading) {
+                    CircularProgressIndicator(
+                        modifier = Modifier.size(18.dp),
+                        color = MaterialTheme.colorScheme.onPrimary,
+                        strokeWidth = 2.dp
+                    )
+                    Spacer(Modifier.width(8.dp))
+                }
+                Text("Save Courses")
+            }
         },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } }
+        dismissButton = {
+            TextButton(
+                onClick = onDismiss,
+                enabled = !isLoading
+            ) { Text("Cancel") }
+        }
     )
 }

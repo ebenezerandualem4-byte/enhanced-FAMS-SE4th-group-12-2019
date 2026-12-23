@@ -155,8 +155,8 @@ private fun SchedulePageHeader(
         color = MaterialTheme.colorScheme.primaryContainer
     ) {
         Column(
-            modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp)
+            modifier = Modifier.padding(horizontal = 16.dp, vertical = 16.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             Row(
                 horizontalArrangement = Arrangement.spacedBy(10.dp),
@@ -228,46 +228,37 @@ private fun SchedulePageHeader(
                         style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
-                    checklist.chunked(2).forEach { rowItems ->
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    checklist.forEach { item ->
+                        Surface(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clickable {
+                                    onJumpTo(item.step, item.setupTab, item.dataTab)
+                                    showChecklist = false
+                                },
+                            shape = RoundedCornerShape(12.dp),
+                            color = if (item.isReady)
+                                MaterialTheme.colorScheme.surface.copy(alpha = 0.85f)
+                            else MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.65f)
                         ) {
-                            rowItems.forEach { item ->
-                                Surface(
-                                    modifier = Modifier
-                                        .weight(1f)
-                                        .clickable {
-                                            onJumpTo(item.step, item.setupTab, item.dataTab)
-                                            showChecklist = false
-                                        },
-                                    shape = RoundedCornerShape(10.dp),
-                                    color = if (item.isReady)
-                                        MaterialTheme.colorScheme.surface.copy(alpha = 0.85f)
-                                    else MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.65f)
-                                ) {
-                                    Row(
-                                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 7.dp),
-                                        horizontalArrangement = Arrangement.spacedBy(6.dp),
-                                        verticalAlignment = Alignment.CenterVertically
-                                    ) {
-                                        Icon(
-                                            if (item.isReady) Icons.Default.CheckCircle else Icons.Default.RadioButtonUnchecked,
-                                            contentDescription = null,
-                                            modifier = Modifier.size(15.dp),
-                                            tint = if (item.isReady) MaterialTheme.colorScheme.primary
-                                            else MaterialTheme.colorScheme.error
-                                        )
-                                        Text(
-                                            item.label,
-                                            style = MaterialTheme.typography.labelMedium,
-                                            maxLines = 1,
-                                            overflow = TextOverflow.Ellipsis,
-                                            color = if (item.isReady) MaterialTheme.colorScheme.onSurface
-                                            else MaterialTheme.colorScheme.onErrorContainer
-                                        )
-                                    }
-                                }
+                            Row(
+                                modifier = Modifier.padding(horizontal = 14.dp, vertical = 12.dp),
+                                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Icon(
+                                    if (item.isReady) Icons.Default.CheckCircle else Icons.Default.RadioButtonUnchecked,
+                                    contentDescription = null,
+                                    modifier = Modifier.size(18.dp),
+                                    tint = if (item.isReady) MaterialTheme.colorScheme.primary
+                                    else MaterialTheme.colorScheme.error
+                                )
+                                Text(
+                                    item.label,
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    color = if (item.isReady) MaterialTheme.colorScheme.onSurface
+                                    else MaterialTheme.colorScheme.onErrorContainer
+                                )
                             }
                         }
                     }
@@ -283,50 +274,60 @@ private fun ScheduleStepSelector(
     selectedStep: Int,
     onStepSelected: (Int) -> Unit
 ) {
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .horizontalScroll(rememberScrollState())
-            .padding(horizontal = 16.dp, vertical = 12.dp),
-        horizontalArrangement = Arrangement.spacedBy(8.dp)
+    val hints = listOf(
+        "Set the year, term, and sections.",
+        "Add subjects, rooms, and time slots.",
+        "Choose who can teach each subject.",
+        "Generate the timetable and publish it."
+    )
+    Column(
+        modifier = Modifier.padding(horizontal = 16.dp, vertical = 14.dp),
+        verticalArrangement = Arrangement.spacedBy(10.dp)
     ) {
-        steps.forEachIndexed { index, step ->
-            val selected = selectedStep == index
-            FilterChip(
-                selected = selected,
-                onClick = { onStepSelected(index) },
-                label = {
-                    Text(
-                        "${index + 1}. ${step.title}",
-                        fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
-                        maxLines = 1
-                    )
-                },
-                leadingIcon = {
-                    Icon(
-                        step.icon,
-                        contentDescription = null,
-                        modifier = Modifier.size(18.dp)
-                    )
-                },
-                trailingIcon = if (step.isCompleted && !selected) {
-                    {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            steps.forEachIndexed { index, step ->
+                val selected = selectedStep == index
+                Surface(
+                    modifier = Modifier
+                        .weight(1f)
+                        .clickable { onStepSelected(index) },
+                    shape = RoundedCornerShape(14.dp),
+                    color = if (selected) MaterialTheme.colorScheme.primary
+                    else MaterialTheme.colorScheme.surfaceVariant
+                ) {
+                    Column(
+                        modifier = Modifier.padding(vertical = 12.dp, horizontal = 4.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.spacedBy(4.dp)
+                    ) {
                         Icon(
-                            Icons.Default.CheckCircle,
-                            contentDescription = "Completed",
-                            modifier = Modifier.size(16.dp),
-                            tint = MaterialTheme.colorScheme.primary
+                            if (step.isCompleted && !selected) Icons.Default.CheckCircle else step.icon,
+                            contentDescription = null,
+                            modifier = Modifier.size(20.dp),
+                            tint = if (selected) MaterialTheme.colorScheme.onPrimary
+                            else MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                        Text(
+                            step.title,
+                            style = MaterialTheme.typography.labelMedium,
+                            fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            color = if (selected) MaterialTheme.colorScheme.onPrimary
+                            else MaterialTheme.colorScheme.onSurface
                         )
                     }
-                } else null,
-                shape = RoundedCornerShape(14.dp),
-                colors = FilterChipDefaults.filterChipColors(
-                    selectedContainerColor = MaterialTheme.colorScheme.primary,
-                    selectedLabelColor = MaterialTheme.colorScheme.onPrimary,
-                    selectedLeadingIconColor = MaterialTheme.colorScheme.onPrimary
-                )
-            )
+                }
+            }
         }
+        Text(
+            hints.getOrElse(selectedStep) { "" },
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
     }
 }
 
@@ -344,8 +345,8 @@ private fun AcademicPeriodStep(
 
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(vertical = 8.dp),
-        verticalArrangement = Arrangement.spacedBy(8.dp)
+        contentPadding = PaddingValues(top = 4.dp, bottom = 24.dp),
+        verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
         item {
             Card(
@@ -458,6 +459,7 @@ private fun AcademicPeriodStep(
 
     if (showCreateDialog) {
         CreateAcademicPeriodDialog(
+            isLoading = uiState.isLoading,
             onDismiss = { showCreateDialog = false },
             onCreate = { year, term, start, end ->
                 viewModel.createAcademicPeriod(year, term, start, end)
@@ -470,6 +472,7 @@ private fun AcademicPeriodStep(
         AddSectionDialog(
             streams = uiState.academicStreams,
             subjects = uiState.subjects,
+            isLoading = uiState.isLoading,
             onDismiss = { showAddSectionDialog = false },
             onConfirm = { name, capacity, streamId ->
                 viewModel.createSection(
@@ -500,7 +503,7 @@ private fun AcademicPeriodStep(
 
     periodToActivate?.let { period ->
         AlertDialog(
-            onDismissRequest = { periodToActivate = null },
+            onDismissRequest = { if (!uiState.isLoading) periodToActivate = null },
             title = { Text("Activate ${period.displayName}?") },
             text = {
                 Text(
@@ -516,11 +519,25 @@ private fun AcademicPeriodStep(
                     onClick = {
                         viewModel.activateAcademicPeriod(period.id)
                         periodToActivate = null
+                    },
+                    enabled = !uiState.isLoading
+                ) {
+                    if (uiState.isLoading) {
+                        CircularProgressIndicator(
+                            modifier = Modifier.size(18.dp),
+                            color = MaterialTheme.colorScheme.onPrimary,
+                            strokeWidth = 2.dp
+                        )
+                        Spacer(Modifier.width(8.dp))
                     }
-                ) { Text("Activate") }
+                    Text("Activate")
+                }
             },
             dismissButton = {
-                TextButton(onClick = { periodToActivate = null }) { Text("Cancel") }
+                TextButton(
+                    onClick = { periodToActivate = null },
+                    enabled = !uiState.isLoading
+                ) { Text("Cancel") }
             }
         )
     }
@@ -557,7 +574,7 @@ private fun AcademicStructureTree(
         modifier = Modifier
             .fillMaxWidth()
             .padding(horizontal = 16.dp),
-        verticalArrangement = Arrangement.spacedBy(6.dp)
+        verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         Text("Academic structure", style = MaterialTheme.typography.titleMedium)
         if (years.isEmpty()) {
@@ -583,7 +600,7 @@ private fun AcademicStructureTree(
                 )
             ) {
                 Row(
-                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
+                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 14.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Icon(
@@ -908,6 +925,7 @@ private fun AcademicStructureTree(
         StreamCoursesChecklistDialog(
             stream = stream,
             subjects = uiState.subjects,
+            isLoading = uiState.isLoading,
             onDismiss = { streamForCourses = null },
             onSave = { subjectIds ->
                 viewModel.updateStreamSubjects(
@@ -923,6 +941,7 @@ private fun AcademicStructureTree(
 
 @Composable
 private fun CreateAcademicPeriodDialog(
+    isLoading: Boolean = false,
     onDismiss: () -> Unit,
     onCreate: (String, String, String, String) -> Unit
 ) {
@@ -938,7 +957,7 @@ private fun CreateAcademicPeriodDialog(
     val dateRangeError = startMillis != null && endMillis != null && endMillis < startMillis
 
     AlertDialog(
-        onDismissRequest = onDismiss,
+        onDismissRequest = { if (!isLoading) onDismiss() },
         title = { Text("Create academic period") },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -947,6 +966,7 @@ private fun CreateAcademicPeriodDialog(
                     onValueChange = { academicYear = it },
                     label = { Text("Academic year (e.g. 2026/2027)") },
                     singleLine = true,
+                    enabled = !isLoading,
                     modifier = Modifier.fillMaxWidth()
                 )
                 OutlinedTextField(
@@ -954,12 +974,13 @@ private fun CreateAcademicPeriodDialog(
                     onValueChange = { termName = it },
                     label = { Text("Term (e.g. Semester 1)") },
                     singleLine = true,
+                    enabled = !isLoading,
                     modifier = Modifier.fillMaxWidth()
                 )
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .clickable { showStartDatePicker = true }
+                        .clickable(enabled = !isLoading) { showStartDatePicker = true }
                 ) {
                     OutlinedTextField(
                         value = startDate,
@@ -985,7 +1006,7 @@ private fun CreateAcademicPeriodDialog(
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .clickable { showEndDatePicker = true }
+                        .clickable(enabled = !isLoading) { showEndDatePicker = true }
                 ) {
                     OutlinedTextField(
                         value = endDate,
@@ -1020,11 +1041,26 @@ private fun CreateAcademicPeriodDialog(
         confirmButton = {
             Button(
                 onClick = { onCreate(academicYear, termName, startDate, endDate) },
-                enabled = academicYear.isNotBlank() && termName.isNotBlank() &&
+                enabled = !isLoading && academicYear.isNotBlank() && termName.isNotBlank() &&
                     startDate.isNotBlank() && endDate.isNotBlank() && !dateRangeError
-            ) { Text("Create") }
+            ) {
+                if (isLoading) {
+                    CircularProgressIndicator(
+                        modifier = Modifier.size(18.dp),
+                        color = MaterialTheme.colorScheme.onPrimary,
+                        strokeWidth = 2.dp
+                    )
+                    Spacer(Modifier.width(8.dp))
+                }
+                Text("Create")
+            }
         },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } }
+        dismissButton = {
+            TextButton(
+                onClick = onDismiss,
+                enabled = !isLoading
+            ) { Text("Cancel") }
+        }
     )
 
     if (showStartDatePicker) {

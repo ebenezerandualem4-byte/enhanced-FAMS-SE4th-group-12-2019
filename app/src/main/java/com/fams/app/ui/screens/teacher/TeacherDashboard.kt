@@ -14,6 +14,9 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.lifecycle.viewmodel.compose.viewModel
 import kotlinx.coroutines.launch
 import com.fams.app.ui.components.NotificationsSheet
+import com.fams.app.ui.components.FamsDashboardShimmer
+import com.fams.app.ui.components.FamsListShimmer
+import com.fams.app.ui.components.FamsTopLoadingBar
 import com.fams.app.ui.i18n.LocalAppStrings
 import com.fams.app.ui.shared.profile.AppSettingsScreen
 
@@ -155,19 +158,28 @@ fun TeacherDashboard(
             },
             snackbarHost = { SnackbarHost(snackbarHostState) }
         ) { padding ->
-            Box(modifier = Modifier.padding(padding)) {
-                if (showSettings) {
-                    AppSettingsScreen(
-                        onSignOut = onSignOut
-                    )
-                } else {
-                    saveableStateHolder.SaveableStateProvider(activeTab) {
-                        when (activeTab) {
-                            0 -> TeacherHomeScreen(state, viewModel, onSignOut)
-                            1 -> TeacherScheduleScreen(state, viewModel)
-                            2 -> TeacherClassesScreen(state, viewModel)
-                            3 -> TeacherAnalyticsScreen()
-                            4 -> TeacherChatScreen(state, viewModel)
+            Column(modifier = Modifier.padding(padding).fillMaxSize()) {
+                FamsTopLoadingBar(
+                    visible = state.isLoading && state.hasLoaded,
+                    label = "Updating your data"
+                )
+                Box(modifier = Modifier.weight(1f).fillMaxWidth()) {
+                    if (state.isLoading && !state.hasLoaded && !showSettings) {
+                        if (activeTab == 0) FamsDashboardShimmer()
+                        else FamsListShimmer()
+                    } else if (showSettings) {
+                        AppSettingsScreen(
+                            onSignOut = onSignOut
+                        )
+                    } else {
+                        saveableStateHolder.SaveableStateProvider(activeTab) {
+                            when (activeTab) {
+                                0 -> TeacherHomeScreen(state, viewModel, onSignOut)
+                                1 -> TeacherScheduleScreen(state, viewModel)
+                                2 -> TeacherClassesScreen(state, viewModel)
+                                3 -> TeacherAnalyticsScreen()
+                                4 -> TeacherChatScreen(state, viewModel)
+                            }
                         }
                     }
                 }

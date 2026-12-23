@@ -55,6 +55,7 @@ data class TeacherUiState(
     val qrSessionCheckIns: List<AttendanceRecord> = emptyList(),
     val todayClassAttendance: List<AttendanceRecord> = emptyList(),
     val isLoading: Boolean = false,
+    val hasLoaded: Boolean = false,
     val uploadProgress: Float? = null,
     val isProfileSaving: Boolean = false,
     val errorMessage: String? = null,
@@ -86,7 +87,16 @@ class TeacherViewModel(
 
     private fun loadCurrentUser() {
         viewModelScope.launch {
-            val user = authRepo.getCurrentUser() ?: return@launch
+            _state.value = _state.value.copy(isLoading = true)
+            val user = authRepo.getCurrentUser()
+            if (user == null) {
+                _state.value = _state.value.copy(
+                    isLoading = false,
+                    hasLoaded = true,
+                    errorMessage = "Unable to load the signed-in teacher account."
+                )
+                return@launch
+            }
             _state.value = _state.value.copy(currentUser = user)
             loadAll(user)
         }
@@ -193,7 +203,8 @@ class TeacherViewModel(
                 todayClasses = today,
                 notifications = notifications,
                 complaints = complaints, chatThreads = chatThreads,
-                quizzes = quizzes, semesterSchedule = semesterSchedule, isLoading = false
+                quizzes = quizzes, semesterSchedule = semesterSchedule, isLoading = false,
+                hasLoaded = true
             )
         }
     }
@@ -201,7 +212,7 @@ class TeacherViewModel(
     fun loadSectionData(sectionId: String) {
         viewModelScope.launch {
             val user = _state.value.currentUser ?: return@launch
-            _state.value = _state.value.copy(announcements = emptyList(), errorMessage = null)
+            _state.value = _state.value.copy(isLoading = true, announcements = emptyList(), errorMessage = null)
             val students = repo.getStudentsForSection(sectionId).getOrElse { emptyList() }
             val materials = repo.getMaterialsForSection(sectionId).getOrElse { emptyList() }
             val assignments = repo.getAssignmentsForSection(sectionId).getOrElse { emptyList() }
@@ -213,6 +224,7 @@ class TeacherViewModel(
                 assignments = assignments, grades = grades,
                 assessmentSchemes = schemes,
                 announcements = announcementsResult.getOrElse { emptyList() },
+                isLoading = false,
                 errorMessage = announcementsResult.exceptionOrNull()?.message
             )
         }
@@ -267,35 +279,40 @@ class TeacherViewModel(
 
     fun loadSubmissions(assignmentId: String) {
         viewModelScope.launch {
+            _state.value = _state.value.copy(isLoading = true)
             val subs = repo.getSubmissionsForAssignment(assignmentId).getOrElse { emptyList() }
-            _state.value = _state.value.copy(submissions = subs)
+            _state.value = _state.value.copy(submissions = subs, isLoading = false)
         }
     }
 
     fun loadQuizSessions(quizId: String) {
         viewModelScope.launch {
+            _state.value = _state.value.copy(isLoading = true)
             val sessions = repo.getQuizSessions(quizId).getOrElse { emptyList() }
-            _state.value = _state.value.copy(quizSessions = sessions)
+            _state.value = _state.value.copy(quizSessions = sessions, isLoading = false)
         }
     }
 
     fun loadTodayClassAttendance(sectionId: String, subjectId: String, date: String) {
         viewModelScope.launch {
+            _state.value = _state.value.copy(isLoading = true)
             val existing = repo.getAttendanceForClassDate(sectionId, subjectId, date)
                 .getOrElse { emptyList() }
-            _state.value = _state.value.copy(todayClassAttendance = existing)
+            _state.value = _state.value.copy(todayClassAttendance = existing, isLoading = false)
         }
     }
 
     fun submitAttendance(records: List<AttendanceRecord>, allowUpdate: Boolean = false) {
         viewModelScope.launch {
+            _state.value = _state.value.copy(isLoading = true)
             repo.submitAttendance(records, allowUpdate = allowUpdate).fold(
                 onSuccess = {
                     _state.value = _state.value.copy(
+                        isLoading = false,
                         successMessage = if (allowUpdate) "Attendance updated" else "Attendance saved"
                     )
                 },
-                onFailure = { _state.value = _state.value.copy(errorMessage = it.message) }
+                onFailure = { _state.value = _state.value.copy(isLoading = false, errorMessage = it.message) }
             )
         }
     }
@@ -395,6 +412,7 @@ class TeacherViewModel(
 
     fun deleteMaterial(id: String, sectionId: String) {
         viewModelScope.launch {
+            _state.value = _state.value.copy(isLoading = true)
             repo.deleteMaterial(id)
             loadSectionData(sectionId)
         }
@@ -402,40 +420,44 @@ class TeacherViewModel(
 
     fun createAssignment(assignment: Assignment) {
         viewModelScope.launch {
+            _state.value = _state.value.copy(isLoading = true)
             repo.createAssignment(assignment).fold(
                 onSuccess = {
                     loadSectionData(assignment.sectionId)
                     _state.value = _state.value.copy(successMessage = "Assignment created")
                 },
-                onFailure = { _state.value = _state.value.copy(errorMessage = it.message) }
+                onFailure = { _state.value = _state.value.copy(isLoading = false, errorMessage = it.message) }
             )
         }
     }
 
     fun gradeSubmission(submissionId: String, grade: Double, feedback: String) {
         viewModelScope.launch {
+            _state.value = _state.value.copy(isLoading = true)
             repo.gradeSubmission(submissionId, grade, feedback).fold(
-                onSuccess = { _state.value = _state.value.copy(successMessage = "Grade saved") },
-                onFailure = { _state.value = _state.value.copy(errorMessage = it.message) }
+                onSuccess = { _state.value = _state.value.copy(isLoading = false, successMessage = "Grade saved") },
+                onFailure = { _state.value = _state.value.copy(isLoading = false, errorMessage = it.message) }
             )
         }
     }
 
     fun createQuiz(quiz: Quiz) {
         viewModelScope.launch {
+            _state.value = _state.value.copy(isLoading = true)
             repo.createQuiz(quiz).fold(
                 onSuccess = {
                     val user = _state.value.currentUser ?: return@fold
                     loadAll(user)
                     _state.value = _state.value.copy(successMessage = "Quiz created")
                 },
-                onFailure = { _state.value = _state.value.copy(errorMessage = it.message) }
+                onFailure = { _state.value = _state.value.copy(isLoading = false, errorMessage = it.message) }
             )
         }
     }
 
     fun setQuizAvailability(quizId: String, available: Boolean) {
         viewModelScope.launch {
+            _state.value = _state.value.copy(isLoading = true)
             repo.setQuizAvailability(quizId, available)
             val user = _state.value.currentUser ?: return@launch
             loadAll(user)
@@ -450,6 +472,7 @@ class TeacherViewModel(
     ) {
         val teacherId = _state.value.currentUser?.uid ?: ""
         viewModelScope.launch {
+            _state.value = _state.value.copy(isLoading = true)
             val scheme = SectionAssessmentScheme(
                 id = "${sectionId}_${subjectId}",
                 sectionId = sectionId,
@@ -463,38 +486,41 @@ class TeacherViewModel(
                     loadSectionData(sectionId)
                     _state.value = _state.value.copy(successMessage = "Assessment structure saved for section")
                 },
-                onFailure = { _state.value = _state.value.copy(errorMessage = it.message) }
+                onFailure = { _state.value = _state.value.copy(isLoading = false, errorMessage = it.message) }
             )
         }
     }
 
     fun saveGrade(grade: Grade, sectionId: String) {
         viewModelScope.launch {
+            _state.value = _state.value.copy(isLoading = true)
             repo.saveGrade(grade, sectionId).fold(
                 onSuccess = {
                     loadSectionData(sectionId)
                     _state.value = _state.value.copy(successMessage = "Grade saved")
                 },
-                onFailure = { _state.value = _state.value.copy(errorMessage = it.message) }
+                onFailure = { _state.value = _state.value.copy(isLoading = false, errorMessage = it.message) }
             )
         }
     }
 
     fun respondToComplaint(complaintId: String, response: ComplaintResponse, status: ComplaintStatus) {
         viewModelScope.launch {
+            _state.value = _state.value.copy(isLoading = true)
             repo.respondToComplaint(complaintId, response, status).fold(
                 onSuccess = {
                     val user = _state.value.currentUser ?: return@fold
                     loadAll(user)
                     _state.value = _state.value.copy(successMessage = "Response sent")
                 },
-                onFailure = { _state.value = _state.value.copy(errorMessage = it.message) }
+                onFailure = { _state.value = _state.value.copy(isLoading = false, errorMessage = it.message) }
             )
         }
     }
 
     fun postAnnouncement(announcement: Announcement, sectionId: String) {
         viewModelScope.launch {
+            _state.value = _state.value.copy(isLoading = true)
             repo.postAnnouncement(announcement).fold(
                 onSuccess = {
                     val user = _state.value.currentUser ?: return@fold
@@ -506,13 +532,14 @@ class TeacherViewModel(
                     _state.value = current.copy(
                         announcements = announcementsResult.getOrElse { current.announcements },
                         notifications = notificationsResult.getOrElse { current.notifications },
+                        isLoading = false,
                         successMessage = if (refreshError == null) "Announcement posted" else null,
                         errorMessage = refreshError?.let {
                             "Announcement posted, but refresh failed: ${it.message ?: "Please try again."}"
                         }
                     )
                 },
-                onFailure = { _state.value = _state.value.copy(errorMessage = it.message) }
+                onFailure = { _state.value = _state.value.copy(isLoading = false, errorMessage = it.message) }
             )
         }
     }
@@ -580,6 +607,7 @@ class TeacherViewModel(
 
     fun replyToAnnouncement(announcementId: String, reply: AnnouncementReply, sectionId: String) {
         viewModelScope.launch {
+            _state.value = _state.value.copy(isLoading = true)
             repo.replyToAnnouncement(announcementId, reply).fold(
                 onSuccess = {
                     val user = _state.value.currentUser ?: return@fold
@@ -587,16 +615,18 @@ class TeacherViewModel(
                     val announcementsResult = repo.getAnnouncements(user.uid, "teacher", sectionId)
                     _state.value = current.copy(
                         announcements = announcementsResult.getOrElse { current.announcements },
+                        isLoading = false,
                         errorMessage = announcementsResult.exceptionOrNull()?.message
                     )
                 },
-                onFailure = { _state.value = _state.value.copy(errorMessage = it.message) }
+                onFailure = { _state.value = _state.value.copy(isLoading = false, errorMessage = it.message) }
             )
         }
     }
 
     fun loadAvailableUsers() {
         viewModelScope.launch {
+            _state.value = _state.value.copy(isLoading = true)
             val db = com.fams.app.di.FirebaseModule.firestore
             val snap = db.collection("users").get().await()
             val me = _state.value.currentUser?.uid ?: ""
@@ -606,7 +636,7 @@ class TeacherViewModel(
                     com.fams.app.data.repository.UserRepository().mapDocToUser(doc.id, doc.data)
                 } else null
             }.sortedBy { it.fullName }
-            _state.value = _state.value.copy(availableUsers = users)
+            _state.value = _state.value.copy(availableUsers = users, isLoading = false)
         }
     }
 

@@ -624,6 +624,173 @@ class ScheduleViewModel(
         }
     }
 
+    fun eraseAllTeacherSubjects() {
+        val ids = _uiState.value.teacherSubjects.map { it.id }.filter { it.isNotBlank() }
+        if (ids.isEmpty()) return
+        viewModelScope.launch {
+            _uiState.value = _uiState.value.copy(isLoading = true, errorMessage = null)
+            repo.removeTeacherSubjectsBatch(ids).fold(
+                onSuccess = { count ->
+                    loadAll()
+                    _uiState.value = _uiState.value.copy(
+                        successMessage = "Erased $count teacher-subject assignment(s)."
+                    )
+                },
+                onFailure = { error ->
+                    _uiState.value = _uiState.value.copy(
+                        isLoading = false,
+                        errorMessage = error.message ?: "Failed to erase assignments."
+                    )
+                }
+            )
+        }
+    }
+
+    /**
+     * Generic auto-assignment algorithm:
+     * Matches teachers to subjects by specialization affinity and balances weekly credit load
+     * against [ScheduleConfig.maxTeacherCreditHoursPerWeek] while ensuring every subject
+     * meets its minimum required teacher count (at least 1 teacher per subject).
+     */
+    fun autoAssignTeachers() {
+        val state = _uiState.value
+        val academicPeriodId = state.activeAcademicPeriod?.id
+        if (academicPeriodId.isNullOrBlank()) {
+            _uiState.value = state.copy(errorMessage = "Create and activate an academic year and term first.")
+            return
+        }
+        if (state.teachers.isEmpty() || state.subjects.isEmpty()) {
+            _uiState.value = state.copy(errorMessage = "Add teachers and subjects before auto-assigning.")
+            return
+        }
+
+        val maxTeacherCredits = state.config.maxTeacherCreditHoursPerWeek.coerceAtLeast(1)
+        val reqBySubjectId = state.requirements.associateBy { it.subject.id }
+        val existingPairs = state.teacherSubjects.map { it.teacherId to it.subjectId }.toMutableSet()
+        val assignedPerSubject = state.teacherSubjects
+            .groupBy { it.subjectId }
+            .mapValues { (_, list) -> list.map { it.teacherId }.toMutableSet() }
+            .toMutableMap()
+
+        // Estimate each teacher's current weekly credit load
+        val teacherLoad = state.teachers.associate { it.uid to 0.0 }.toMutableMap()
+        state.subjects.forEach { subj ->
+            val currentTeachers = assignedPerSubject[subj.id].orEmpty()
+            if (currentTeachers.isNotEmpty()) {
+                val secCount = (reqBySubjectId[subj.id]?.sectionCount ?: 1).coerceAtLeast(1)
+                val totalSubjCredits = subj.creditHours.coerceAtLeast(1) * secCount.toDouble()
+                val share = totalSubjCredits / currentTeachers.size
+                currentTeachers.forEach { tid ->
+                    teacherLoad[tid] = (teacherLoad[tid] ?: 0.0) + share
+                }
+            }
+        }
+
+        // Order subjects by fewest matching specialists first (MRV) so niche subjects get specialists first
+        val subjectsNeedingTeachers = state.subjects.mapNotNull { subj ->
+            val req = reqBySubjectId[subj.id]
+            val targetCount = maxOf(1, req?.minTeachersNeeded ?: 1)
+            val currentCount = assignedPerSubject[subj.id]?.size ?: 0
+            val missing = targetCount - currentCount
+            if (missing > 0) subj to missing else null
+        }.sortedBy { (subj, _) ->
+            state.teachers.count { t -> specializationAffinity(t.specialization, subj) > 0 }
+        }
+
+        if (subjectsNeedingTeachers.isEmpty()) {
+            _uiState.value = state.copy(successMessage = "All subjects already have sufficient teacher coverage.")
+            return
+        }
+
+        val newAssignments = mutableListOf<Pair<String, String>>()
+        for ((subj, missingCount) in subjectsNeedingTeachers) {
+            val req = reqBySubjectId[subj.id]
+            val secCount = (req?.sectionCount ?: 1).coerceAtLeast(1)
+            val targetCount = maxOf(1, req?.minTeachersNeeded ?: 1)
+            val perTeacherCreditShare = (subj.creditHours.coerceAtLeast(1) * secCount.toDouble()) / targetCount
+
+            repeat(missingCount) {
+                val candidates = state.teachers.filter { (it.uid to subj.id) !in existingPairs }
+                val best = candidates.maxWithOrNull(
+                    compareBy<User>(
+                        { specializationAffinity(it.specialization, subj) },
+                        { if ((teacherLoad[it.uid] ?: 0.0) + perTeacherCreditShare <= maxTeacherCredits) 1 else 0 },
+                        { -(teacherLoad[it.uid] ?: 0.0) },
+                        { -(assignedPerSubject.values.count { set -> it.uid in set }) }
+                    )
+                ) ?: return@repeat
+
+                existingPairs.add(best.uid to subj.id)
+                assignedPerSubject.getOrPut(subj.id) { mutableSetOf() }.add(best.uid)
+                teacherLoad[best.uid] = (teacherLoad[best.uid] ?: 0.0) + perTeacherCreditShare
+                newAssignments.add(best.uid to subj.id)
+            }
+        }
+
+        if (newAssignments.isEmpty()) {
+            _uiState.value = state.copy(errorMessage = "No additional teacher-subject pairs could be assigned.")
+            return
+        }
+
+        viewModelScope.launch {
+            _uiState.value = _uiState.value.copy(isLoading = true, errorMessage = null)
+            repo.assignTeacherSubjectsBatch(newAssignments, academicPeriodId).fold(
+                onSuccess = { count ->
+                    loadAll()
+                    _uiState.value = _uiState.value.copy(
+                        successMessage = "Auto-assigned $count teacher-subject mapping(s) by specialization and workload."
+                    )
+                },
+                onFailure = { error ->
+                    _uiState.value = _uiState.value.copy(
+                        isLoading = false,
+                        errorMessage = error.message ?: "Auto-assignment failed."
+                    )
+                }
+            )
+        }
+    }
+
+    private fun specializationAffinity(specialization: String, subject: Subject): Int {
+        val spec = specialization.trim().lowercase()
+        if (spec.isBlank()) return 0
+        val subjText = "${subject.code} ${subject.name} ${subject.description}".lowercase()
+
+        val stopWords = setOf("and", "of", "the", "for", "in", "to", "i", "ii", "introduction", "general", "skills")
+        val specTokens = spec.split(Regex("[^a-z0-9]+"))
+            .filter { it.length >= 3 && it !in stopWords }
+        val directOverlap = specTokens.count { token -> subjText.contains(token) }
+
+        val domainGroups = listOf(
+            listOf("math", "mathematics", "applied math", "calculus"),
+            listOf("computer", "computing", "software", "programming", "emerging", "information technology", "it"),
+            listOf("english", "language", "literature", "communicative"),
+            listOf("physics"),
+            listOf("chemistry"),
+            listOf("biology"),
+            listOf("physiology", "anatomy", "histology", "medicine", "medical", "health"),
+            listOf("psychology"),
+            listOf("critical thinking", "logic", "philosophy"),
+            listOf("anthropology"),
+            listOf("geography"),
+            listOf("history"),
+            listOf("economics"),
+            listOf("entrepreneurship", "management", "business"),
+            listOf("moral", "civic", "ethical"),
+            listOf("inclusiveness", "special needs"),
+            listOf("global", "political", "trends"),
+            listOf("sport", "physical fitness", "fitness"),
+            listOf("law", "legal")
+        )
+        val domainBonus = domainGroups.sumOf { keywords ->
+            val specMatches = keywords.any { spec.contains(it) }
+            val subjMatches = keywords.any { subjText.contains(it) }
+            if (specMatches && subjMatches) 10 else 0
+        }
+
+        return domainBonus + (directOverlap * 3)
+    }
+
     fun removeTeacherSubject(id: String) {
         viewModelScope.launch { repo.removeTeacherSubject(id); loadAll() }
     }

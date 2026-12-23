@@ -159,13 +159,15 @@ class SectionRepository(
         Result.failure(e)
     }
 
-    suspend fun incrementStudentCount(sectionId: String): Result<Unit> = try {
-        val ref = firestore.collection("sections").document(sectionId)
-        firestore.runTransaction { tx ->
-            val snap = tx.get(ref)
-            val current = (snap.getLong("studentCount") ?: 0).toInt()
-            tx.update(ref, "studentCount", current + 1)
-        }.await()
+    suspend fun incrementStudentCount(sectionId: String): Result<Unit> =
+        incrementStudentCountBy(sectionId, 1)
+
+    suspend fun incrementStudentCountBy(sectionId: String, delta: Int): Result<Unit> = try {
+        if (delta > 0) {
+            firestore.collection("sections").document(sectionId)
+                .update("studentCount", com.google.firebase.firestore.FieldValue.increment(delta.toLong()))
+                .await()
+        }
         Result.success(Unit)
     } catch (e: Exception) {
         Result.failure(e)

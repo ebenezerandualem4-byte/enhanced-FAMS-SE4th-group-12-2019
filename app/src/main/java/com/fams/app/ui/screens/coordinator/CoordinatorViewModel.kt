@@ -51,6 +51,7 @@ data class CoordinatorUiState(
     val attendanceSectionId: String = "All",
     val attendanceDate: String = "",
     val isLoading: Boolean = false,
+    val hasLoaded: Boolean = false,
     val attendanceLoading: Boolean = false,
     val errorMessage: String? = null,
     val attendanceError: String? = null,
@@ -204,6 +205,7 @@ class CoordinatorViewModel(
                 atRiskStudents = atRiskStudents,
                 maxStudentsPerSection = maxStudentsPerSection,
                 isLoading = false,
+                hasLoaded = true,
                 errorMessage = academicPeriodsResult.exceptionOrNull()?.message
                     ?: activePeriodResult.exceptionOrNull()?.message
                     ?: legacyPeriodResult.exceptionOrNull()?.message
@@ -217,12 +219,12 @@ class CoordinatorViewModel(
     private fun todayDate(): String = java.text.SimpleDateFormat("yyyy-MM-dd", java.util.Locale.getDefault()).format(java.util.Date())
 
     fun updateAttendanceSection(sectionId: String) {
-        _uiState.value = _uiState.value.copy(attendanceSectionId = sectionId)
+        _uiState.value = _uiState.value.copy(attendanceSectionId = sectionId, isLoading = true)
         loadAttendanceSummary()
     }
 
     fun updateAttendanceDate(date: String) {
-        _uiState.value = _uiState.value.copy(attendanceDate = date)
+        _uiState.value = _uiState.value.copy(attendanceDate = date, isLoading = true)
         loadAttendanceSummary()
     }
 
@@ -424,21 +426,98 @@ class CoordinatorViewModel(
             }
             _uiState.value = _uiState.value.copy(isLoading = true, errorMessage = null)
             var created = 0
+            var failureMessage: String? = null
             for (i in 0 until count) {
-                val name = "Section ${'A' + i}"
-                if (sectionRepository.createSection(name, maxCapacity, period.id, stream).isSuccess) created++
+                val name = "${stream.name} - ${'A' + i}"
+                sectionRepository.createSection(name, maxCapacity, period.id, stream).fold(
+                    onSuccess = { created++ },
+                    onFailure = { error ->
+                        if (failureMessage == null) {
+                            failureMessage = error.message ?: "Could not create section '$name'."
+                        }
+                    }
+                )
             }
-            loadAll()
-            _uiState.value = _uiState.value.copy(successMessage = "$created sections generated")
+            loadAll {
+                _uiState.value = _uiState.value.copy(
+                    errorMessage = failureMessage?.let { "Some sections could not be generated: $it" }
+                        ?: _uiState.value.errorMessage,
+                    successMessage = if (created > 0) "$created sections generated for ${stream.name}" else null
+                )
+            }
+        }
+    }
+
+    fun autoGenerateAllStreamsSections(maxCapacity: Int) {
+        viewModelScope.launch {
+            val state = _uiState.value
+            val period = state.activeAcademicPeriod
+            if (period == null || state.academicStreams.isEmpty()) {
+                _uiState.value = state.copy(
+                    errorMessage = "Active term and streams must exist before generating sections."
+                )
+                return@launch
+            }
+
+            _uiState.value = _uiState.value.copy(isLoading = true, errorMessage = null)
+
+            val legacyPeriodId = academicPeriodRepository.getLegacyAcademicPeriodId().getOrElse { "" }
+            val existingSectionIds = state.sections.map { it.id }.toSet()
+            
+            val unassignedStudents = state.students.filter { student ->
+                val belongsToActivePeriod = student.academicPeriodId == period.id ||
+                        (student.academicPeriodId.isBlank() && legacyPeriodId == period.id)
+                belongsToActivePeriod && student.sectionId !in existingSectionIds
+            }
+
+            var totalCreated = 0
+            var failureMessage: String? = null
+
+            state.academicStreams.forEach { stream ->
+                val streamStudents = unassignedStudents.filter { it.streamId == stream.id }
+                if (streamStudents.isEmpty()) return@forEach
+
+                val neededCount = kotlin.math.ceil(streamStudents.size.toDouble() / maxCapacity).toInt()
+                
+                for (i in 0 until neededCount) {
+                    val name = "${stream.name} - ${'A' + i}"
+                    // Check if a section with this name already exists in this stream for this period
+                    if (state.sections.any { it.name == name && it.streamId == stream.id && it.academicPeriodId == period.id }) {
+                        continue
+                    }
+
+                    sectionRepository.createSection(name, maxCapacity, period.id, stream).fold(
+                        onSuccess = { totalCreated++ },
+                        onFailure = { error ->
+                            if (failureMessage == null) {
+                                failureMessage = error.message ?: "Could not create section '$name'."
+                            }
+                        }
+                    )
+                }
+            }
+
+            loadAll {
+                _uiState.value = _uiState.value.copy(
+                    errorMessage = failureMessage?.let { "Generation incomplete: $it" }
+                        ?: _uiState.value.errorMessage,
+                    successMessage = if (totalCreated > 0) "$totalCreated sections generated across all streams" 
+                                   else "No new sections needed."
+                )
+            }
         }
     }
 
     fun deleteSection(id: String) {
-        viewModelScope.launch { sectionRepository.deleteSection(id); loadAll() }
+        viewModelScope.launch {
+            _uiState.value = _uiState.value.copy(isLoading = true)
+            sectionRepository.deleteSection(id); loadAll() 
+        }
     }
 
     fun deleteSections(ids: List<String>) {
         viewModelScope.launch {
+            _uiState.value = _uiState.value.copy(isLoading = true)
             ids.forEach { sectionRepository.deleteSection(it) }
             loadAll()
             _uiState.value = _uiState.value.copy(successMessage = "${ids.size} sections deleted")
@@ -447,31 +526,37 @@ class CoordinatorViewModel(
 
     fun setMaxStudentsPerSection(max: Int) {
         viewModelScope.launch {
-            _uiState.value = _uiState.value.copy(maxStudentsPerSection = max)
+            _uiState.value = _uiState.value.copy(maxStudentsPerSection = max, isLoading = true)
             try {
                 com.fams.app.di.FirebaseModule.firestore
                     ?.collection("config")?.document("sections")
                     ?.set(mapOf("maxStudentsPerSection" to max))?.await()
             } catch (_: Exception) {}
+            _uiState.value = _uiState.value.copy(isLoading = false)
         }
     }
 
     fun assignTeacherToSubject(teacherId: String, subjectId: String) {
         viewModelScope.launch {
+            _uiState.value = _uiState.value.copy(isLoading = true)
             val academicPeriodId = _uiState.value.activeAcademicPeriod?.id
             if (academicPeriodId.isNullOrBlank()) {
                 _uiState.value = _uiState.value.copy(
+                    isLoading = false,
                     errorMessage = "Create and activate an academic year and term first."
                 )
                 return@launch
             }
-            if (_uiState.value.teacherSubjects.any { it.teacherId == teacherId && it.subjectId == subjectId }) return@launch
+            if (_uiState.value.teacherSubjects.any { it.teacherId == teacherId && it.subjectId == subjectId }) {
+                _uiState.value = _uiState.value.copy(isLoading = false)
+                return@launch
+            }
             scheduleRepository.assignTeacherSubject(teacherId, subjectId, academicPeriodId).fold(
                 onSuccess = {
                     loadAll()
                     _uiState.value = _uiState.value.copy(successMessage = "Teacher assigned to subject")
                 },
-                onFailure = { _uiState.value = _uiState.value.copy(errorMessage = it.message) }
+                onFailure = { _uiState.value = _uiState.value.copy(isLoading = false, errorMessage = it.message) }
             )
         }
     }
@@ -503,7 +588,7 @@ class CoordinatorViewModel(
                         errorMessage = it.message ?: "Could not load active-term sections."
                     )
                     return@launch
-                }.sortedBy { it.name }
+                }.sortedWith(compareBy<Section> { it.streamName.lowercase() }.thenBy { it.name.lowercase() })
             val sectionIds = sections.map { it.id }.toSet()
             val unassigned = state.students.filter { student ->
                 val belongsToActivePeriod = student.academicPeriodId == activePeriod.id ||
@@ -528,31 +613,46 @@ class CoordinatorViewModel(
             }
 
             val sectionFill = sections.associate { it.id to it.studentCount }.toMutableMap()
-            var assigned = 0
-            var failed = 0
+            val plannedAssignments = mutableListOf<Pair<String, Section>>()
 
             for (student in unassigned) {
-                val target = sections.firstOrNull { (sectionFill[it.id] ?: 0) < it.maxCapacity } ?: break
-                userRepository.moveStudentToSection(student.uid, target.id).fold(
-                    onSuccess = {
-                        sectionFill[target.id] = (sectionFill[target.id] ?: 0) + 1
-                        assigned++
-                        if (sectionRepository.incrementStudentCount(target.id).isFailure) {
-                            failed++
-                        }
-                    },
-                    onFailure = { failed++ }
-                )
+                val eligibleSections = if (student.streamId.isBlank()) {
+                    sections
+                } else {
+                    sections.filter { it.streamId == student.streamId }
+                }
+                val target = eligibleSections.firstOrNull {
+                    (sectionFill[it.id] ?: 0) < it.maxCapacity
+                } ?: continue
+                sectionFill[target.id] = (sectionFill[target.id] ?: 0) + 1
+                plannedAssignments.add(student.uid to target)
             }
+
+            if (plannedAssignments.isEmpty()) {
+                _uiState.value = _uiState.value.copy(
+                    isLoading = false,
+                    errorMessage = "No available section capacity for the unassigned students' streams. Create or expand sections in each required stream."
+                )
+                return@launch
+            }
+
+            var assigned = 0
+            var errorText: String? = null
+            userRepository.assignStudentsToSectionsBatch(plannedAssignments, activePeriod.id).fold(
+                onSuccess = { count -> assigned = count },
+                onFailure = { err -> errorText = err.message ?: "Batch assignment failed." }
+            )
 
             loadAll()
             _uiState.value = _uiState.value.copy(
-                successMessage = buildString {
-                    append("$assigned students assigned to active-term sections.")
-                    val remaining = unassigned.size - assigned
-                    if (remaining > 0) append(" $remaining still need placement.")
-                    if (failed > 0) append(" $failed updates failed; check section counts.")
-                }
+                errorMessage = errorText,
+                successMessage = if (errorText == null) {
+                    buildString {
+                        append("$assigned students assigned to active-term sections.")
+                        val remaining = unassigned.size - assigned
+                        if (remaining > 0) append(" $remaining still need placement.")
+                    }
+                } else null
             )
         }
     }
@@ -561,6 +661,7 @@ class CoordinatorViewModel(
 
     fun deleteUsers(uids: List<String>) {
         viewModelScope.launch {
+            _uiState.value = _uiState.value.copy(isLoading = true)
             var deletedCount = 0
             var failedCount = 0
             uids.forEach { uid ->
@@ -583,6 +684,7 @@ class CoordinatorViewModel(
 
     fun promoteToClassRep(uid: String) {
         viewModelScope.launch {
+            _uiState.value = _uiState.value.copy(isLoading = true)
             userRepository.promoteToClassRep(uid)
             loadAll()
             _uiState.value = _uiState.value.copy(successMessage = "Student promoted to Class Rep")
@@ -591,6 +693,7 @@ class CoordinatorViewModel(
 
     fun demoteToStudent(uid: String) {
         viewModelScope.launch {
+            _uiState.value = _uiState.value.copy(isLoading = true)
             userRepository.demoteToStudent(uid)
             loadAll()
             _uiState.value = _uiState.value.copy(successMessage = "Class Rep demoted to Student")
@@ -599,6 +702,7 @@ class CoordinatorViewModel(
 
     fun moveStudentToSection(uid: String, sectionId: String) {
         viewModelScope.launch {
+            _uiState.value = _uiState.value.copy(isLoading = true)
             userRepository.moveStudentToSection(uid, sectionId)
             loadAll()
             _uiState.value = _uiState.value.copy(successMessage = "Student moved to new section")

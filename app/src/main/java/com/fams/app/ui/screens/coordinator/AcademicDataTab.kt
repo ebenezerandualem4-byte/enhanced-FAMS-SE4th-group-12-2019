@@ -141,8 +141,11 @@ fun SubjectsSection(uiState: ScheduleUiState, viewModel: ScheduleViewModel) {
                                         Text(subject.description, style = MaterialTheme.typography.bodySmall)
                                 }
                                 if (!isSelectionMode) {
-                                    IconButton(onClick = { viewModel.deleteSubject(subject.id) }) {
-                                        Icon(Icons.Default.Delete, null, tint = MaterialTheme.colorScheme.error)
+                                    IconButton(
+                                        onClick = { viewModel.deleteSubject(subject.id) },
+                                        enabled = !uiState.isLoading
+                                    ) {
+                                        Icon(Icons.Default.Delete, null, tint = if (uiState.isLoading) MaterialTheme.colorScheme.outline else MaterialTheme.colorScheme.error)
                                     }
                                 }
                             }
@@ -159,44 +162,85 @@ fun SubjectsSection(uiState: ScheduleUiState, viewModel: ScheduleViewModel) {
 
     if (showDeleteConfirm) {
         AlertDialog(
-            onDismissRequest = { showDeleteConfirm = false },
+            onDismissRequest = { if (!uiState.isLoading) showDeleteConfirm = false },
             title = { Text("Delete ${selected.size} Subjects?") },
             text = { Text("This will permanently delete the selected subjects.") },
             confirmButton = {
-                Button(onClick = {
-                    viewModel.deleteSubjects(selected.toList())
-                    selected.clear(); isSelectionMode = false; showDeleteConfirm = false
-                }, colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.error)) { Text("Delete") }
+                Button(
+                    onClick = {
+                        viewModel.deleteSubjects(selected.toList())
+                        selected.clear(); isSelectionMode = false; showDeleteConfirm = false
+                    },
+                    enabled = !uiState.isLoading,
+                    colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.error)
+                ) {
+                    if (uiState.isLoading) {
+                        CircularProgressIndicator(
+                            modifier = Modifier.size(18.dp),
+                            color = MaterialTheme.colorScheme.onError,
+                            strokeWidth = 2.dp
+                        )
+                    } else {
+                        Text("Delete")
+                    }
+                }
             },
-            dismissButton = { TextButton(onClick = { showDeleteConfirm = false }) { Text("Cancel") } }
+            dismissButton = {
+                TextButton(
+                    onClick = { showDeleteConfirm = false },
+                    enabled = !uiState.isLoading
+                ) { Text("Cancel") }
+            }
         )
     }
     if (showDialog) {
-        AddSubjectDialog(onDismiss = { showDialog = false },
-            onConfirm = { name, desc, hours -> viewModel.addSubject(name, desc, hours); showDialog = false })
+        AddSubjectDialog(
+            isLoading = uiState.isLoading,
+            onDismiss = { showDialog = false },
+            onConfirm = { name, desc, hours -> viewModel.addSubject(name, desc, hours); showDialog = false }
+        )
     }
 }
 
 @Composable
-fun AddSubjectDialog(onDismiss: () -> Unit, onConfirm: (String, String, Int) -> Unit) {
+fun AddSubjectDialog(isLoading: Boolean, onDismiss: () -> Unit, onConfirm: (String, String, Int) -> Unit) {
     var name by remember { mutableStateOf("") }
     var desc by remember { mutableStateOf("") }
     var hours by remember { mutableStateOf("3") }
-    AlertDialog(onDismissRequest = onDismiss, title = { Text("Add Subject") },
+    AlertDialog(
+        onDismissRequest = { if (!isLoading) onDismiss() },
+        title = { Text("Add Subject") },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 OutlinedTextField(value = name, onValueChange = { name = it },
-                    label = { Text("Subject Name") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
+                    label = { Text("Subject Name") }, modifier = Modifier.fillMaxWidth(), singleLine = true, enabled = !isLoading)
                 OutlinedTextField(value = desc, onValueChange = { desc = it },
-                    label = { Text("Description (optional)") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
+                    label = { Text("Description (optional)") }, modifier = Modifier.fillMaxWidth(), singleLine = true, enabled = !isLoading)
                 OutlinedTextField(value = hours, onValueChange = { hours = it },
                     label = { Text("Credit Hours") }, modifier = Modifier.fillMaxWidth(), singleLine = true,
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                    supportingText = { Text("e.g. 3 = 3 sessions per week") })
+                    supportingText = { Text("e.g. 3 = 3 sessions per week") }, enabled = !isLoading)
             }
         },
-        confirmButton = { Button(onClick = { if (name.isNotBlank()) onConfirm(name, desc, hours.toIntOrNull() ?: 3) }) { Text("Add") } },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } }
+        confirmButton = {
+            Button(
+                onClick = { if (name.isNotBlank()) onConfirm(name, desc, hours.toIntOrNull() ?: 3) },
+                enabled = !isLoading && name.isNotBlank()
+            ) {
+                if (isLoading) {
+                    CircularProgressIndicator(
+                        modifier = Modifier.size(18.dp),
+                        color = MaterialTheme.colorScheme.onPrimary,
+                        strokeWidth = 2.dp
+                    )
+                } else {
+                    Text("Add")
+                }
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss, enabled = !isLoading) { Text("Cancel") }
+        }
     )
 }
 
@@ -239,8 +283,11 @@ fun RoomsSection(uiState: ScheduleUiState, viewModel: ScheduleViewModel) {
                                         color = MaterialTheme.colorScheme.onSurfaceVariant)
                                 }
                                 if (!isSelectionMode) {
-                                    IconButton(onClick = { viewModel.deleteRoom(room.id) }) {
-                                        Icon(Icons.Default.Delete, null, tint = MaterialTheme.colorScheme.error)
+                                    IconButton(
+                                        onClick = { viewModel.deleteRoom(room.id) },
+                                        enabled = !uiState.isLoading
+                                    ) {
+                                        Icon(Icons.Default.Delete, null, tint = if (uiState.isLoading) MaterialTheme.colorScheme.outline else MaterialTheme.colorScheme.error)
                                     }
                                 }
                             }
@@ -255,38 +302,79 @@ fun RoomsSection(uiState: ScheduleUiState, viewModel: ScheduleViewModel) {
     }
 
     if (showDeleteConfirm) {
-        AlertDialog(onDismissRequest = { showDeleteConfirm = false },
+        AlertDialog(
+            onDismissRequest = { if (!uiState.isLoading) showDeleteConfirm = false },
             title = { Text("Delete ${selected.size} Rooms?") },
             text = { Text("Permanently delete selected rooms?") },
             confirmButton = {
-                Button(onClick = { viewModel.deleteRooms(selected.toList()); selected.clear(); isSelectionMode = false; showDeleteConfirm = false },
-                    colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.error)) { Text("Delete") }
+                Button(
+                    onClick = { viewModel.deleteRooms(selected.toList()); selected.clear(); isSelectionMode = false; showDeleteConfirm = false },
+                    enabled = !uiState.isLoading,
+                    colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.error)
+                ) {
+                    if (uiState.isLoading) {
+                        CircularProgressIndicator(
+                            modifier = Modifier.size(18.dp),
+                            color = MaterialTheme.colorScheme.onError,
+                            strokeWidth = 2.dp
+                        )
+                    } else {
+                        Text("Delete")
+                    }
+                }
             },
-            dismissButton = { TextButton(onClick = { showDeleteConfirm = false }) { Text("Cancel") } }
+            dismissButton = {
+                TextButton(
+                    onClick = { showDeleteConfirm = false },
+                    enabled = !uiState.isLoading
+                ) { Text("Cancel") }
+            }
         )
     }
     if (showDialog) {
-        AddRoomDialog(onDismiss = { showDialog = false },
-            onConfirm = { name, cap -> viewModel.addRoom(name, cap); showDialog = false })
+        AddRoomDialog(
+            isLoading = uiState.isLoading,
+            onDismiss = { showDialog = false },
+            onConfirm = { name, cap -> viewModel.addRoom(name, cap); showDialog = false }
+        )
     }
 }
 
 @Composable
-fun AddRoomDialog(onDismiss: () -> Unit, onConfirm: (String, Int) -> Unit) {
+fun AddRoomDialog(isLoading: Boolean, onDismiss: () -> Unit, onConfirm: (String, Int) -> Unit) {
     var name by remember { mutableStateOf("") }
     var capacity by remember { mutableStateOf("30") }
-    AlertDialog(onDismissRequest = onDismiss, title = { Text("Add Room") },
+    AlertDialog(
+        onDismissRequest = { if (!isLoading) onDismiss() },
+        title = { Text("Add Room") },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 OutlinedTextField(value = name, onValueChange = { name = it },
-                    label = { Text("Room Name") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
+                    label = { Text("Room Name") }, modifier = Modifier.fillMaxWidth(), singleLine = true, enabled = !isLoading)
                 OutlinedTextField(value = capacity, onValueChange = { capacity = it },
                     label = { Text("Capacity") }, modifier = Modifier.fillMaxWidth(), singleLine = true,
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number))
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number), enabled = !isLoading)
             }
         },
-        confirmButton = { Button(onClick = { if (name.isNotBlank()) onConfirm(name, capacity.toIntOrNull() ?: 30) }) { Text("Add") } },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } }
+        confirmButton = {
+            Button(
+                onClick = { if (name.isNotBlank()) onConfirm(name, capacity.toIntOrNull() ?: 30) },
+                enabled = !isLoading && name.isNotBlank()
+            ) {
+                if (isLoading) {
+                    CircularProgressIndicator(
+                        modifier = Modifier.size(18.dp),
+                        color = MaterialTheme.colorScheme.onPrimary,
+                        strokeWidth = 2.dp
+                    )
+                } else {
+                    Text("Add")
+                }
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss, enabled = !isLoading) { Text("Cancel") }
+        }
     )
 }
 
@@ -320,10 +408,22 @@ fun TimeSlotsSection(uiState: ScheduleUiState, viewModel: ScheduleViewModel) {
                         Text("Time Slots (${uiState.timeSlots.size})", style = MaterialTheme.typography.titleMedium)
                         Spacer(Modifier.height(4.dp))
                     }
-                    OutlinedButton(onClick = { showAutoDialog = true }, modifier = Modifier.fillMaxWidth()) {
-                        Icon(Icons.Default.AutoAwesome, null, modifier = Modifier.size(18.dp))
-                        Spacer(Modifier.width(8.dp))
-                        Text("Auto-Generate Time Slots")
+                    OutlinedButton(
+                        onClick = { showAutoDialog = true },
+                        modifier = Modifier.fillMaxWidth(),
+                        enabled = !uiState.isLoading
+                    ) {
+                        if (uiState.isLoading) {
+                            CircularProgressIndicator(
+                                modifier = Modifier.size(18.dp),
+                                color = MaterialTheme.colorScheme.primary,
+                                strokeWidth = 2.dp
+                            )
+                        } else {
+                            Icon(Icons.Default.AutoAwesome, null, modifier = Modifier.size(18.dp))
+                            Spacer(Modifier.width(8.dp))
+                            Text("Auto-Generate Time Slots")
+                        }
                     }
                     Spacer(Modifier.height(8.dp))
                 }
@@ -345,8 +445,11 @@ fun TimeSlotsSection(uiState: ScheduleUiState, viewModel: ScheduleViewModel) {
                                         verticalAlignment = Alignment.CenterVertically) {
                                         Text("${slot.startTime} – ${slot.endTime}", style = MaterialTheme.typography.bodyMedium)
                                         if (!isSelectionMode) {
-                                            IconButton(onClick = { viewModel.deleteTimeSlot(slot.id) }) {
-                                                Icon(Icons.Default.Delete, null, tint = MaterialTheme.colorScheme.error)
+                                            IconButton(
+                                                onClick = { viewModel.deleteTimeSlot(slot.id) },
+                                                enabled = !uiState.isLoading
+                                            ) {
+                                                Icon(Icons.Default.Delete, null, tint = if (uiState.isLoading) MaterialTheme.colorScheme.outline else MaterialTheme.colorScheme.error)
                                             }
                                         }
                                     }
@@ -363,29 +466,54 @@ fun TimeSlotsSection(uiState: ScheduleUiState, viewModel: ScheduleViewModel) {
     }
 
     if (showDeleteConfirm) {
-        AlertDialog(onDismissRequest = { showDeleteConfirm = false },
+        AlertDialog(
+            onDismissRequest = { if (!uiState.isLoading) showDeleteConfirm = false },
             title = { Text("Delete ${selected.size} Time Slots?") },
             text = { Text("Permanently delete selected time slots?") },
             confirmButton = {
-                Button(onClick = { viewModel.deleteTimeSlots(selected.toList()); selected.clear(); isSelectionMode = false; showDeleteConfirm = false },
-                    colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.error)) { Text("Delete") }
+                Button(
+                    onClick = { viewModel.deleteTimeSlots(selected.toList()); selected.clear(); isSelectionMode = false; showDeleteConfirm = false },
+                    enabled = !uiState.isLoading,
+                    colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.error)
+                ) {
+                    if (uiState.isLoading) {
+                        CircularProgressIndicator(
+                            modifier = Modifier.size(18.dp),
+                            color = MaterialTheme.colorScheme.onError,
+                            strokeWidth = 2.dp
+                        )
+                    } else {
+                        Text("Delete")
+                    }
+                }
             },
-            dismissButton = { TextButton(onClick = { showDeleteConfirm = false }) { Text("Cancel") } }
+            dismissButton = {
+                TextButton(
+                    onClick = { showDeleteConfirm = false },
+                    enabled = !uiState.isLoading
+                ) { Text("Cancel") }
+            }
         )
     }
     if (showAutoDialog) {
-        AutoGenerateTimeSlotsDialog(onDismiss = { showAutoDialog = false },
-            onConfirm = { days2, s, e, d -> viewModel.autoGenerateTimeSlots(days2, s, e, d); showAutoDialog = false })
+        AutoGenerateTimeSlotsDialog(
+            isLoading = uiState.isLoading,
+            onDismiss = { showAutoDialog = false },
+            onConfirm = { days2, s, e, d -> viewModel.autoGenerateTimeSlots(days2, s, e, d); showAutoDialog = false }
+        )
     }
     if (showManualDialog) {
-        AddTimeSlotDialog(onDismiss = { showManualDialog = false },
-            onConfirm = { day, start, end -> viewModel.addTimeSlot(day, start, end); showManualDialog = false })
+        AddTimeSlotDialog(
+            isLoading = uiState.isLoading,
+            onDismiss = { showManualDialog = false },
+            onConfirm = { day, start, end -> viewModel.addTimeSlot(day, start, end); showManualDialog = false }
+        )
     }
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun AutoGenerateTimeSlotsDialog(onDismiss: () -> Unit, onConfirm: (List<String>, Int, Int, Int) -> Unit) {
+fun AutoGenerateTimeSlotsDialog(isLoading: Boolean, onDismiss: () -> Unit, onConfirm: (List<String>, Int, Int, Int) -> Unit) {
     val allDays = listOf("Monday","Tuesday","Wednesday","Thursday","Friday","Saturday")
     val selectedDays = remember { mutableStateListOf("Monday","Tuesday","Wednesday","Thursday","Friday") }
     var startHour by remember { mutableStateOf("08") }
@@ -396,27 +524,33 @@ fun AutoGenerateTimeSlotsDialog(onDismiss: () -> Unit, onConfirm: (List<String>,
     val dur = duration.toIntOrNull() ?: 90
     val periodsPerDay = if (dur > 0) ((end - start) * 60) / dur else 0
 
-    AlertDialog(onDismissRequest = onDismiss, title = { Text("Auto-Generate Time Slots") },
+    AlertDialog(
+        onDismissRequest = { if (!isLoading) onDismiss() },
+        title = { Text("Auto-Generate Time Slots") },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 Text("Select days:", style = MaterialTheme.typography.labelLarge)
                 Row(horizontalArrangement = Arrangement.spacedBy(4.dp), modifier = Modifier.fillMaxWidth()) {
                     allDays.forEach { day ->
                         val sel = day in selectedDays
-                        FilterChip(selected = sel, onClick = { if (sel) selectedDays.remove(day) else selectedDays.add(day) },
-                            label = { Text(day.take(3)) })
+                        FilterChip(
+                            selected = sel,
+                            onClick = { if (sel) selectedDays.remove(day) else selectedDays.add(day) },
+                            label = { Text(day.take(3)) },
+                            enabled = !isLoading
+                        )
                     }
                 }
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     OutlinedTextField(value = startHour, onValueChange = { startHour = it }, label = { Text("Start Hour") },
-                        modifier = Modifier.weight(1f), singleLine = true,
+                        modifier = Modifier.weight(1f), singleLine = true, enabled = !isLoading,
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number), supportingText = { Text("e.g. 08") })
                     OutlinedTextField(value = endHour, onValueChange = { endHour = it }, label = { Text("End Hour") },
-                        modifier = Modifier.weight(1f), singleLine = true,
+                        modifier = Modifier.weight(1f), singleLine = true, enabled = !isLoading,
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number), supportingText = { Text("e.g. 17") })
                 }
                 OutlinedTextField(value = duration, onValueChange = { duration = it }, label = { Text("Period Duration (min)") },
-                    modifier = Modifier.fillMaxWidth(), singleLine = true,
+                    modifier = Modifier.fillMaxWidth(), singleLine = true, enabled = !isLoading,
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number))
                 if (periodsPerDay > 0 && selectedDays.isNotEmpty()) {
                     Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer)) {
@@ -429,38 +563,70 @@ fun AutoGenerateTimeSlotsDialog(onDismiss: () -> Unit, onConfirm: (List<String>,
             }
         },
         confirmButton = {
-            Button(onClick = { if (selectedDays.isNotEmpty() && periodsPerDay > 0) onConfirm(selectedDays.toList(), start, end, dur) }) {
-                Text("Generate")
+            Button(
+                onClick = { if (selectedDays.isNotEmpty() && periodsPerDay > 0) onConfirm(selectedDays.toList(), start, end, dur) },
+                enabled = !isLoading && selectedDays.isNotEmpty() && periodsPerDay > 0
+            ) {
+                if (isLoading) {
+                    CircularProgressIndicator(
+                        modifier = Modifier.size(18.dp),
+                        color = MaterialTheme.colorScheme.onPrimary,
+                        strokeWidth = 2.dp
+                    )
+                } else {
+                    Text("Generate")
+                }
             }
         },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } }
+        dismissButton = {
+            TextButton(onClick = onDismiss, enabled = !isLoading) { Text("Cancel") }
+        }
     )
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun AddTimeSlotDialog(onDismiss: () -> Unit, onConfirm: (String, String, String) -> Unit) {
+fun AddTimeSlotDialog(isLoading: Boolean, onDismiss: () -> Unit, onConfirm: (String, String, String) -> Unit) {
     val days = listOf("Monday","Tuesday","Wednesday","Thursday","Friday","Saturday")
     var selectedDay by remember { mutableStateOf(days[0]) }
     var dayExpanded by remember { mutableStateOf(false) }
     var startTime by remember { mutableStateOf("08:00") }
     var endTime by remember { mutableStateOf("09:30") }
-    AlertDialog(onDismissRequest = onDismiss, title = { Text("Add Time Slot") },
+    AlertDialog(
+        onDismissRequest = { if (!isLoading) onDismiss() },
+        title = { Text("Add Time Slot") },
         text = {
             Column(modifier = Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                ExposedDropdownMenuBox(expanded = dayExpanded, onExpandedChange = { dayExpanded = it }) {
+                ExposedDropdownMenuBox(expanded = dayExpanded, onExpandedChange = { if (!isLoading) dayExpanded = it }) {
                     OutlinedTextField(value = selectedDay, onValueChange = {}, readOnly = true, label = { Text("Day") },
                         trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(dayExpanded) },
-                        modifier = Modifier.fillMaxWidth().menuAnchor())
+                        modifier = Modifier.fillMaxWidth().menuAnchor(), enabled = !isLoading)
                     ExposedDropdownMenu(expanded = dayExpanded, onDismissRequest = { dayExpanded = false }) {
-                        days.forEach { day -> DropdownMenuItem(text = { Text(day) }, onClick = { selectedDay = day; dayExpanded = false }) }
+                        days.forEach { day -> DropdownMenuItem(text = { Text(day) }, onClick = { selectedDay = day; dayExpanded = false }, enabled = !isLoading) }
                     }
                 }
-                OutlinedTextField(value = startTime, onValueChange = { startTime = it }, label = { Text("Start (HH:MM)") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
-                OutlinedTextField(value = endTime, onValueChange = { endTime = it }, label = { Text("End (HH:MM)") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
+                OutlinedTextField(value = startTime, onValueChange = { startTime = it }, label = { Text("Start (HH:MM)") }, modifier = Modifier.fillMaxWidth(), singleLine = true, enabled = !isLoading)
+                OutlinedTextField(value = endTime, onValueChange = { endTime = it }, label = { Text("End (HH:MM)") }, modifier = Modifier.fillMaxWidth(), singleLine = true, enabled = !isLoading)
             }
         },
-        confirmButton = { Button(onClick = { if (startTime.isNotBlank()) onConfirm(selectedDay, startTime, endTime) }) { Text("Add") } },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } }
+        confirmButton = {
+            Button(
+                onClick = { if (startTime.isNotBlank()) onConfirm(selectedDay, startTime, endTime) },
+                enabled = !isLoading && startTime.isNotBlank()
+            ) {
+                if (isLoading) {
+                    CircularProgressIndicator(
+                        modifier = Modifier.size(18.dp),
+                        color = MaterialTheme.colorScheme.onPrimary,
+                        strokeWidth = 2.dp
+                    )
+                } else {
+                    Text("Add")
+                }
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss, enabled = !isLoading) { Text("Cancel") }
+        }
     )
 }

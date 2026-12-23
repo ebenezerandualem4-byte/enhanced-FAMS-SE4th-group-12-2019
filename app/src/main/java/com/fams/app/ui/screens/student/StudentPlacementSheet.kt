@@ -360,7 +360,15 @@ private fun PlacementChoicesTab(
                         .padding(16.dp)
                         .height(50.dp)
                 ) {
-                    Text(if (application == null) "Submit Choices" else "Update Choices")
+                    if (isLoading) {
+                        CircularProgressIndicator(
+                            modifier = Modifier.size(18.dp),
+                            strokeWidth = 2.dp,
+                            color = MaterialTheme.colorScheme.onPrimary
+                        )
+                    } else {
+                        Text(if (application == null) "Submit Choices" else "Update Choices")
+                    }
                 }
             }
         }

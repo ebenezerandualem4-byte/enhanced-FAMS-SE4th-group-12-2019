@@ -16,6 +16,7 @@ import androidx.navigation.compose.composable
 import com.fams.app.domain.model.UserRole
 import com.fams.app.ui.screens.auth.ChangePasswordScreen
 import com.fams.app.ui.screens.auth.LoginScreen
+import com.fams.app.ui.screens.auth.OnboardingScreen
 import com.fams.app.ui.screens.coordinator.CoordinatorDashboard
 import com.fams.app.ui.screens.teacher.TeacherDashboard
 import com.fams.app.ui.screens.student.StudentDashboard
@@ -30,13 +31,16 @@ fun FAMSNavGraph(
     startDestination: String,
     isDarkTheme: Boolean,
     onThemeToggle: () -> Unit,
-    sessionViewModel: SessionViewModel
+    sessionViewModel: SessionViewModel,
+    onboardingDone: Boolean,
+    onOnboardingFinished: () -> Unit
 ) {
     val sessionState by sessionViewModel.sessionState.collectAsState()
 
-    LaunchedEffect(sessionState) {
+    LaunchedEffect(sessionState, onboardingDone) {
         val targetRoute = when (val state = sessionState) {
-            is SessionState.Unauthenticated -> NavRoutes.LOGIN
+            is SessionState.Unauthenticated ->
+                if (onboardingDone) NavRoutes.LOGIN else NavRoutes.ONBOARDING
             is SessionState.Authenticated -> if (state.user.mustChangePassword) {
                 NavRoutes.CHANGE_PASSWORD
             } else {
@@ -59,6 +63,10 @@ fun FAMSNavGraph(
     }
 
     NavHost(navController = navController, startDestination = startDestination) {
+
+        composable(NavRoutes.ONBOARDING) {
+            OnboardingScreen(onFinished = onOnboardingFinished)
+        }
 
         composable(NavRoutes.LOGIN) {
             // SessionViewModel observes AuthStateListener and drives post-login routing.

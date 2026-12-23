@@ -414,10 +414,5 @@ fun CoordinatorHomeTab(
             }
         }
 
-        if (uiState.isLoading) {
-            Box(modifier = Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
-                CircularProgressIndicator()
-            }
-        }
     }
 }

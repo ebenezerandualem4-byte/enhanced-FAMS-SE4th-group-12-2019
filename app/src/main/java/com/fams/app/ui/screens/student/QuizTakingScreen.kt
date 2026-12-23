@@ -20,7 +20,8 @@ fun QuizTakingScreen(
     quiz: Quiz,
     onSubmit: (Map<String, String>) -> Unit,
     quizSessions: List<QuizSession> = emptyList(),
-    currentUserId: String = ""
+    currentUserId: String = "",
+    isLoading: Boolean = false
 ) {
     val answers = remember { mutableStateMapOf<String, String>() }
     var currentIndex by remember { mutableIntStateOf(0) }
@@ -285,39 +286,77 @@ fun QuizTakingScreen(
     }
 
     if (showConfirmSubmit) {
-        AlertDialog(onDismissRequest = { showConfirmSubmit = false },
+        AlertDialog(
+            onDismissRequest = { if (!isLoading) showConfirmSubmit = false },
             title = { Text("Submit Quiz?") },
             text = { Text("You answered ${answers.size} of ${quiz.questions.size} questions. Submit now?") },
             confirmButton = {
-                Button(onClick = {
-                    showConfirmSubmit = false
-                    val score = calculateScore(quiz, answers)
-                    myScore = score
-                    maxScore = quiz.questions.size.toDouble()
-                    submitted = true
-                    onSubmit(answers.toMap())
-                }) { Text("Submit") }
+                Button(
+                    onClick = {
+                        val score = calculateScore(quiz, answers)
+                        myScore = score
+                        maxScore = quiz.questions.size.toDouble()
+                        submitted = true
+                        onSubmit(answers.toMap())
+                    },
+                    enabled = !isLoading
+                ) {
+                    if (isLoading) {
+                        CircularProgressIndicator(
+                            modifier = Modifier.size(18.dp),
+                            strokeWidth = 2.dp,
+                            color = MaterialTheme.colorScheme.onPrimary
+                        )
+                    } else {
+                        Text("Submit")
+                    }
+                }
             },
-            dismissButton = { TextButton(onClick = { showConfirmSubmit = false }) { Text("Continue") } }
+            dismissButton = {
+                TextButton(
+                    onClick = { showConfirmSubmit = false },
+                    enabled = !isLoading
+                ) { Text("Continue") }
+            }
         )
     }
 
     if (showConfirmExit) {
-        AlertDialog(onDismissRequest = { showConfirmExit = false },
+        AlertDialog(
+            onDismissRequest = { if (!isLoading) showConfirmExit = false },
             title = { Text("Exit Quiz?") },
             text = { Text("Your progress will be lost if you exit without submitting.") },
             confirmButton = {
-                Button(onClick = {
-                    showConfirmExit = false
-                    val score = calculateScore(quiz, answers)
-                    myScore = score
-                    maxScore = quiz.questions.size.toDouble()
-                    submitted = true
-                    onSubmit(answers.toMap())
-                }, colors = ButtonDefaults.buttonColors(
-                    containerColor = MaterialTheme.colorScheme.error)) { Text("Submit & Exit") }
+                Button(
+                    onClick = {
+                        val score = calculateScore(quiz, answers)
+                        myScore = score
+                        maxScore = quiz.questions.size.toDouble()
+                        submitted = true
+                        onSubmit(answers.toMap())
+                    },
+                    enabled = !isLoading,
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = MaterialTheme.colorScheme.error
+                    )
+                ) {
+                    if (isLoading) {
+                        CircularProgressIndicator(
+                            modifier = Modifier.size(18.dp),
+                            strokeWidth = 2.dp,
+                            color = MaterialTheme.colorScheme.onError
+                        )
+                    } else {
+                        Text("Submit & Exit")
+                    }
+                }
             },
-            dismissButton = { TextButton(onClick = { showConfirmExit = false }) { Text("Continue Quiz") } }
+            dismissButton = {
+                TextButton(
+                    onClick = { showConfirmExit = false },
+                    enabled = !isLoading
+                ) { Text("Continue Quiz") }
+            }
         )
     }
 }

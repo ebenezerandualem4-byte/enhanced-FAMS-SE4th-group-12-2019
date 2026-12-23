@@ -160,6 +160,16 @@ object AppPreferencesManager {
     private const val PREFS_NAME = "fams_accessibility_prefs"
     private const val KEY_LANG = "app_language"
     private const val KEY_FONT_SCALE = "app_font_scale"
+    private const val KEY_ONBOARDING = "onboarding_done"
+
+    fun isOnboardingDone(context: Context): Boolean =
+        context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+            .getBoolean(KEY_ONBOARDING, false)
+
+    fun setOnboardingDone(context: Context) {
+        context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+            .edit().putBoolean(KEY_ONBOARDING, true).apply()
+    }
 
     fun loadLanguage(context: Context): AppLanguage {
         val code = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)

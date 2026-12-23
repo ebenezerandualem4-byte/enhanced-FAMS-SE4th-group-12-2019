@@ -18,6 +18,9 @@ import kotlinx.coroutines.launch
 import com.fams.app.domain.model.Announcement
 import com.fams.app.domain.model.AnnouncementReply
 import com.fams.app.ui.components.NotificationsSheet
+import com.fams.app.ui.components.FamsDashboardShimmer
+import com.fams.app.ui.components.FamsListShimmer
+import com.fams.app.ui.components.FamsTopLoadingBar
 import com.fams.app.ui.i18n.LocalAppStrings
 import com.fams.app.ui.screens.shared.AnnouncementsScreen
 import com.fams.app.ui.screens.student.QuizTakingScreen
@@ -173,29 +176,38 @@ fun ClassRepDashboard(
             },
             snackbarHost = { SnackbarHost(snackbarHostState) }
         ) { padding ->
-            Box(modifier = Modifier.padding(padding)) {
-                if (showSettings) {
-                    AppSettingsScreen(
-                        onSignOut = onSignOut
-                    )
-                } else {
-                    saveableStateHolder.SaveableStateProvider(selectedTab) {
-                        when (selectedTab) {
-                            0 -> ClassRepHomeScreen(
-                                state = state,
-                                viewModel = viewModel,
-                                onNavigateToTab = { selectedTab = it }
-                            )
-                            1 -> ClassRepScheduleScreen(state)
-                            2 -> ClassRepCoursesScreen(state, viewModel)
-                            3 -> com.fams.app.ui.screens.student.AcademicPlacementScreen(
-                                cycle = state.activePlacementCycle,
-                                application = state.myPlacementApplication,
-                                streamName = state.streamName,
-                                isLoading = state.isLoading,
-                                onSubmitChoices = { choices -> viewModel.submitPlacementChoices(choices) }
-                            )
-                            4 -> ClassRepCommsScreen(state, viewModel)
+            Column(modifier = Modifier.padding(padding).fillMaxSize()) {
+                FamsTopLoadingBar(
+                    visible = state.isLoading && state.hasLoaded,
+                    label = "Updating your data"
+                )
+                Box(modifier = Modifier.weight(1f).fillMaxWidth()) {
+                    if (state.isLoading && !state.hasLoaded && !showSettings) {
+                        if (selectedTab == 0) FamsDashboardShimmer()
+                        else FamsListShimmer()
+                    } else if (showSettings) {
+                        AppSettingsScreen(
+                            onSignOut = onSignOut
+                        )
+                    } else {
+                        saveableStateHolder.SaveableStateProvider(selectedTab) {
+                            when (selectedTab) {
+                                0 -> ClassRepHomeScreen(
+                                    state = state,
+                                    viewModel = viewModel,
+                                    onNavigateToTab = { selectedTab = it }
+                                )
+                                1 -> ClassRepScheduleScreen(state)
+                                2 -> ClassRepCoursesScreen(state, viewModel)
+                                3 -> com.fams.app.ui.screens.student.AcademicPlacementScreen(
+                                    cycle = state.activePlacementCycle,
+                                    application = state.myPlacementApplication,
+                                    streamName = state.streamName,
+                                    isLoading = state.isLoading,
+                                    onSubmitChoices = { choices -> viewModel.submitPlacementChoices(choices) }
+                                )
+                                4 -> ClassRepCommsScreen(state, viewModel)
+                            }
                         }
                     }
                 }

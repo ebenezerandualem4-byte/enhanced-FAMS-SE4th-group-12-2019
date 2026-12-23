@@ -142,8 +142,8 @@ fun CoordinatorAttendanceTab(uiState: CoordinatorUiState, viewModel: Coordinator
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 16.dp, vertical = 10.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp)
+                    .padding(horizontal = 16.dp, vertical = 16.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
@@ -320,18 +320,17 @@ fun CoordinatorAttendanceTab(uiState: CoordinatorUiState, viewModel: Coordinator
             }
         }
 
-        SecondaryTabRow(selectedTabIndex = audienceTab) {
-            Tab(
-                selected = audienceTab == 0,
-                onClick = { audienceTab = 0; statusFilter = null },
-                text = { Text("Students (${uiState.attendanceRecords.size})") }
-            )
-            Tab(
-                selected = audienceTab == 1,
-                onClick = { audienceTab = 1; statusFilter = null },
-                text = { Text("Teachers (${uiState.teacherAttendanceRecords.size})") }
-            )
-        }
+        CoordinatorSegmentBar(
+            labels = listOf("Students", "Teachers"),
+            selectedIndex = audienceTab,
+            onSelected = {
+                audienceTab = it
+                statusFilter = null
+            },
+            hint = if (audienceTab == 0)
+                "${uiState.attendanceRecords.size} student records"
+            else "${uiState.teacherAttendanceRecords.size} teacher records"
+        )
 
         LazyColumn(
             modifier = Modifier.weight(1f),
@@ -435,33 +434,11 @@ fun CoordinatorAttendanceTab(uiState: CoordinatorUiState, viewModel: Coordinator
 
                 if (uiState.attendanceRecords.isNotEmpty()) {
                     item {
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .horizontalScroll(rememberScrollState()),
-                            horizontalArrangement = Arrangement.spacedBy(8.dp)
-                        ) {
-                            FilterChip(
-                                selected = statusFilter == null,
-                                onClick = { statusFilter = null },
-                                label = { Text("All (${uiState.attendanceRecords.size})") }
-                            )
-                            FilterChip(
-                                selected = statusFilter == AttendanceStatus.PRESENT,
-                                onClick = { statusFilter = AttendanceStatus.PRESENT },
-                                label = { Text("Present ($presentCount)") }
-                            )
-                            FilterChip(
-                                selected = statusFilter == AttendanceStatus.LATE,
-                                onClick = { statusFilter = AttendanceStatus.LATE },
-                                label = { Text("Late ($lateCount)") }
-                            )
-                            FilterChip(
-                                selected = statusFilter == AttendanceStatus.ABSENT,
-                                onClick = { statusFilter = AttendanceStatus.ABSENT },
-                                label = { Text("Absent ($absentCount)") }
-                            )
-                        }
+                        AttendanceStatusBar(
+                            statusFilter = statusFilter,
+                            onSelected = { statusFilter = it },
+                            counts = listOf(uiState.attendanceRecords.size, presentCount, lateCount, absentCount)
+                        )
                     }
                 }
 
@@ -536,33 +513,11 @@ fun CoordinatorAttendanceTab(uiState: CoordinatorUiState, viewModel: Coordinator
 
                 if (teacherRecords.isNotEmpty()) {
                     item {
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .horizontalScroll(rememberScrollState()),
-                            horizontalArrangement = Arrangement.spacedBy(8.dp)
-                        ) {
-                            FilterChip(
-                                selected = statusFilter == null,
-                                onClick = { statusFilter = null },
-                                label = { Text("All (${teacherRecords.size})") }
-                            )
-                            FilterChip(
-                                selected = statusFilter == AttendanceStatus.PRESENT,
-                                onClick = { statusFilter = AttendanceStatus.PRESENT },
-                                label = { Text("Present ($teacherPresent)") }
-                            )
-                            FilterChip(
-                                selected = statusFilter == AttendanceStatus.LATE,
-                                onClick = { statusFilter = AttendanceStatus.LATE },
-                                label = { Text("Late ($teacherLate)") }
-                            )
-                            FilterChip(
-                                selected = statusFilter == AttendanceStatus.ABSENT,
-                                onClick = { statusFilter = AttendanceStatus.ABSENT },
-                                label = { Text("Absent ($teacherAbsent)") }
-                            )
-                        }
+                        AttendanceStatusBar(
+                            statusFilter = statusFilter,
+                            onSelected = { statusFilter = it },
+                            counts = listOf(teacherRecords.size, teacherPresent, teacherLate, teacherAbsent)
+                        )
                     }
                 }
 
@@ -792,4 +747,25 @@ private fun StatusChip(status: AttendanceStatus) {
             textAlign = TextAlign.Center
         )
     }
+}
+
+@Composable
+private fun AttendanceStatusBar(
+    statusFilter: AttendanceStatus?,
+    onSelected: (AttendanceStatus?) -> Unit,
+    counts: List<Int>
+) {
+    val options = listOf(
+        null to "All",
+        AttendanceStatus.PRESENT to "Present",
+        AttendanceStatus.LATE to "Late",
+        AttendanceStatus.ABSENT to "Absent"
+    )
+    CoordinatorSegmentBar(
+        labels = options.map { it.second },
+        selectedIndex = options.indexOfFirst { it.first == statusFilter }.coerceAtLeast(0),
+        onSelected = { onSelected(options[it].first) },
+        hint = "All ${counts.getOrElse(0) { 0 }} · Present ${counts.getOrElse(1) { 0 }} · Late ${counts.getOrElse(2) { 0 }} · Absent ${counts.getOrElse(3) { 0 }}",
+        inset = false
+    )
 }

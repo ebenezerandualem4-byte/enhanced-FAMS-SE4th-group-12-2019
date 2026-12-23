@@ -160,6 +160,7 @@ fun AcademicProfileScreen(
 
                     IconButton(
                         onClick = { showEditDialog = true },
+                        enabled = !isSaving,
                         colors = IconButtonDefaults.iconButtonColors(
                             containerColor = MaterialTheme.colorScheme.onPrimary.copy(alpha = 0.1f),
                             contentColor = MaterialTheme.colorScheme.onPrimary
@@ -222,6 +223,7 @@ fun AcademicProfileScreen(
                             .trim('_')
                         slipPdfLauncher.launch("DBU_Registration_Slip_${safeName}.pdf")
                     },
+                    enabled = !isSaving,
                     modifier = Modifier
                         .fillMaxWidth()
                         .padding(horizontal = 16.dp)
@@ -237,6 +239,7 @@ fun AcademicProfileScreen(
             val strings = LocalAppStrings.current
             FilledTonalButton(
                 onClick = onOpenSettings,
+                enabled = !isSaving,
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(horizontal = 16.dp),
@@ -365,6 +368,7 @@ private fun AcademicEditProfileDialog(
                         if (nameError) Text("Full name is required")
                     },
                     singleLine = true,
+                    enabled = !isSaving,
                     modifier = Modifier.fillMaxWidth()
                 )
                 OutlinedTextField(
@@ -373,6 +377,7 @@ private fun AcademicEditProfileDialog(
                     label = { Text("Phone number") },
                     leadingIcon = { Icon(Icons.Default.Phone, contentDescription = null) },
                     singleLine = true,
+                    enabled = !isSaving,
                     modifier = Modifier.fillMaxWidth()
                 )
             }
@@ -396,7 +401,7 @@ private fun AcademicEditProfileDialog(
                     )
                     Spacer(Modifier.width(8.dp))
                 }
-                Text(if (isSaving) "Saving" else "Save")
+                Text(if (isSaving) "Saving..." else "Save")
             }
         },
         dismissButton = {

@@ -73,6 +73,22 @@ fun BulkImportStudentsButton(
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )
+        if (!uiState.canProvisionStudents) {
+            val blockReason = when {
+                !uiState.academicStructureReady ->
+                    "Complete academic setup first (active term, stream, section, and subjects in Schedule)."
+                !uiState.teacherAssignmentsReady ->
+                    "Assign at least one teacher to every subject first (Schedule > Teachers)."
+                uiState.studentsNeedingSectionAssignment > 0 ->
+                    "Assign sections to ${uiState.studentsNeedingSectionAssignment} existing student(s) first."
+                else -> "Student provisioning is currently unavailable."
+            }
+            Text(
+                text = blockReason,
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.error
+            )
+        }
         BulkImportButton(
             buttonLabel = "Import Students from Excel",
             uiState = uiState,

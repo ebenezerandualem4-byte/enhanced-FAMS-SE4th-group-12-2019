@@ -16,6 +16,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.fams.app.ui.components.FamsDashboardShimmer
+import com.fams.app.ui.components.FamsListShimmer
+import com.fams.app.ui.components.FamsTopLoadingBar
 import com.fams.app.ui.i18n.LocalAppStrings
 import com.fams.app.ui.shared.profile.AppSettingsScreen
 import com.fams.app.ui.theme.DbuGold
@@ -205,14 +208,22 @@ fun CoordinatorDashboard(
         },
         snackbarHost = { SnackbarHost(snackbarHostState) }
     ) { padding ->
-        Box(modifier = Modifier.padding(padding).fillMaxSize()) {
-            if (showSettings) {
-                AppSettingsScreen(
-                    onSignOut = onSignOut
-                )
-            } else {
-                saveableStateHolder.SaveableStateProvider(selectedTab) {
-                    when (selectedTab) {
+        Column(modifier = Modifier.padding(padding).fillMaxSize()) {
+            FamsTopLoadingBar(
+                visible = (uiState.isLoading || uiState.attendanceLoading) && uiState.hasLoaded,
+                label = "Updating coordinator data"
+            )
+            Box(modifier = Modifier.weight(1f).fillMaxWidth()) {
+                if (uiState.isLoading && !uiState.hasLoaded && !showSettings && !showPlacementManager) {
+                    if (selectedTab == CoordinatorTab.Home) FamsDashboardShimmer()
+                    else FamsListShimmer()
+                } else if (showSettings) {
+                    AppSettingsScreen(
+                        onSignOut = onSignOut
+                    )
+                } else {
+                    saveableStateHolder.SaveableStateProvider(selectedTab) {
+                        when (selectedTab) {
                     CoordinatorTab.Home -> CoordinatorHomeTab(
                         uiState = uiState,
                         onNavigateToAttendance = { selectedTab = CoordinatorTab.Attendance },
@@ -282,6 +293,7 @@ fun CoordinatorDashboard(
         }
     }
 }
+}
 
 @Composable
 private fun CoordinatorUsersTab(
@@ -291,10 +303,13 @@ private fun CoordinatorUsersTab(
     onSubTabSelected: (Int) -> Unit
 ) {
     Column(modifier = Modifier.fillMaxSize()) {
-        TabRow(selectedTabIndex = selectedSubTab) {
-            Tab(selected = selectedSubTab == 0, onClick = { onSubTabSelected(0) }, text = { Text("Students") })
-            Tab(selected = selectedSubTab == 1, onClick = { onSubTabSelected(1) }, text = { Text("Teachers") })
-        }
+        CoordinatorSegmentBar(
+            labels = listOf("Students", "Teachers"),
+            selectedIndex = selectedSubTab,
+            onSelected = onSubTabSelected,
+            hint = if (selectedSubTab == 0) "Search, filter, and import students."
+            else "Search, filter, and import teachers."
+        )
         when (selectedSubTab) {
             0 -> StudentsTab(uiState, viewModel)
             1 -> TeachersTab(uiState, viewModel)

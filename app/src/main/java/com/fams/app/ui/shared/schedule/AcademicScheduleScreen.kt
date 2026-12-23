@@ -18,6 +18,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.fams.app.domain.model.ScheduleEntry
+import com.fams.app.ui.components.FamsListShimmer
 import java.text.SimpleDateFormat
 import java.util.Calendar
 import java.util.Locale
@@ -475,21 +476,7 @@ private fun ScheduleDetail(
 
 @Composable
 private fun ScheduleLoadingState() {
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .padding(24.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.Center
-    ) {
-        CircularProgressIndicator()
-        Spacer(Modifier.height(12.dp))
-        Text(
-            "Loading your schedule...",
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant
-        )
-    }
+    FamsListShimmer(itemCount = 4, showHeaderCard = false)
 }
 
 @Composable

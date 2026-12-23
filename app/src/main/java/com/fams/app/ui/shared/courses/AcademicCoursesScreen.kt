@@ -15,13 +15,15 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.fams.app.domain.model.ScheduleEntry
+import com.fams.app.domain.model.Subject
 
 data class AcademicCourse(
     val id: String,
     val name: String,
     val teacherName: String,
     val roomName: String,
-    val sessionCount: Int
+    val sessionCount: Int,
+    val creditHours: Int = 0
 )
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -29,14 +31,31 @@ data class AcademicCourse(
 fun AcademicCoursesScreen(
     schedule: List<ScheduleEntry>,
     tabLabels: List<String>,
+    assignedSubjects: List<Subject> = emptyList(),
     courseContent: @Composable (course: AcademicCourse, selectedTab: Int) -> Unit
 ) {
-    val courses = remember(schedule) {
-        schedule
-            .groupBy { it.subjectId }
-            .mapNotNull { (subjectId, entries) ->
-                val first = entries.firstOrNull() ?: return@mapNotNull null
-                AcademicCourse(
+    val courses = remember(schedule, assignedSubjects) {
+        val scheduledById = schedule.groupBy { it.subjectId }
+        val result = linkedMapOf<String, AcademicCourse>()
+
+        assignedSubjects.forEach { subj ->
+            val entries = scheduledById[subj.id].orEmpty()
+            val first = entries.firstOrNull()
+            val displayName = if (subj.code.isNotBlank()) "${subj.code} • ${subj.name}" else subj.name
+            result[subj.id] = AcademicCourse(
+                id = subj.id,
+                name = displayName.ifBlank { first?.subjectName ?: "Untitled course" },
+                teacherName = entries.firstOrNull { it.teacherName.isNotBlank() }?.teacherName.orEmpty(),
+                roomName = entries.firstOrNull { it.roomName.isNotBlank() }?.roomName.orEmpty(),
+                sessionCount = entries.size,
+                creditHours = subj.creditHours
+            )
+        }
+
+        scheduledById.forEach { (subjectId, entries) ->
+            if (subjectId !in result) {
+                val first = entries.firstOrNull() ?: return@forEach
+                result[subjectId] = AcademicCourse(
                     id = subjectId,
                     name = first.subjectName.ifBlank { "Untitled course" },
                     teacherName = entries.firstOrNull { it.teacherName.isNotBlank() }?.teacherName.orEmpty(),
@@ -44,6 +63,9 @@ fun AcademicCoursesScreen(
                     sessionCount = entries.size
                 )
             }
+        }
+
+        result.values.toList()
     }
     var selectedCourse by remember { mutableStateOf<AcademicCourse?>(null) }
     var selectedTab by remember { mutableIntStateOf(0) }
@@ -211,84 +233,74 @@ private fun CourseOverview(courseCount: Int, sessionCount: Int) {
 
 @Composable
 private fun CourseCard(course: AcademicCourse, onClick: () -> Unit) {
-    ElevatedCard(
+    val metaParts = buildList {
+        add(course.teacherName.ifBlank { "Instructor TBA" })
+        when {
+            course.sessionCount > 0 -> add("${course.sessionCount} ${if (course.sessionCount == 1) "session" else "sessions"}")
+            course.creditHours > 0 -> add("${course.creditHours} cr")
+        }
+        if (course.roomName.isNotBlank()) {
+            add(course.roomName)
+        }
+    }
+
+    Card(
         modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(18.dp),
+        shape = RoundedCornerShape(14.dp),
+        border = androidx.compose.foundation.BorderStroke(
+            1.dp,
+            MaterialTheme.colorScheme.outline.copy(alpha = 0.22f)
+        ),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
         onClick = onClick
     ) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(16.dp),
-            horizontalArrangement = Arrangement.spacedBy(14.dp),
+                .padding(horizontal = 14.dp, vertical = 12.dp),
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
             Surface(
-                shape = RoundedCornerShape(14.dp),
-                color = MaterialTheme.colorScheme.primaryContainer
+                shape = RoundedCornerShape(10.dp),
+                color = MaterialTheme.colorScheme.primaryContainer,
+                modifier = Modifier.size(40.dp)
             ) {
-                Icon(
-                    Icons.Default.AutoStories,
-                    contentDescription = null,
-                    tint = MaterialTheme.colorScheme.primary,
-                    modifier = Modifier.padding(12.dp)
-                )
+                Box(contentAlignment = Alignment.Center) {
+                    Icon(
+                        Icons.Default.AutoStories,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier.size(20.dp)
+                    )
+                }
             }
 
             Column(
                 modifier = Modifier.weight(1f),
-                verticalArrangement = Arrangement.spacedBy(6.dp)
+                verticalArrangement = Arrangement.spacedBy(2.dp)
             ) {
                 Text(
                     course.name,
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.Bold
+                    style = MaterialTheme.typography.titleSmall,
+                    fontWeight = FontWeight.SemiBold,
+                    maxLines = 1,
+                    overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis
                 )
-                CourseMeta(
-                    icon = Icons.Default.Person,
-                    value = course.teacherName.ifBlank { "Teacher not specified" }
+                Text(
+                    metaParts.joinToString(" • "),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                    overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis
                 )
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(10.dp)
-                ) {
-                    AssistChip(
-                        onClick = {},
-                        label = {
-                            Text(
-                                "${course.sessionCount} ${
-                                    if (course.sessionCount == 1) "session" else "sessions"
-                                }"
-                            )
-                        },
-                        leadingIcon = {
-                            Icon(
-                                Icons.Default.Schedule,
-                                contentDescription = null,
-                                modifier = Modifier.size(16.dp)
-                            )
-                        }
-                    )
-                    if (course.roomName.isNotBlank()) {
-                        AssistChip(
-                            onClick = {},
-                            label = { Text(course.roomName) },
-                            leadingIcon = {
-                                Icon(
-                                    Icons.Default.Room,
-                                    contentDescription = null,
-                                    modifier = Modifier.size(16.dp)
-                                )
-                            }
-                        )
-                    }
-                }
             }
 
             Icon(
                 Icons.Default.ChevronRight,
                 contentDescription = null,
-                tint = MaterialTheme.colorScheme.onSurfaceVariant
+                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.size(20.dp)
             )
         }
     }
