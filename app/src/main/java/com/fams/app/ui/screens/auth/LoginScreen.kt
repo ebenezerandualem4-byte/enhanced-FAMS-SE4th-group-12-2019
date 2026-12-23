@@ -182,9 +182,9 @@ fun LoginScreen(
                                     else
                                         Icons.Default.Visibility,
                                     contentDescription = if (passwordVisible)
-                                        "Hide password"
+                                        strings.hidePassword
                                     else
-                                        "Show password"
+                                        strings.showPassword
                                 )
                             }
                         },
@@ -246,7 +246,7 @@ fun LoginScreen(
                         onClick = viewModel::onForgotPasswordClick,
                         modifier = Modifier.fillMaxWidth()
                     ) {
-                        Text("Forgot password?", style = MaterialTheme.typography.bodyMedium)
+                        Text(strings.forgotPassword, style = MaterialTheme.typography.bodyMedium)
                     }
                 }
             }
@@ -258,14 +258,14 @@ fun LoginScreen(
     if (uiState.showResetDialog) {
         AlertDialog(
             onDismissRequest = { viewModel.closeResetDialog() },
-            title = { Text("Reset Password") },
+            title = { Text(strings.resetPassword) },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    Text("Enter your account email to receive a password reset link.")
+                    Text(strings.resetPasswordHint)
                     OutlinedTextField(
                         value = uiState.resetEmail,
                         onValueChange = viewModel::onResetEmailChange,
-                        label = { Text("Email") },
+                        label = { Text(strings.email) },
                         leadingIcon = { Icon(Icons.Default.Email, contentDescription = null) },
                         singleLine = true,
                         modifier = Modifier.fillMaxWidth()
@@ -294,13 +294,13 @@ fun LoginScreen(
                             strokeWidth = 2.dp
                         )
                     } else {
-                        Text("Send reset email")
+                        Text(strings.sendResetEmail)
                     }
                 }
             },
             dismissButton = {
                 TextButton(onClick = { viewModel.closeResetDialog() }) {
-                    Text("Cancel")
+                    Text(strings.cancel)
                 }
             }
         )
