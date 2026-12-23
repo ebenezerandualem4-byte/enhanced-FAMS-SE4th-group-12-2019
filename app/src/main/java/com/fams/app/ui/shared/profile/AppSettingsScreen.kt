@@ -15,9 +15,9 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.Logout
 import androidx.compose.material.icons.filled.CloudDone
 import androidx.compose.material.icons.filled.Info
-import androidx.compose.material.icons.filled.Logout
 import androidx.compose.material.icons.filled.School
 import androidx.compose.material.icons.filled.Tune
 import androidx.compose.material3.AlertDialog
@@ -95,7 +95,7 @@ fun AppSettingsScreen(
                         fontWeight = FontWeight.SemiBold
                     )
                     Text(
-                        text = "Manage language, readability, and workspace preferences.",
+                        text = strings.settingsSubtitle,
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -119,24 +119,24 @@ fun AppSettingsScreen(
                 verticalArrangement = Arrangement.spacedBy(14.dp)
             ) {
                 Text(
-                    text = "System Information",
+                    text = strings.systemInformation,
                     style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.SemiBold
                 )
                 HorizontalDivider(color = MaterialTheme.colorScheme.outline.copy(alpha = 0.16f))
                 SettingsInfoRow(
                     icon = Icons.Default.School,
-                    label = "Institution",
-                    value = "Debre Birhan University"
+                    label = strings.institution,
+                    value = strings.universityName
                 )
                 SettingsInfoRow(
                     icon = Icons.Default.CloudDone,
-                    label = "Cloud Sync",
+                    label = strings.cloudSync,
                     value = "Firebase Firestore"
                 )
                 SettingsInfoRow(
                     icon = Icons.Default.Info,
-                    label = "Application",
+                    label = strings.application,
                     value = "FAMS v1.0"
                 )
             }
@@ -154,12 +154,12 @@ fun AppSettingsScreen(
                 verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
                 Text(
-                    text = "Session",
+                    text = strings.session,
                     style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.SemiBold
                 )
                 Text(
-                    text = "Sign out of your current FAMS account on this device.",
+                    text = strings.signOutHint,
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -174,7 +174,7 @@ fun AppSettingsScreen(
                         contentColor = MaterialTheme.colorScheme.error
                     )
                 ) {
-                    Icon(Icons.Default.Logout, contentDescription = null, modifier = Modifier.size(18.dp))
+                    Icon(Icons.AutoMirrored.Filled.Logout, contentDescription = null, modifier = Modifier.size(18.dp))
                     Text(
                         text = strings.signOut,
                         modifier = Modifier.padding(start = 8.dp),
@@ -190,9 +190,9 @@ fun AppSettingsScreen(
     if (showSignOutDialog) {
         AlertDialog(
             onDismissRequest = { showSignOutDialog = false },
-            icon = { Icon(Icons.Default.Logout, contentDescription = null) },
+            icon = { Icon(Icons.AutoMirrored.Filled.Logout, contentDescription = null) },
             title = { Text("${strings.signOut}?") },
-            text = { Text("You will need to sign in again to access your workspace.") },
+            text = { Text(strings.signOutConfirmMessage) },
             confirmButton = {
                 Button(
                     onClick = {
@@ -208,7 +208,7 @@ fun AppSettingsScreen(
             },
             dismissButton = {
                 TextButton(onClick = { showSignOutDialog = false }) {
-                    Text("Cancel")
+                    Text(strings.cancel)
                 }
             }
         )
