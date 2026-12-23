@@ -79,31 +79,31 @@ fun CoordinatorDashboard(
     uiState.generatedCredential?.let { (email, password) ->
         AlertDialog(
             onDismissRequest = {},
-            title = { Text("Account Created") },
+            title = { Text(strings.accountCreated) },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text("Share these login credentials with the user:")
+                    Text(strings.shareCredentials)
                     OutlinedCard {
                         Column(
                             modifier = Modifier.padding(12.dp),
                             verticalArrangement = Arrangement.spacedBy(6.dp)
                         ) {
-                            Text("Email:", style = MaterialTheme.typography.labelLarge)
+                            Text("${strings.email}:", style = MaterialTheme.typography.labelLarge)
                             Text(email, style = MaterialTheme.typography.bodyMedium)
                             Spacer(Modifier.height(4.dp))
-                            Text("Password:", style = MaterialTheme.typography.labelLarge)
+                            Text("${strings.password}:", style = MaterialTheme.typography.labelLarge)
                             Text(password, style = MaterialTheme.typography.bodyMedium)
                         }
                     }
                     Text(
-                        "Share this temporary password securely. The user will be required to change it on first sign-in.",
+                        strings.temporaryPasswordHint,
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
             },
             confirmButton = {
-                Button(onClick = { viewModel.clearMessages() }) { Text("Done") }
+                Button(onClick = { viewModel.clearMessages() }) { Text(strings.done) }
             }
         )
     }
@@ -149,7 +149,7 @@ fun CoordinatorDashboard(
                         Icon(
                             imageVector = if (isDarkTheme) Icons.Default.LightMode
                                           else Icons.Default.DarkMode,
-                            contentDescription = "Toggle theme"
+                            contentDescription = strings.toggleTheme
                         )
                     }
                     IconButton(onClick = { showSettings = !showSettings }) {
