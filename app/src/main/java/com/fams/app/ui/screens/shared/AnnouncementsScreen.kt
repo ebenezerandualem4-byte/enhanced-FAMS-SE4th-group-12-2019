@@ -8,6 +8,8 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.Reply
+import androidx.compose.material.icons.automirrored.filled.Send
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -318,7 +320,7 @@ private fun AnnouncementCard(
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Icon(
-                        Icons.Default.Reply,
+                        Icons.AutoMirrored.Filled.Reply,
                         contentDescription = null,
                         modifier = Modifier.size(18.dp)
                     )
@@ -570,7 +572,7 @@ private fun PostAnnouncementDialog(
                     }
                 }
             ) {
-                Icon(Icons.Default.Send, contentDescription = null)
+                Icon(Icons.AutoMirrored.Filled.Send, contentDescription = null)
                 Spacer(Modifier.width(8.dp))
                 Text("Post")
             }
@@ -591,7 +593,7 @@ private fun ReplyDialog(onDismiss: () -> Unit, onConfirm: (String) -> Unit) {
 
     AlertDialog(
         onDismissRequest = onDismiss,
-        icon = { Icon(Icons.Default.Reply, contentDescription = null) },
+        icon = { Icon(Icons.AutoMirrored.Filled.Reply, contentDescription = null) },
         title = { Text("Add reply") },
         text = {
             OutlinedTextField(
@@ -614,7 +616,7 @@ private fun ReplyDialog(onDismiss: () -> Unit, onConfirm: (String) -> Unit) {
                     if (message.trim().isNotBlank()) onConfirm(message.trim())
                 }
             ) {
-                Icon(Icons.Default.Send, contentDescription = null)
+                Icon(Icons.AutoMirrored.Filled.Send, contentDescription = null)
                 Spacer(Modifier.width(8.dp))
                 Text("Send")
             }
