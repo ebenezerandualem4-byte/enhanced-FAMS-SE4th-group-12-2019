@@ -19,6 +19,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.fams.app.domain.model.Announcement
+import com.fams.app.ui.i18n.FamsStrings
+import com.fams.app.ui.i18n.LocalAppStrings
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -39,6 +41,7 @@ fun AnnouncementsScreen(
     initialSectionIds: Set<String> = emptySet(),
     onPostToSections: ((title: String, body: String, sectionIds: List<String>) -> Unit)? = null
 ) {
+    val strings = LocalAppStrings.current
     var showPostDialog by remember { mutableStateOf(false) }
     var expandedId by remember { mutableStateOf<String?>(null) }
     var replyingToId by remember { mutableStateOf<String?>(null) }
@@ -93,7 +96,7 @@ fun AnnouncementsScreen(
                 icon = {
                     Icon(Icons.Default.Add, contentDescription = null)
                 },
-                text = { Text("Post") },
+                text = { Text(strings.post) },
                 containerColor = MaterialTheme.colorScheme.primary,
                 contentColor = MaterialTheme.colorScheme.onPrimary
             )
@@ -134,6 +137,7 @@ private fun AnnouncementHeader(
     targetRole: String,
     canPost: Boolean
 ) {
+    val strings = LocalAppStrings.current
     Surface(
         modifier = Modifier.fillMaxWidth(),
         color = MaterialTheme.colorScheme.primaryContainer
@@ -158,13 +162,13 @@ private fun AnnouncementHeader(
             }
             Column(modifier = Modifier.weight(1f)) {
                 Text(
-                    "Announcements",
+                    strings.announcements,
                     style = MaterialTheme.typography.headlineSmall,
                     fontWeight = FontWeight.Bold
                 )
                 Text(
-                    "$announcementCount ${if (announcementCount == 1) "update" else "updates"} · ${
-                        audienceLabel(targetRole)
+                    "$announcementCount ${if (announcementCount == 1) strings.updateSingular else strings.updatesPlural} · ${
+                        audienceLabel(targetRole, strings)
                     }",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
@@ -173,7 +177,7 @@ private fun AnnouncementHeader(
             if (canPost) {
                 AssistChip(
                     onClick = {},
-                    label = { Text("You can post") },
+                    label = { Text(strings.youCanPost) },
                     leadingIcon = {
                         Icon(
                             Icons.Default.Edit,
@@ -199,6 +203,7 @@ private fun AnnouncementCard(
     onExpand: () -> Unit,
     onReply: () -> Unit
 ) {
+    val strings = LocalAppStrings.current
     ElevatedCard(
         modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(18.dp)
@@ -215,7 +220,7 @@ private fun AnnouncementCard(
                 AuthorAvatar(name = announcement.authorName)
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
-                        announcement.title.ifBlank { "Announcement" },
+                        announcement.title.ifBlank { strings.announcement },
                         style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.Bold
                     )
@@ -224,7 +229,7 @@ private fun AnnouncementCard(
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Text(
-                            announcement.authorName.ifBlank { "Unknown author" },
+                            announcement.authorName.ifBlank { strings.unknownAuthor },
                             style = MaterialTheme.typography.labelMedium,
                             color = MaterialTheme.colorScheme.primary,
                             fontWeight = FontWeight.Medium
@@ -235,7 +240,7 @@ private fun AnnouncementCard(
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                         Text(
-                            announcementTime(announcement.createdAt),
+                            announcementTime(announcement.createdAt, strings),
                             style = MaterialTheme.typography.labelSmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
@@ -244,7 +249,7 @@ private fun AnnouncementCard(
                 IconButton(onClick = onExpand) {
                     Icon(
                         if (expanded) Icons.Default.ExpandLess else Icons.Default.ExpandMore,
-                        contentDescription = if (expanded) "Collapse announcement" else "Expand announcement"
+                        contentDescription = if (expanded) strings.collapseAnnouncement else strings.expandAnnouncement
                     )
                 }
             }
@@ -277,7 +282,7 @@ private fun AnnouncementCard(
                             tint = MaterialTheme.colorScheme.primary
                         )
                         Text(
-                            audienceLabel(announcement.targetRole),
+                            audienceLabel(announcement.targetRole, strings),
                             style = MaterialTheme.typography.labelMedium,
                             color = MaterialTheme.colorScheme.primary,
                             fontWeight = FontWeight.Medium
@@ -287,7 +292,7 @@ private fun AnnouncementCard(
                 if (announcement.replies.isNotEmpty()) {
                     Text(
                         "${announcement.replies.size} ${
-                            if (announcement.replies.size == 1) "reply" else "replies"
+                            if (announcement.replies.size == 1) strings.reply else strings.replyPlural
                         }",
                         style = MaterialTheme.typography.labelMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
@@ -300,7 +305,7 @@ private fun AnnouncementCard(
 
                 if (announcement.replies.isNotEmpty()) {
                     Text(
-                        "Conversation",
+                        strings.conversation,
                         style = MaterialTheme.typography.titleSmall,
                         fontWeight = FontWeight.Bold
                     )
@@ -309,7 +314,7 @@ private fun AnnouncementCard(
                     }
                 } else {
                     Text(
-                        "No replies yet. Start the conversation.",
+                        strings.noRepliesYet,
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -325,7 +330,7 @@ private fun AnnouncementCard(
                         modifier = Modifier.size(18.dp)
                     )
                     Spacer(Modifier.width(8.dp))
-                    Text("Reply")
+                    Text(strings.reply)
                 }
             }
         }
@@ -334,6 +339,7 @@ private fun AnnouncementCard(
 
 @Composable
 private fun ReplyCard(replyAuthor: String, replyMessage: String, replyAt: Long) {
+    val strings = LocalAppStrings.current
     Surface(
         modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(14.dp),
@@ -351,13 +357,13 @@ private fun ReplyCard(replyAuthor: String, replyMessage: String, replyAt: Long) 
                     horizontalArrangement = Arrangement.SpaceBetween
                 ) {
                     Text(
-                        replyAuthor.ifBlank { "User" },
+                        replyAuthor.ifBlank { strings.userFallback },
                         style = MaterialTheme.typography.labelMedium,
                         fontWeight = FontWeight.Medium,
                         color = MaterialTheme.colorScheme.primary
                     )
                     Text(
-                        announcementTime(replyAt),
+                        announcementTime(replyAt, strings),
                         style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -400,6 +406,7 @@ private fun AuthorAvatar(name: String, size: androidx.compose.ui.unit.Dp = 40.dp
 
 @Composable
 private fun EmptyAnnouncements(canPost: Boolean, onPost: () -> Unit) {
+    val strings = LocalAppStrings.current
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -422,14 +429,14 @@ private fun EmptyAnnouncements(canPost: Boolean, onPost: () -> Unit) {
         }
         Spacer(Modifier.height(16.dp))
         Text(
-            "No announcements yet",
+            strings.noAnnouncementsYet,
             style = MaterialTheme.typography.titleMedium,
             fontWeight = FontWeight.Bold,
             textAlign = TextAlign.Center
         )
         Spacer(Modifier.height(6.dp))
         Text(
-            if (canPost) "Share an update with your audience." else "New updates will appear here.",
+            if (canPost) strings.shareUpdateHint else strings.newUpdatesHint,
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             textAlign = TextAlign.Center
@@ -439,7 +446,7 @@ private fun EmptyAnnouncements(canPost: Boolean, onPost: () -> Unit) {
             FilledTonalButton(onClick = onPost) {
                 Icon(Icons.Default.Add, contentDescription = null)
                 Spacer(Modifier.width(8.dp))
-                Text("Post announcement")
+                Text(strings.postAnnouncement)
             }
         }
     }
@@ -453,6 +460,7 @@ private fun PostAnnouncementDialog(
     onDismiss: () -> Unit,
     onConfirm: (String, String, List<String>) -> Unit
 ) {
+    val strings = LocalAppStrings.current
     var title by remember { mutableStateOf("") }
     var body by remember { mutableStateOf("") }
     var attemptedSubmit by remember { mutableStateOf(false) }
@@ -466,7 +474,7 @@ private fun PostAnnouncementDialog(
     AlertDialog(
         onDismissRequest = onDismiss,
         icon = { Icon(Icons.Default.Campaign, contentDescription = null) },
-        title = { Text("Post announcement") },
+        title = { Text(strings.postAnnouncement) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 if (sectionOptions.isEmpty()) {
@@ -485,7 +493,7 @@ private fun PostAnnouncementDialog(
                                 tint = MaterialTheme.colorScheme.primary
                             )
                             Text(
-                                "Audience: ${audienceLabel(targetRole)}",
+                                "${strings.audience}: ${audienceLabel(targetRole, strings)}",
                                 style = MaterialTheme.typography.bodySmall,
                                 fontWeight = FontWeight.Medium,
                                 color = MaterialTheme.colorScheme.primary
@@ -494,7 +502,7 @@ private fun PostAnnouncementDialog(
                     }
                 } else {
                     Text(
-                        "Select one or more sections",
+                        strings.selectSections,
                         style = MaterialTheme.typography.labelLarge,
                         fontWeight = FontWeight.Medium
                     )
@@ -530,7 +538,7 @@ private fun PostAnnouncementDialog(
                     }
                     if (sectionError) {
                         Text(
-                            "Select at least one section",
+                            strings.selectAtLeastOneSection,
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.error
                         )
@@ -539,10 +547,10 @@ private fun PostAnnouncementDialog(
                 OutlinedTextField(
                     value = title,
                     onValueChange = { title = it },
-                    label = { Text("Title") },
+                    label = { Text(strings.title) },
                     isError = titleError,
                     supportingText = {
-                        if (titleError) Text("Add a title")
+                        if (titleError) Text(strings.addTitle)
                     },
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth()
@@ -550,10 +558,10 @@ private fun PostAnnouncementDialog(
                 OutlinedTextField(
                     value = body,
                     onValueChange = { body = it },
-                    label = { Text("Message") },
+                    label = { Text(strings.message) },
                     isError = bodyError,
                     supportingText = {
-                        if (bodyError) Text("Add a message")
+                        if (bodyError) Text(strings.addMessage)
                     },
                     minLines = 4,
                     maxLines = 7,
@@ -574,12 +582,12 @@ private fun PostAnnouncementDialog(
             ) {
                 Icon(Icons.AutoMirrored.Filled.Send, contentDescription = null)
                 Spacer(Modifier.width(8.dp))
-                Text("Post")
+                Text(strings.post)
             }
         },
         dismissButton = {
             TextButton(onClick = onDismiss) {
-                Text("Cancel")
+                Text(strings.cancel)
             }
         }
     )
@@ -587,6 +595,7 @@ private fun PostAnnouncementDialog(
 
 @Composable
 private fun ReplyDialog(onDismiss: () -> Unit, onConfirm: (String) -> Unit) {
+    val strings = LocalAppStrings.current
     var message by remember { mutableStateOf("") }
     var attemptedSubmit by remember { mutableStateOf(false) }
     val messageError = attemptedSubmit && message.trim().isBlank()
@@ -594,15 +603,15 @@ private fun ReplyDialog(onDismiss: () -> Unit, onConfirm: (String) -> Unit) {
     AlertDialog(
         onDismissRequest = onDismiss,
         icon = { Icon(Icons.AutoMirrored.Filled.Reply, contentDescription = null) },
-        title = { Text("Add reply") },
+        title = { Text(strings.addReply) },
         text = {
             OutlinedTextField(
                 value = message,
                 onValueChange = { message = it },
-                label = { Text("Your reply") },
+                label = { Text(strings.yourReply) },
                 isError = messageError,
                 supportingText = {
-                    if (messageError) Text("Write a reply")
+                    if (messageError) Text(strings.writeReply)
                 },
                 minLines = 3,
                 maxLines = 5,
@@ -618,39 +627,39 @@ private fun ReplyDialog(onDismiss: () -> Unit, onConfirm: (String) -> Unit) {
             ) {
                 Icon(Icons.AutoMirrored.Filled.Send, contentDescription = null)
                 Spacer(Modifier.width(8.dp))
-                Text("Send")
+                Text(strings.send)
             }
         },
         dismissButton = {
             TextButton(onClick = onDismiss) {
-                Text("Cancel")
+                Text(strings.cancel)
             }
         }
     )
 }
 
-private fun audienceLabel(targetRole: String): String =
+private fun audienceLabel(targetRole: String, strings: FamsStrings): String =
     when (targetRole.lowercase(Locale.getDefault())) {
-        "all" -> "Everyone"
-        "student" -> "Students"
-        "teacher" -> "Teachers"
-        "class_rep" -> "Class representatives"
-        "sections" -> "Selected sections"
-        else -> targetRole.ifBlank { "Everyone" }
+        "all" -> strings.everyone
+        "student" -> strings.students
+        "teacher" -> strings.teachers
+        "class_rep" -> strings.classRepresentatives
+        "sections" -> strings.selectedSections
+        else -> targetRole.ifBlank { strings.everyone }
     }
 
-private fun announcementTime(timestamp: Long): String {
-    if (timestamp <= 0L) return "Recently"
+private fun announcementTime(timestamp: Long, strings: FamsStrings): String {
+    if (timestamp <= 0L) return strings.recently
     val difference = (System.currentTimeMillis() - timestamp).coerceAtLeast(0L)
     val minutes = TimeUnit.MILLISECONDS.toMinutes(difference)
     val hours = TimeUnit.MILLISECONDS.toHours(difference)
     val days = TimeUnit.MILLISECONDS.toDays(difference)
 
     return when {
-        minutes < 1L -> "Just now"
-        minutes < 60L -> "$minutes min ago"
-        hours < 24L -> "$hours hr ago"
-        days < 7L -> "$days d ago"
+        minutes < 1L -> strings.justNow
+        minutes < 60L -> "$minutes ${strings.minAgo}"
+        hours < 24L -> "$hours ${strings.hrAgo}"
+        days < 7L -> "$days ${strings.dAgo}"
         else -> SimpleDateFormat("MMM d, HH:mm", Locale.getDefault()).format(Date(timestamp))
     }
 }
