@@ -65,7 +65,7 @@ fun StudentDashboard(
         Triple(strings.home, Icons.Filled.Home, Icons.Outlined.Home),
         Triple(strings.schedule, Icons.Filled.CalendarMonth, Icons.Outlined.CalendarMonth),
         Triple(strings.courses, Icons.AutoMirrored.Filled.MenuBook, Icons.AutoMirrored.Outlined.MenuBook),
-        Triple("Placement", Icons.Filled.AssignmentTurnedIn, Icons.Outlined.AssignmentTurnedIn),
+        Triple(strings.placement, Icons.Filled.AssignmentTurnedIn, Icons.Outlined.AssignmentTurnedIn),
         Triple(strings.chat, Icons.Filled.Forum, Icons.Outlined.Forum)
     )
 
@@ -75,7 +75,7 @@ fun StudentDashboard(
             ModalDrawerSheet {
                 AcademicProfileScreen(
                     user = state.currentUser,
-                    roleTitle = "Student",
+                    roleTitle = strings.student,
                     sectionName = state.sectionName,
                     sectionNameError = state.sectionNameError,
                     streamName = state.streamName,
@@ -125,7 +125,7 @@ fun StudentDashboard(
                         IconButton(onClick = onThemeToggle) {
                             Icon(
                                 if (isDarkTheme) Icons.Default.LightMode else Icons.Default.DarkMode,
-                                contentDescription = "Toggle theme"
+                                contentDescription = strings.toggleTheme
                             )
                         }
                     },
