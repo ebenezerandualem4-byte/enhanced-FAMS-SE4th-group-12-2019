@@ -16,6 +16,8 @@ import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
 import com.fams.app.data.repository.AuthRepository
+import com.fams.app.ui.i18n.LocalAppStrings
+import com.fams.app.util.ValidationUtils
 import kotlinx.coroutines.launch
 
 @Composable
@@ -24,6 +26,7 @@ fun ChangePasswordScreen(
     onSignOut: () -> Unit,
     authRepository: AuthRepository = remember { AuthRepository() }
 ) {
+    val strings = LocalAppStrings.current
     var newPassword by remember { mutableStateOf("") }
     var confirmPassword by remember { mutableStateOf("") }
     var showNew by remember { mutableStateOf(false) }
@@ -55,7 +58,7 @@ fun ChangePasswordScreen(
                         style = MaterialTheme.typography.titleLarge
                     )
                     Text(
-                        text = "Set a new password (at least 6 characters) before accessing your account.",
+                        text = strings.passwordRequirement,
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -63,7 +66,7 @@ fun ChangePasswordScreen(
                     OutlinedTextField(
                         value = newPassword,
                         onValueChange = { newPassword = it; errorMessage = null },
-                        label = { Text("New Password") },
+                        label = { Text(strings.password) },
                         leadingIcon = { Icon(Icons.Default.Lock, contentDescription = null) },
                         trailingIcon = {
                             IconButton(onClick = { showNew = !showNew }) {
@@ -109,10 +112,10 @@ fun ChangePasswordScreen(
                     Button(
                         onClick = {
                             when {
-                                newPassword.length < 6 ->
-                                    errorMessage = "Password must be at least 6 characters."
+                                !ValidationUtils.isValidPassword(newPassword) ->
+                                    errorMessage = strings.passwordTooWeak
                                 newPassword != confirmPassword ->
-                                    errorMessage = "Passwords do not match."
+                                    errorMessage = strings.passwordsDoNotMatch
                                 else -> {
                                     isLoading = true
                                     errorMessage = null
@@ -151,7 +154,7 @@ fun ChangePasswordScreen(
                         enabled = !isLoading,
                         modifier = Modifier.fillMaxWidth()
                     ) {
-                        Text("Sign Out")
+                        Text(strings.signOut)
                     }
                 }
             }

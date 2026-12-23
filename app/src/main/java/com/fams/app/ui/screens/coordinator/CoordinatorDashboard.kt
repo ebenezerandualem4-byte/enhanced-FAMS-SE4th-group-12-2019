@@ -306,7 +306,7 @@ private fun CoordinatorUsersTab(
 ) {
     val strings = LocalAppStrings.current
     Column(modifier = Modifier.fillMaxSize()) {
-<<<<<<< HEAD
+
         CoordinatorSegmentBar(
             labels = listOf("Students", "Teachers"),
             selectedIndex = selectedSubTab,
@@ -314,12 +314,12 @@ private fun CoordinatorUsersTab(
             hint = if (selectedSubTab == 0) "Search, filter, and import students."
             else "Search, filter, and import teachers."
         )
-=======
+
         TabRow(selectedTabIndex = selectedSubTab) {
             Tab(selected = selectedSubTab == 0, onClick = { onSubTabSelected(0) }, text = { Text(strings.students) })
             Tab(selected = selectedSubTab == 1, onClick = { onSubTabSelected(1) }, text = { Text(strings.teachers) })
         }
->>>>>>> 6bb5af5c2b1719f62e6fd437951fdfd79b1c5c64
+
         when (selectedSubTab) {
             0 -> StudentsTab(uiState, viewModel)
             1 -> TeachersTab(uiState, viewModel)

@@ -148,18 +148,12 @@ fun StudentHomeScreen(
                     Modifier
                         .weight(1f)
                         .clickable { onNavigateToTab(2) },
-<<<<<<< HEAD
-                    Icons.Default.MenuBook,
-                    "Courses",
+                    Icons.AutoMirrored.Filled.MenuBook,
+                    strings.courses,
                     maxOf(
                         state.registeredCourses.size,
                         state.schedule.map { it.subjectId }.distinct().size
                     ).toString(),
-=======
-                    Icons.AutoMirrored.Filled.MenuBook,
-                    strings.courses,
-                    state.schedule.map { it.subjectId }.distinct().size.toString(),
->>>>>>> 6bb5af5c2b1719f62e6fd437951fdfd79b1c5c64
                     MaterialTheme.colorScheme.surfaceVariant
                 )
             }
@@ -495,18 +489,14 @@ fun StudentCoursesScreen(state: StudentUiState, viewModel: StudentViewModel) {
     val strings = LocalAppStrings.current
     AcademicCoursesScreen(
         schedule = state.schedule,
-<<<<<<< HEAD
-        tabLabels = listOf("Materials", "Assignments", "Quizzes", "Grades", "Attendance"),
-        assignedSubjects = state.registeredCourses
-=======
         tabLabels = listOf(
             strings.materials,
             strings.assignments,
             strings.quizzes,
             strings.grades,
             strings.attendance
-        )
->>>>>>> 6bb5af5c2b1719f62e6fd437951fdfd79b1c5c64
+        ),
+        assignedSubjects = state.registeredCourses
     ) { course, selectedTab ->
         when (selectedTab) {
             0 -> StudentMaterialsTab(state, course.id)
@@ -617,16 +607,11 @@ fun StudentAssignmentsTab(state: StudentUiState, viewModel: StudentViewModel, su
                             isPast -> AssistChip(onClick = {}, label = { Text(strings.missed) },
                                 colors = AssistChipDefaults.assistChipColors(
                                     containerColor = MaterialTheme.colorScheme.errorContainer))
-<<<<<<< HEAD
                             else -> Button(
                                 enabled = !isLoading,
                                 onClick = { showSubmitDialog = a },
                                 contentPadding = PaddingValues(horizontal = 12.dp, vertical = 4.dp)
-                            ) { Text("Submit") }
-=======
-                            else -> Button(onClick = { showSubmitDialog = a },
-                                contentPadding = PaddingValues(horizontal = 12.dp, vertical = 4.dp)) { Text(strings.submit) }
->>>>>>> 6bb5af5c2b1719f62e6fd437951fdfd79b1c5c64
+                            ) { Text(strings.submit) }
                         }
                     }
                     if (a.description.isNotBlank())
@@ -694,13 +679,8 @@ fun StudentAssignmentsTab(state: StudentUiState, viewModel: StudentViewModel, su
         }
 
         AlertDialog(
-<<<<<<< HEAD
             onDismissRequest = { if (!isLoading) showSubmitDialog = null },
-            title = { Text("Submit Assignment: ${a.title}") },
-=======
-            onDismissRequest = { showSubmitDialog = null },
             title = { Text("${strings.submitAssignment}: ${a.title}") },
->>>>>>> 6bb5af5c2b1719f62e6fd437951fdfd79b1c5c64
             text = {
                 Column(
                     modifier = Modifier.verticalScroll(rememberScrollState()),
@@ -725,26 +705,16 @@ fun StudentAssignmentsTab(state: StudentUiState, viewModel: StudentViewModel, su
                         FilterChip(
                             selected = attachmentType == "url",
                             onClick = { attachmentType = "url"; errorMessage = null },
-<<<<<<< HEAD
-                            label = { Text("Web URL") },
+                            label = { Text(strings.webUrl) },
                             leadingIcon = { Icon(Icons.Default.Link, null, Modifier.size(16.dp)) },
                             enabled = !isLoading
-=======
-                            label = { Text(strings.webUrl) },
-                            leadingIcon = { Icon(Icons.Default.Link, null, Modifier.size(16.dp)) }
->>>>>>> 6bb5af5c2b1719f62e6fd437951fdfd79b1c5c64
                         )
                         FilterChip(
                             selected = attachmentType == "local",
                             onClick = { attachmentType = "local"; errorMessage = null },
-<<<<<<< HEAD
-                            label = { Text("Local File") },
+                            label = { Text(strings.localFile) },
                             leadingIcon = { Icon(Icons.Default.AttachFile, null, Modifier.size(16.dp)) },
                             enabled = !isLoading
-=======
-                            label = { Text(strings.localFile) },
-                            leadingIcon = { Icon(Icons.Default.AttachFile, null, Modifier.size(16.dp)) }
->>>>>>> 6bb5af5c2b1719f62e6fd437951fdfd79b1c5c64
                         )
                     }
 
@@ -849,7 +819,6 @@ fun StudentAssignmentsTab(state: StudentUiState, viewModel: StudentViewModel, su
                         viewModel.submitAssignment(a.id, text, fileUrl, fileName, attachmentType)
                     }
                 ) {
-<<<<<<< HEAD
                     if (isLoading) {
                         CircularProgressIndicator(
                             modifier = Modifier.size(18.dp),
@@ -858,21 +827,15 @@ fun StudentAssignmentsTab(state: StudentUiState, viewModel: StudentViewModel, su
                         )
                         Spacer(Modifier.width(8.dp))
                     }
-                    Text("Submit")
+                    Text(strings.submit)
                 }
             },
             dismissButton = {
                 TextButton(
                     enabled = !isLoading,
                     onClick = { showSubmitDialog = null }
-                ) { Text("Cancel") }
+                ) { Text(strings.cancel) }
             }
-=======
-                    Text(strings.submit)
-                }
-            },
-            dismissButton = { TextButton(onClick = { showSubmitDialog = null }) { Text(strings.cancel) } }
->>>>>>> 6bb5af5c2b1719f62e6fd437951fdfd79b1c5c64
         )
     }
 }

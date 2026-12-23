@@ -322,7 +322,7 @@ fun CoordinatorAttendanceTab(uiState: CoordinatorUiState, viewModel: Coordinator
             }
         }
 
-<<<<<<< HEAD
+//<<<<<<< HEAD
         CoordinatorSegmentBar(
             labels = listOf("Students", "Teachers"),
             selectedIndex = audienceTab,
@@ -334,7 +334,7 @@ fun CoordinatorAttendanceTab(uiState: CoordinatorUiState, viewModel: Coordinator
                 "${uiState.attendanceRecords.size} student records"
             else "${uiState.teacherAttendanceRecords.size} teacher records"
         )
-=======
+
         SecondaryTabRow(selectedTabIndex = audienceTab) {
             Tab(
                 selected = audienceTab == 0,
@@ -347,7 +347,7 @@ fun CoordinatorAttendanceTab(uiState: CoordinatorUiState, viewModel: Coordinator
                 text = { Text("${strings.teachers} (${uiState.teacherAttendanceRecords.size})") }
             )
         }
->>>>>>> 6bb5af5c2b1719f62e6fd437951fdfd79b1c5c64
+
 
         LazyColumn(
             modifier = Modifier.weight(1f),
@@ -451,13 +451,13 @@ fun CoordinatorAttendanceTab(uiState: CoordinatorUiState, viewModel: Coordinator
 
                 if (uiState.attendanceRecords.isNotEmpty()) {
                     item {
-<<<<<<< HEAD
+
                         AttendanceStatusBar(
                             statusFilter = statusFilter,
                             onSelected = { statusFilter = it },
                             counts = listOf(uiState.attendanceRecords.size, presentCount, lateCount, absentCount)
                         )
-=======
+
                         Row(
                             modifier = Modifier
                                 .fillMaxWidth()
@@ -485,7 +485,7 @@ fun CoordinatorAttendanceTab(uiState: CoordinatorUiState, viewModel: Coordinator
                                 label = { Text("${strings.absent} ($absentCount)") }
                             )
                         }
->>>>>>> 6bb5af5c2b1719f62e6fd437951fdfd79b1c5c64
+
                     }
                 }
 
@@ -560,13 +560,13 @@ fun CoordinatorAttendanceTab(uiState: CoordinatorUiState, viewModel: Coordinator
 
                 if (teacherRecords.isNotEmpty()) {
                     item {
-<<<<<<< HEAD
+
                         AttendanceStatusBar(
                             statusFilter = statusFilter,
                             onSelected = { statusFilter = it },
                             counts = listOf(teacherRecords.size, teacherPresent, teacherLate, teacherAbsent)
                         )
-=======
+
                         Row(
                             modifier = Modifier
                                 .fillMaxWidth()
@@ -594,7 +594,7 @@ fun CoordinatorAttendanceTab(uiState: CoordinatorUiState, viewModel: Coordinator
                                 label = { Text("${strings.absent} ($teacherAbsent)") }
                             )
                         }
->>>>>>> 6bb5af5c2b1719f62e6fd437951fdfd79b1c5c64
+
                     }
                 }
 

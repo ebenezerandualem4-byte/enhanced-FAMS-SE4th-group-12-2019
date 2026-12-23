@@ -5,6 +5,7 @@ import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
 import com.fams.app.data.repository.AuthRepository
 import com.fams.app.domain.model.UserRole
+import com.fams.app.util.ValidationUtils
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -43,6 +44,10 @@ class LoginViewModel(
             _uiState.value = state.copy(errorMessage = "Please enter your email and password.")
             return
         }
+        if (!ValidationUtils.isValidEmail(state.email.trim())) {
+            _uiState.value = state.copy(errorMessage = "Please enter a valid email address.")
+            return
+        }
         viewModelScope.launch {
             _uiState.value = state.copy(isLoading = true, errorMessage = null)
             val result = authRepository.signIn(state.email.trim(), state.password)
@@ -67,6 +72,10 @@ class LoginViewModel(
         val state = _uiState.value
         if (state.resetEmail.isBlank()) {
             _uiState.value = state.copy(resetMessage = "Enter your email address.")
+            return
+        }
+        if (!ValidationUtils.isValidEmail(state.resetEmail.trim())) {
+            _uiState.value = state.copy(resetMessage = "Please enter a valid email address.")
             return
         }
 

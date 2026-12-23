@@ -199,7 +199,16 @@ data class FamsStrings(
     val teacherAttendanceEmptyHint: String,
     // ClassRepScreens
     val classRepresentative: String,
-    val myAttendance: String
+    val myAttendance: String,
+    // Auth Validation
+    val invalidEmail: String,
+    val enterEmailPassword: String,
+    val passwordTooWeak: String,
+    val passwordsDoNotMatch: String,
+    val passwordUpdated: String,
+    val passwordResetSent: String,
+    val enterResetEmail: String,
+    val passwordRequirement: String
 )
 
 val EnglishStrings = FamsStrings(
@@ -370,7 +379,15 @@ val EnglishStrings = FamsStrings(
     attendanceEmptyHint = "Attendance records will appear here once sessions are recorded.",
     teacherAttendanceEmptyHint = "Teacher attendance marked by class representatives will appear here.",
     classRepresentative = "Class Representative",
-    myAttendance = "My Attendance"
+    myAttendance = "My Attendance",
+    invalidEmail = "Please enter a valid email address.",
+    enterEmailPassword = "Please enter your email and password.",
+    passwordTooWeak = "Password must be at least 8 characters long and include uppercase, lowercase, a digit, and a special character.",
+    passwordsDoNotMatch = "Passwords do not match.",
+    passwordUpdated = "Password updated successfully.",
+    passwordResetSent = "Reset link sent. Check your email.",
+    enterResetEmail = "Enter your email address.",
+    passwordRequirement = "Set a new password (8+ chars, uppercase, lowercase, digit, special char) before accessing your account."
 )
 
 val AmharicStrings = FamsStrings(
@@ -541,7 +558,15 @@ val AmharicStrings = FamsStrings(
     attendanceEmptyHint = "ክፍለ ጊዜያት ሲመዘገቡ የመገኘት መዝገቦች እዚህ ይታያሉ።",
     teacherAttendanceEmptyHint = "በክፍል ተወካዮች የተመዘገበ የመምህር መገኘት እዚህ ይታያል።",
     classRepresentative = "የክፍል ተወካይ",
-    myAttendance = "የእኔ መገኘት"
+    myAttendance = "የእኔ መገኘት",
+    invalidEmail = "እባክዎ ትክክለኛ የኢሜይል አድራሻ ያስገቡ።",
+    enterEmailPassword = "እባክዎ ኢሜይልዎን እና የይለፍ ቃልዎን ያስገቡ።",
+    passwordTooWeak = "የይለፍ ቃል ቢያንስ 8 ፊደላት መሆን አለበት እና ትልቅ ፊደል፣ ትንሽ ፊደል፣ ቁጥር እና ልዩ ምልክት ማካተት አለበት።",
+    passwordsDoNotMatch = "የይለፍ ቃላቱ አይዛመዱም።",
+    passwordUpdated = "የይለፍ ቃል በተሳካ ሁኔታ ተቀይሯል።",
+    passwordResetSent = "የይለፍ ቃል ማስተካከያ ሊንክ ተልኳል። ኢሜይልዎን ያረጋግጡ።",
+    enterResetEmail = "የኢሜይል አድራሻዎን ያስገቡ።",
+    passwordRequirement = "አካውንትዎን ከመጠቀምዎ በፊት አዲስ ጠንካራ የይለፍ ቃል (8+ ፊደላት፣ ትልቅ፣ ትንሽ፣ ቁጥር እና ልዩ ምልክት ያለው) ያዘጋጁ።"
 )
 
 fun stringsFor(language: AppLanguage): FamsStrings = when (language) {
