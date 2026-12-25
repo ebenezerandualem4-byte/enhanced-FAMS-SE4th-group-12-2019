@@ -4,6 +4,7 @@ import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.Logout
@@ -15,6 +16,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -82,20 +84,34 @@ fun CoordinatorDashboard(
     uiState.generatedCredential?.let { (email, password) ->
         AlertDialog(
             onDismissRequest = {},
-            title = { Text("Account Created") },
+            shape = RoundedCornerShape(28.dp),
+            title = {
+                Text(
+                    "Account Created",
+                    style = MaterialTheme.typography.titleLarge,
+                    fontWeight = FontWeight.ExtraBold
+                )
+            },
             text = {
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text("Share these login credentials with the user:")
-                    OutlinedCard {
+                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Text(
+                        "Share these login credentials with the user:",
+                        style = MaterialTheme.typography.bodyMedium
+                    )
+                    Surface(
+                        shape = RoundedCornerShape(24.dp),
+                        color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.2f),
+                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.1f))
+                    ) {
                         Column(
-                            modifier = Modifier.padding(12.dp),
-                            verticalArrangement = Arrangement.spacedBy(6.dp)
+                            modifier = Modifier.padding(16.dp),
+                            verticalArrangement = Arrangement.spacedBy(8.dp)
                         ) {
-                            Text("Email:", style = MaterialTheme.typography.labelLarge)
-                            Text(email, style = MaterialTheme.typography.bodyMedium)
+                            Text("Email:", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
+                            Text(email, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Bold)
                             Spacer(Modifier.height(4.dp))
-                            Text("Password:", style = MaterialTheme.typography.labelLarge)
-                            Text(password, style = MaterialTheme.typography.bodyMedium)
+                            Text("Password:", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
+                            Text(password, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Bold)
                         }
                     }
                     Text(
@@ -106,7 +122,10 @@ fun CoordinatorDashboard(
                 }
             },
             confirmButton = {
-                Button(onClick = { viewModel.clearMessages() }) { Text("Done") }
+                Button(
+                    onClick = { viewModel.clearMessages() },
+                    shape = RoundedCornerShape(12.dp)
+                ) { Text("Done") }
             }
         )
     }
@@ -131,12 +150,15 @@ fun CoordinatorDashboard(
                         Text(
                             text = "ደብረ ብርሃን ዩኒቨርሲቲ • DEBRE BIRHAN UNIVERSITY",
                             style = MaterialTheme.typography.labelSmall,
-                            color = MaterialTheme.colorScheme.onPrimary.copy(alpha = 0.85f)
+                            fontWeight = FontWeight.Bold,
+                            color = MaterialTheme.colorScheme.onPrimary.copy(alpha = 0.85f),
+                            letterSpacing = androidx.compose.ui.unit.TextUnit.Unspecified
                         )
                         Text(
                             text = if (showSettings) strings.settings
                             else "FAMS Coordinator • ${selectedTab.label}",
-                            style = MaterialTheme.typography.titleMedium
+                            style = MaterialTheme.typography.titleMedium,
+                            fontWeight = FontWeight.ExtraBold
                         )
                     }
                 },
@@ -198,8 +220,8 @@ fun CoordinatorDashboard(
                                     maxLines = 1,
                                     softWrap = false,
                                     overflow = TextOverflow.Ellipsis,
-                                    fontWeight = if (selectedTab == tab) androidx.compose.ui.text.font.FontWeight.SemiBold
-                                    else androidx.compose.ui.text.font.FontWeight.Normal,
+                                    fontWeight = if (selectedTab == tab) FontWeight.ExtraBold
+                                    else FontWeight.Medium,
                                     style = MaterialTheme.typography.labelSmall
                                 )
                             }

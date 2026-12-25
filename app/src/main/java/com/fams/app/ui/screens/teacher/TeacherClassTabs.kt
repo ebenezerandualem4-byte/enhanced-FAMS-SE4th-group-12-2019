@@ -4,13 +4,16 @@ import android.content.Intent
 import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
+import androidx.compose.ui.draw.clip
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
@@ -57,47 +60,50 @@ fun AttendanceTab(state: TeacherUiState, viewModel: TeacherViewModel, sectionId:
 
     if (selectedEntry == null) {
         LazyColumn(
-            contentPadding = PaddingValues(16.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp)
+            contentPadding = PaddingValues(horizontal = 24.dp, vertical = 24.dp),
+            verticalArrangement = Arrangement.spacedBy(20.dp)
         ) {
             item {
                 Text(
                     "Take attendance",
-                    style = MaterialTheme.typography.headlineSmall,
-                    fontWeight = FontWeight.Bold
+                    style = MaterialTheme.typography.displaySmall,
+                    fontWeight = FontWeight.ExtraBold,
+                    color = MaterialTheme.colorScheme.onSurface
                 )
                 Text(
                     "Choose a class to mark students or start a QR session.",
                     style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(top = 8.dp)
                 )
             }
             if (todaySubjects.isEmpty()) {
                 item {
                     Surface(
                         modifier = Modifier.fillMaxWidth(),
-                        shape = RoundedCornerShape(16.dp),
-                        color = MaterialTheme.colorScheme.surfaceVariant
+                        shape = RoundedCornerShape(28.dp),
+                        color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.3f),
+                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.3f))
                     ) {
                         Column(
-                            modifier = Modifier.padding(24.dp),
+                            modifier = Modifier.padding(32.dp),
                             horizontalAlignment = Alignment.CenterHorizontally,
-                            verticalArrangement = Arrangement.spacedBy(8.dp)
+                            verticalArrangement = Arrangement.spacedBy(12.dp)
                         ) {
                             Icon(
                                 Icons.Default.EventBusy,
                                 contentDescription = null,
-                                modifier = Modifier.size(40.dp),
-                                tint = MaterialTheme.colorScheme.onSurfaceVariant
+                                modifier = Modifier.size(48.dp),
+                                tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f)
                             )
                             Text(
                                 "No classes assigned",
-                                style = MaterialTheme.typography.titleSmall,
-                                fontWeight = FontWeight.Medium
+                                style = MaterialTheme.typography.titleLarge,
+                                fontWeight = FontWeight.ExtraBold
                             )
                             Text(
                                 "Attendance can be taken when a class is added to your schedule.",
-                                style = MaterialTheme.typography.bodySmall,
+                                style = MaterialTheme.typography.bodyMedium,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 textAlign = TextAlign.Center
                             )
@@ -106,43 +112,45 @@ fun AttendanceTab(state: TeacherUiState, viewModel: TeacherViewModel, sectionId:
                 }
             }
             items(todaySubjects) { entry ->
-                ElevatedCard(
+                Surface(
                     modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(16.dp),
+                    shape = RoundedCornerShape(24.dp),
+                    color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.3f),
+                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.3f)),
                     onClick = {
                         selectedEntry = entry
                         viewModel.loadTodayClassAttendance(sectionId, entry.subjectId, today)
                     }
                 ) {
                     Column(
-                        modifier = Modifier.padding(16.dp),
-                        verticalArrangement = Arrangement.spacedBy(12.dp)
+                        modifier = Modifier.padding(20.dp),
+                        verticalArrangement = Arrangement.spacedBy(16.dp)
                     ) {
                         Row(
                             modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.spacedBy(12.dp),
+                            horizontalArrangement = Arrangement.spacedBy(16.dp),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             Surface(
-                                shape = RoundedCornerShape(12.dp),
-                                color = MaterialTheme.colorScheme.primaryContainer
+                                shape = RoundedCornerShape(16.dp),
+                                color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.7f)
                             ) {
                                 Icon(
                                     Icons.Default.MenuBook,
                                     contentDescription = null,
                                     tint = MaterialTheme.colorScheme.primary,
-                                    modifier = Modifier.padding(10.dp)
+                                    modifier = Modifier.padding(12.dp)
                                 )
                             }
                             Column(modifier = Modifier.weight(1f)) {
                                 Text(
                                     entry.subjectName,
-                                    style = MaterialTheme.typography.titleMedium,
-                                    fontWeight = FontWeight.Bold
+                                    style = MaterialTheme.typography.titleLarge,
+                                    fontWeight = FontWeight.ExtraBold
                                 )
                                 Text(
                                     "${entry.day} · ${entry.startTime}–${entry.endTime}",
-                                    style = MaterialTheme.typography.bodySmall,
+                                    style = MaterialTheme.typography.bodyMedium,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
                             }
@@ -154,33 +162,30 @@ fun AttendanceTab(state: TeacherUiState, viewModel: TeacherViewModel, sectionId:
                         }
                         Row(
                             modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                            horizontalArrangement = Arrangement.spacedBy(12.dp)
                         ) {
                             OutlinedButton(
                                 onClick = {
                                     selectedEntry = entry
                                     viewModel.loadTodayClassAttendance(sectionId, entry.subjectId, today)
                                 },
-                                modifier = Modifier.weight(1f)
+                                modifier = Modifier.weight(1f).height(48.dp),
+                                shape = RoundedCornerShape(14.dp)
                             ) {
-                                Icon(
-                                    Icons.Default.HowToReg,
-                                    contentDescription = null,
-                                    modifier = Modifier.size(18.dp)
-                                )
-                                Spacer(Modifier.width(6.dp))
+                                Icon(Icons.Default.HowToReg, null, modifier = Modifier.size(18.dp))
+                                Spacer(Modifier.width(8.dp))
                                 Text("Mark manually")
                             }
-                            FilledTonalButton(
+                            Button(
                                 onClick = { viewModel.startQrSession(entry) },
-                                modifier = Modifier.weight(1f)
-                            ) {
-                                Icon(
-                                    Icons.Default.QrCode2,
-                                    contentDescription = null,
-                                    modifier = Modifier.size(18.dp)
+                                modifier = Modifier.weight(1f).height(48.dp),
+                                shape = RoundedCornerShape(14.dp),
+                                colors = ButtonDefaults.buttonColors(
+                                    containerColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.9f)
                                 )
-                                Spacer(Modifier.width(6.dp))
+                            ) {
+                                Icon(Icons.Default.QrCode2, null, modifier = Modifier.size(18.dp))
+                                Spacer(Modifier.width(8.dp))
                                 Text("Start QR")
                             }
                         }
@@ -198,28 +203,29 @@ fun AttendanceTab(state: TeacherUiState, viewModel: TeacherViewModel, sectionId:
         val markedCount = presentCount + lateCount + absentCount
         Column(modifier = Modifier.fillMaxSize()) {
             Row(
-                modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
+                modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 IconButton(onClick = { selectedEntry = null }) {
                     Icon(Icons.Default.ArrowBack, contentDescription = "Back")
                 }
-                Column(modifier = Modifier.weight(1f)) {
+                Column(modifier = Modifier.weight(1f).padding(start = 8.dp)) {
                     Text(
                         entry.subjectName,
-                        style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.Bold
+                        style = MaterialTheme.typography.titleLarge,
+                        fontWeight = FontWeight.ExtraBold
                     )
                     if (hasExistingToday) {
                         Text(
                             "Existing attendance loaded · edit mode",
-                            style = MaterialTheme.typography.labelSmall,
-                            color = MaterialTheme.colorScheme.primary
+                            style = MaterialTheme.typography.labelMedium,
+                            color = MaterialTheme.colorScheme.primary,
+                            fontWeight = FontWeight.Bold
                         )
                     } else {
                         Text(
                             "$markedCount of ${state.sectionStudents.size} students marked",
-                            style = MaterialTheme.typography.labelSmall,
+                            style = MaterialTheme.typography.labelMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     }
@@ -228,12 +234,13 @@ fun AttendanceTab(state: TeacherUiState, viewModel: TeacherViewModel, sectionId:
             Surface(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 16.dp, vertical = 8.dp),
-                shape = RoundedCornerShape(16.dp),
-                color = MaterialTheme.colorScheme.primaryContainer
+                    .padding(horizontal = 24.dp, vertical = 8.dp),
+                shape = RoundedCornerShape(24.dp),
+                color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.3f),
+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.3f))
             ) {
                 Row(
-                    modifier = Modifier.padding(14.dp),
+                    modifier = Modifier.padding(20.dp),
                     horizontalArrangement = Arrangement.SpaceEvenly
                 ) {
                     AttendanceCountSummary("Present", presentCount, Color(0xFF16A34A))
@@ -242,46 +249,49 @@ fun AttendanceTab(state: TeacherUiState, viewModel: TeacherViewModel, sectionId:
                 }
             }
             LazyColumn(modifier = Modifier.weight(1f),
-                contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                contentPadding = PaddingValues(horizontal = 24.dp, vertical = 16.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 items(state.sectionStudents) { student ->
                     val status = attendanceMap[student.uid] ?: AttendanceStatus.PRESENT
                     val existingRec = existingByStudent[student.uid]
                     val viaQr = existingRec != null && !existingRec.sessionId.endsWith(today)
                     val statusPresentation = attendanceStatusPresentation(status)
-                    ElevatedCard(
+                    Surface(
                         modifier = Modifier.fillMaxWidth(),
-                        shape = RoundedCornerShape(14.dp)
+                        shape = RoundedCornerShape(24.dp),
+                        color = MaterialTheme.colorScheme.surface,
+                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.3f)),
+                        tonalElevation = 1.dp
                     ) {
                         Column(
-                            modifier = Modifier.padding(12.dp),
-                            verticalArrangement = Arrangement.spacedBy(10.dp)
+                            modifier = Modifier.padding(16.dp),
+                            verticalArrangement = Arrangement.spacedBy(14.dp)
                         ) {
                             Row(
                                 modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                                horizontalArrangement = Arrangement.spacedBy(16.dp),
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
                                 Surface(
-                                    shape = RoundedCornerShape(10.dp),
+                                    shape = RoundedCornerShape(12.dp),
                                     color = statusPresentation.color.copy(alpha = 0.14f)
                                 ) {
                                     Icon(
                                         statusPresentation.icon,
                                         contentDescription = null,
                                         tint = statusPresentation.color,
-                                        modifier = Modifier.padding(8.dp)
+                                        modifier = Modifier.padding(10.dp)
                                     )
                                 }
                                 Column(modifier = Modifier.weight(1f)) {
                                     Text(
                                         student.fullName,
-                                        style = MaterialTheme.typography.bodyMedium,
-                                        fontWeight = FontWeight.Medium
+                                        style = MaterialTheme.typography.titleMedium,
+                                        fontWeight = FontWeight.ExtraBold
                                     )
                                     Text(
-                                        if (viaQr) "Checked in via QR" else "Tap a status below",
-                                        style = MaterialTheme.typography.labelSmall,
+                                        if (viaQr) "Checked in via QR" else "Tap a status to change",
+                                        style = MaterialTheme.typography.bodySmall,
                                         color = if (viaQr) MaterialTheme.colorScheme.primary
                                         else MaterialTheme.colorScheme.onSurfaceVariant
                                     )
@@ -289,7 +299,7 @@ fun AttendanceTab(state: TeacherUiState, viewModel: TeacherViewModel, sectionId:
                             }
                             Row(
                                 modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.spacedBy(6.dp)
+                                horizontalArrangement = Arrangement.spacedBy(8.dp)
                             ) {
                                 listOf(
                                     AttendanceStatus.PRESENT,
@@ -303,18 +313,20 @@ fun AttendanceTab(state: TeacherUiState, viewModel: TeacherViewModel, sectionId:
                                         label = {
                                             Text(
                                                 presentation.label,
-                                                modifier = Modifier.fillMaxWidth(),
-                                                textAlign = TextAlign.Center
+                                                modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp),
+                                                textAlign = TextAlign.Center,
+                                                fontWeight = if (status == studentStatus) FontWeight.Bold else FontWeight.Normal
                                             )
                                         },
                                         leadingIcon = {
                                             Icon(
                                                 presentation.icon,
                                                 contentDescription = null,
-                                                modifier = Modifier.size(16.dp)
+                                                modifier = Modifier.size(18.dp)
                                             )
                                         },
                                         modifier = Modifier.weight(1f),
+                                        shape = RoundedCornerShape(16.dp),
                                         colors = FilterChipDefaults.filterChipColors(
                                             selectedContainerColor = presentation.color.copy(alpha = 0.16f),
                                             selectedLabelColor = presentation.color,
@@ -323,7 +335,7 @@ fun AttendanceTab(state: TeacherUiState, viewModel: TeacherViewModel, sectionId:
                                         border = FilterChipDefaults.filterChipBorder(
                                             enabled = true,
                                             selected = status == studentStatus,
-                                            borderColor = MaterialTheme.colorScheme.outline,
+                                            borderColor = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f),
                                             selectedBorderColor = presentation.color
                                         )
                                     )
@@ -355,18 +367,24 @@ fun AttendanceTab(state: TeacherUiState, viewModel: TeacherViewModel, sectionId:
                 },
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(16.dp),
+                    .padding(24.dp)
+                    .height(56.dp),
+                shape = RoundedCornerShape(16.dp),
                 enabled = state.sectionStudents.isNotEmpty() && !state.isLoading
             ) {
                 if (state.isLoading) {
                     CircularProgressIndicator(
-                        modifier = Modifier.size(18.dp),
+                        modifier = Modifier.size(24.dp),
                         color = MaterialTheme.colorScheme.onPrimary,
-                        strokeWidth = 2.dp
+                        strokeWidth = 3.dp
                     )
-                    Spacer(Modifier.width(8.dp))
+                    Spacer(Modifier.width(12.dp))
                 }
-                Text(if (hasExistingToday) "Update Attendance" else "Submit Attendance")
+                Text(
+                    if (hasExistingToday) "Update Attendance" else "Submit Attendance",
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.Bold
+                )
             }
         }
     }
@@ -381,21 +399,23 @@ fun AttendanceTab(state: TeacherUiState, viewModel: TeacherViewModel, sectionId:
         Dialog(onDismissRequest = { if (!state.isLoading) viewModel.closeQrSession() }) {
             Surface(
                 modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(24.dp),
-                color = MaterialTheme.colorScheme.surface
+                shape = RoundedCornerShape(32.dp),
+                color = MaterialTheme.colorScheme.surface,
+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.3f))
             ) {
                 Column(
                     modifier = Modifier
                         .verticalScroll(rememberScrollState())
-                        .padding(20.dp),
+                        .padding(24.dp),
                     horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.spacedBy(14.dp)
+                    verticalArrangement = Arrangement.spacedBy(20.dp)
                 ) {
-                    Text("QR attendance", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+                    Text("QR attendance", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.ExtraBold)
                     Text(
                         session.subjectName,
                         style = MaterialTheme.typography.titleMedium,
-                        textAlign = TextAlign.Center
+                        textAlign = TextAlign.Center,
+                        fontWeight = FontWeight.Bold
                     )
                     Text(
                         "Students scan this from the FAMS camera. It does not leave the app.",
@@ -404,75 +424,97 @@ fun AttendanceTab(state: TeacherUiState, viewModel: TeacherViewModel, sectionId:
                         textAlign = TextAlign.Center
                     )
                     if (qrBitmap != null) {
-                        Surface(shape = RoundedCornerShape(16.dp), color = MaterialTheme.colorScheme.surface, shadowElevation = 1.dp) {
+                        Surface(
+                            shape = RoundedCornerShape(24.dp), 
+                            color = MaterialTheme.colorScheme.surface, 
+                            tonalElevation = 2.dp,
+                            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.3f))
+                        ) {
                             Image(
                                 bitmap = qrBitmap.asImageBitmap(),
                                 contentDescription = "Attendance QR Code",
-                                modifier = Modifier.padding(12.dp).size(240.dp)
+                                modifier = Modifier.padding(16.dp).size(240.dp)
                             )
                         }
                     }
-                    Surface(shape = RoundedCornerShape(14.dp), color = MaterialTheme.colorScheme.primaryContainer) {
+                    Surface(shape = RoundedCornerShape(16.dp), color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.5f)) {
                         Column(
-                            modifier = Modifier.padding(horizontal = 24.dp, vertical = 12.dp),
+                            modifier = Modifier.padding(horizontal = 32.dp, vertical = 16.dp),
                             horizontalAlignment = Alignment.CenterHorizontally
                         ) {
-                            Text("Session code", style = MaterialTheme.typography.labelMedium)
+                            Text("Session code", style = MaterialTheme.typography.labelLarge)
                             Text(
                                 session.code,
-                                style = MaterialTheme.typography.headlineMedium,
-                                fontWeight = FontWeight.Bold,
+                                style = MaterialTheme.typography.displaySmall,
+                                fontWeight = FontWeight.ExtraBold,
                                 color = MaterialTheme.colorScheme.primary
                             )
                         }
                     }
-                    LinearProgressIndicator(
-                        progress = {
-                            if (state.sectionStudents.isEmpty()) 0f
-                            else (state.qrSessionCheckIns.size.toFloat() / state.sectionStudents.size).coerceIn(0f, 1f)
-                        },
-                        modifier = Modifier.fillMaxWidth().height(8.dp)
-                    )
-                    Text(
-                        "${state.qrSessionCheckIns.size} of ${state.sectionStudents.size} checked in · expires $expiresText",
-                        style = MaterialTheme.typography.bodyMedium
-                    )
+                    Column(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        LinearProgressIndicator(
+                            progress = {
+                                if (state.sectionStudents.isEmpty()) 0f
+                                else (state.qrSessionCheckIns.size.toFloat() / state.sectionStudents.size).coerceIn(0f, 1f)
+                            },
+                            modifier = Modifier.fillMaxWidth().height(10.dp).clip(RoundedCornerShape(5.dp)),
+                            trackColor = MaterialTheme.colorScheme.surfaceVariant
+                        )
+                        Text(
+                            "${state.qrSessionCheckIns.size} of ${state.sectionStudents.size} checked in · expires $expiresText",
+                            style = MaterialTheme.typography.bodyMedium,
+                            fontWeight = FontWeight.Bold
+                        )
+                    }
                     if (state.qrSessionCheckIns.isNotEmpty()) {
-                        Column(
+                        Surface(
                             modifier = Modifier.fillMaxWidth(),
-                            verticalArrangement = Arrangement.spacedBy(6.dp)
+                            shape = RoundedCornerShape(16.dp),
+                            color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.2f)
                         ) {
-                            state.qrSessionCheckIns.take(6).forEach { rec ->
-                                Text(rec.studentName, style = MaterialTheme.typography.bodyMedium)
-                            }
-                            if (state.qrSessionCheckIns.size > 6) {
-                                Text(
-                                    "${state.qrSessionCheckIns.size - 6} more checked in",
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                                )
+                            Column(
+                                modifier = Modifier.padding(12.dp),
+                                verticalArrangement = Arrangement.spacedBy(6.dp)
+                            ) {
+                                state.qrSessionCheckIns.take(6).forEach { rec ->
+                                    Text("• ${rec.studentName}", style = MaterialTheme.typography.bodyMedium)
+                                }
+                                if (state.qrSessionCheckIns.size > 6) {
+                                    Text(
+                                        "${state.qrSessionCheckIns.size - 6} more checked in...",
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        modifier = Modifier.padding(start = 12.dp)
+                                    )
+                                }
                             }
                         }
                     }
                     OutlinedButton(
                         onClick = { viewModel.closeQrSession() },
                         enabled = !state.isLoading,
-                        modifier = Modifier.fillMaxWidth().height(48.dp)
-                    ) { Text("Close without marking absences") }
+                        modifier = Modifier.fillMaxWidth().height(52.dp),
+                        shape = RoundedCornerShape(14.dp)
+                    ) { Text("Close Session") }
                     Button(
                         onClick = { viewModel.finalizeQrSessionWithAbsents() },
                         enabled = !state.isLoading,
-                        modifier = Modifier.fillMaxWidth().height(48.dp)
+                        modifier = Modifier.fillMaxWidth().height(52.dp),
+                        shape = RoundedCornerShape(14.dp)
                     ) {
                         if (state.isLoading) {
                             CircularProgressIndicator(
-                                modifier = Modifier.size(18.dp),
+                                modifier = Modifier.size(20.dp),
                                 color = MaterialTheme.colorScheme.onPrimary,
                                 strokeWidth = 2.dp
                             )
-                            Spacer(Modifier.width(8.dp))
+                            Spacer(Modifier.width(10.dp))
                         }
-                        Text("Close and mark the rest absent")
+                        Text("Finalize & Mark Absents")
                     }
                 }
             }
@@ -483,19 +525,20 @@ fun AttendanceTab(state: TeacherUiState, viewModel: TeacherViewModel, sectionId:
 @Composable
 private fun AttendanceCountSummary(label: String, count: Int, color: Color) {
     Column(
-        modifier = Modifier.padding(horizontal = 8.dp),
+        modifier = Modifier.padding(horizontal = 12.dp),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
         Text(
             count.toString(),
-            style = MaterialTheme.typography.titleLarge,
-            fontWeight = FontWeight.Bold,
+            style = MaterialTheme.typography.displaySmall,
+            fontWeight = FontWeight.ExtraBold,
             color = color
         )
         Text(
             label,
-            style = MaterialTheme.typography.labelSmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant
+            style = MaterialTheme.typography.labelLarge,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            fontWeight = FontWeight.Bold
         )
     }
 }
@@ -508,34 +551,62 @@ fun MaterialsTab(state: TeacherUiState, viewModel: TeacherViewModel, sectionId: 
     var showAddDialog by remember { mutableStateOf(false) }
     val mats = state.materials.filter { it.sectionId == sectionId }
     Box(modifier = Modifier.fillMaxSize()) {
-        LazyColumn(contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            item { Text("Materials (${mats.size})", style = MaterialTheme.typography.titleMedium) }
+        LazyColumn(
+            contentPadding = PaddingValues(horizontal = 24.dp, vertical = 24.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp)
+        ) {
+            item {
+                Text(
+                    "Materials",
+                    style = MaterialTheme.typography.displaySmall,
+                    fontWeight = FontWeight.ExtraBold
+                )
+                Text(
+                    "Shared resources for this section (${mats.size})",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(top = 8.dp, bottom = 8.dp)
+                )
+            }
             items(mats) { mat ->
-                Card(modifier = Modifier.fillMaxWidth()) {
-                    Row(modifier = Modifier.padding(12.dp).fillMaxWidth(),
+                Surface(
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(24.dp),
+                    color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.3f),
+                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.3f))
+                ) {
+                    Row(modifier = Modifier.padding(16.dp).fillMaxWidth(),
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically) {
                         Row(modifier = Modifier.weight(1f),
-                            horizontalArrangement = Arrangement.spacedBy(12.dp),
+                            horizontalArrangement = Arrangement.spacedBy(16.dp),
                             verticalAlignment = Alignment.CenterVertically) {
-                            Icon(Icons.Default.PictureAsPdf, null,
-                                tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(32.dp))
+                            Surface(
+                                shape = RoundedCornerShape(12.dp),
+                                color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.7f)
+                            ) {
+                                Icon(
+                                    Icons.Default.PictureAsPdf, null,
+                                    tint = MaterialTheme.colorScheme.primary, modifier = Modifier.padding(10.dp).size(28.dp)
+                                )
+                            }
                             Column(modifier = Modifier.weight(1f)) {
-                                Text(mat.title, style = MaterialTheme.typography.titleSmall)
+                                Text(mat.title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.ExtraBold)
                                 Text(mat.subjectName, style = MaterialTheme.typography.bodySmall,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant)
                                 if (mat.fileName.isNotBlank()) {
                                     Text(
                                         text = "File: ${mat.fileName}",
                                         style = MaterialTheme.typography.labelSmall,
-                                        color = MaterialTheme.colorScheme.secondary
+                                        color = MaterialTheme.colorScheme.secondary,
+                                        fontWeight = FontWeight.Medium
                                     )
                                 }
                             }
                         }
-                        Row(verticalAlignment = Alignment.CenterVertically) {
+                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                             if (mat.fileUrl.isNotBlank()) {
-                                IconButton(onClick = {
+                                FilledTonalIconButton(onClick = {
                                     FileHelper.openFileOrUrl(context, mat.fileUrl, mat.attachmentType)
                                 }) {
                                     Icon(
@@ -549,15 +620,20 @@ fun MaterialsTab(state: TeacherUiState, viewModel: TeacherViewModel, sectionId: 
                                 onClick = { viewModel.deleteMaterial(mat.id, sectionId) },
                                 enabled = !state.isLoading
                             ) {
-                                Icon(Icons.Default.Delete, null, tint = MaterialTheme.colorScheme.error)
+                                Icon(Icons.Default.Delete, null, tint = MaterialTheme.colorScheme.error.copy(alpha = 0.8f))
                             }
                         }
                     }
                 }
             }
         }
-        FloatingActionButton(onClick = { showAddDialog = true },
-            modifier = Modifier.align(Alignment.BottomEnd).padding(16.dp)) { Icon(Icons.Default.Add, null) }
+        FloatingActionButton(
+            onClick = { showAddDialog = true },
+            modifier = Modifier.align(Alignment.BottomEnd).padding(24.dp),
+            shape = RoundedCornerShape(20.dp),
+            containerColor = MaterialTheme.colorScheme.primary,
+            contentColor = MaterialTheme.colorScheme.onPrimary
+        ) { Icon(Icons.Default.Add, null, modifier = Modifier.size(28.dp)) }
     }
     if (showAddDialog) {
         val subjects = state.schedule.filter { it.sectionId == sectionId }.map { it.subjectId to it.subjectName }.distinct()
@@ -812,35 +888,119 @@ fun AssignmentsTab(state: TeacherUiState, viewModel: TeacherViewModel, sectionId
 
     if (selectedAssignment == null) {
         Box(modifier = Modifier.fillMaxSize()) {
-            LazyColumn(contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                item { Text("Assignments (${assignments.size})", style = MaterialTheme.typography.titleMedium) }
+            LazyColumn(
+                contentPadding = PaddingValues(horizontal = 24.dp, vertical = 24.dp),
+                verticalArrangement = Arrangement.spacedBy(16.dp)
+            ) {
+                item {
+                    Text(
+                        "Assignments",
+                        style = MaterialTheme.typography.displaySmall,
+                        fontWeight = FontWeight.ExtraBold
+                    )
+                    Text(
+                        "Track tasks and student submissions (${assignments.size})",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(top = 8.dp, bottom = 8.dp)
+                    )
+                }
+                if (assignments.isEmpty()) {
+                    item {
+                        Surface(
+                            modifier = Modifier.fillMaxWidth().padding(top = 16.dp),
+                            shape = RoundedCornerShape(28.dp),
+                            color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.3f),
+                            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.3f))
+                        ) {
+                            Column(
+                                modifier = Modifier.padding(32.dp),
+                                horizontalAlignment = Alignment.CenterHorizontally,
+                                verticalArrangement = Arrangement.spacedBy(12.dp)
+                            ) {
+                                Icon(
+                                    Icons.Default.Assignment, null,
+                                    modifier = Modifier.size(48.dp),
+                                    tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f)
+                                )
+                                Text("No assignments yet", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.ExtraBold)
+                                Text(
+                                    "Create an assignment to start tracking student progress.",
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    textAlign = TextAlign.Center
+                                )
+                            }
+                        }
+                    }
+                }
                 items(assignments) { a ->
-                    Card(modifier = Modifier.fillMaxWidth(), onClick = {
-                        selectedAssignment = a; viewModel.loadSubmissions(a.id)
-                    }) {
-                        Column(modifier = Modifier.padding(16.dp)) {
-                            Text(a.title, style = MaterialTheme.typography.titleMedium)
-                            Text(a.subjectName, style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.primary)
-                            Text("Due: ${SimpleDateFormat("MMM d, yyyy", Locale.getDefault()).format(Date(a.deadline))}",
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Surface(
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = RoundedCornerShape(24.dp),
+                        color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.3f),
+                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.3f)),
+                        onClick = {
+                            selectedAssignment = a
+                            viewModel.loadSubmissions(a.id)
+                        }
+                    ) {
+                        Column(modifier = Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+                                Surface(
+                                    shape = RoundedCornerShape(12.dp),
+                                    color = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.7f)
+                                ) {
+                                    Icon(
+                                        Icons.Default.Task, null,
+                                        tint = MaterialTheme.colorScheme.secondary,
+                                        modifier = Modifier.padding(10.dp)
+                                    )
+                                }
+                                Column(modifier = Modifier.weight(1f)) {
+                                    Text(a.title, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.ExtraBold)
+                                    Text(a.subjectName, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold)
+                                }
+                                Icon(Icons.Default.ChevronRight, null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                            }
+                            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                Icon(Icons.Default.CalendarToday, null, modifier = Modifier.size(16.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                                Text(
+                                    "Due: ${SimpleDateFormat("MMM d, yyyy", Locale.getDefault()).format(Date(a.deadline))}",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                            }
                         }
                     }
                 }
             }
-            FloatingActionButton(onClick = { showCreate = true },
-                modifier = Modifier.align(Alignment.BottomEnd).padding(16.dp)) { Icon(Icons.Default.Add, null) }
+            FloatingActionButton(
+                onClick = { showCreate = true },
+                modifier = Modifier.align(Alignment.BottomEnd).padding(24.dp),
+                shape = RoundedCornerShape(20.dp),
+                containerColor = MaterialTheme.colorScheme.primary,
+                contentColor = MaterialTheme.colorScheme.onPrimary
+            ) { Icon(Icons.Default.Add, null, modifier = Modifier.size(28.dp)) }
         }
     } else {
         val a = selectedAssignment!!
         Column(modifier = Modifier.fillMaxSize()) {
-            Row(modifier = Modifier.padding(8.dp), verticalAlignment = Alignment.CenterVertically) {
+            Row(
+                modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
                 IconButton(onClick = { selectedAssignment = null }) { Icon(Icons.Default.ArrowBack, null) }
-                Text(a.title, style = MaterialTheme.typography.titleMedium)
+                Column(modifier = Modifier.padding(start = 8.dp)) {
+                    Text(a.title, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.ExtraBold)
+                    Text("Submissions: ${state.submissions.size}", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
             }
-            LazyColumn(contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                item { Text("Submissions (${state.submissions.size})", style = MaterialTheme.typography.titleMedium) }
+            LazyColumn(
+                modifier = Modifier.weight(1f),
+                contentPadding = PaddingValues(horizontal = 24.dp, vertical = 16.dp),
+                verticalArrangement = Arrangement.spacedBy(16.dp)
+            ) {
                 items(state.submissions) { sub ->
                     SubmissionCard(
                         sub = sub,
@@ -878,37 +1038,79 @@ fun AssignmentsTab(state: TeacherUiState, viewModel: TeacherViewModel, sectionId
 fun SubmissionCard(sub: Submission, isLoading: Boolean, onGrade: (Double, String) -> Unit) {
     val context = LocalContext.current
     var showGrade by remember { mutableStateOf(false) }
-    Card(modifier = Modifier.fillMaxWidth()) {
-        Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                Text(sub.studentName, style = MaterialTheme.typography.titleSmall)
-                if (sub.grade != null) Badge { Text("${sub.grade.toInt()}") }
-                else TextButton(onClick = { showGrade = true }, enabled = !isLoading) { Text("Grade") }
+    Surface(
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(24.dp),
+        color = MaterialTheme.colorScheme.surface,
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.3f)),
+        tonalElevation = 1.dp
+    ) {
+        Column(modifier = Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Surface(shape = CircleShape, color = MaterialTheme.colorScheme.primaryContainer) {
+                        Icon(Icons.Default.Person, null, modifier = Modifier.padding(8.dp).size(20.dp), tint = MaterialTheme.colorScheme.primary)
+                    }
+                    Text(sub.studentName, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.ExtraBold)
+                }
+                if (sub.grade != null) {
+                    Surface(shape = RoundedCornerShape(12.dp), color = MaterialTheme.colorScheme.primaryContainer) {
+                        Text(
+                            "${sub.grade.toInt()}/100",
+                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
+                            style = MaterialTheme.typography.labelLarge,
+                            fontWeight = FontWeight.ExtraBold,
+                            color = MaterialTheme.colorScheme.primary
+                        )
+                    }
+                } else {
+                    Button(
+                        onClick = { showGrade = true },
+                        enabled = !isLoading,
+                        shape = RoundedCornerShape(12.dp),
+                        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp)
+                    ) { Text("Grade") }
+                }
             }
             if (sub.textResponse.isNotBlank()) {
-                Text(sub.textResponse, style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Surface(
+                    shape = RoundedCornerShape(16.dp),
+                    color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.3f),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Text(
+                        sub.textResponse,
+                        modifier = Modifier.padding(12.dp),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
             }
             if (sub.fileUrl.isNotBlank()) {
                 OutlinedButton(
                     onClick = { FileHelper.openFileOrUrl(context, sub.fileUrl, sub.attachmentType) },
-                    contentPadding = PaddingValues(horizontal = 12.dp, vertical = 4.dp)
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(14.dp),
+                    contentPadding = PaddingValues(12.dp)
                 ) {
                     Icon(
                         imageVector = if (sub.attachmentType == "local") Icons.Default.InsertDriveFile else Icons.Default.OpenInNew,
                         contentDescription = null,
-                        modifier = Modifier.size(16.dp)
+                        modifier = Modifier.size(18.dp)
                     )
-                    Spacer(Modifier.width(6.dp))
+                    Spacer(Modifier.width(8.dp))
                     Text(
                         text = if (sub.fileName.isNotBlank()) "Open ${sub.fileName}" else "Open Attachment",
-                        style = MaterialTheme.typography.labelMedium
+                        style = MaterialTheme.typography.labelLarge,
+                        fontWeight = FontWeight.Bold
                     )
                 }
             }
             if (sub.feedback.isNotBlank()) {
-                Text("Feedback: ${sub.feedback}", style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.primary)
+                Row(verticalAlignment = Alignment.Top, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Icon(Icons.Default.Feedback, null, modifier = Modifier.size(16.dp), tint = MaterialTheme.colorScheme.primary)
+                    Text("Feedback: ${sub.feedback}", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Medium)
+                }
             }
         }
     }
@@ -923,34 +1125,46 @@ fun SubmissionCard(sub: Submission, isLoading: Boolean, onGrade: (Double, String
 fun GradeDialog(isLoading: Boolean, onDismiss: () -> Unit, onConfirm: (Double, String) -> Unit) {
     var grade by remember { mutableStateOf("") }
     var feedback by remember { mutableStateOf("") }
-    AlertDialog(onDismissRequest = onDismiss, title = { Text("Grade Submission") },
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        shape = RoundedCornerShape(28.dp),
+        title = { Text("Grade Submission", fontWeight = FontWeight.ExtraBold) },
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                OutlinedTextField(value = grade, onValueChange = { grade = it },
-                    label = { Text("Grade (0-100)") }, modifier = Modifier.fillMaxWidth(), singleLine = true,
-                    enabled = !isLoading)
-                OutlinedTextField(value = feedback, onValueChange = { feedback = it },
-                    label = { Text("Feedback") }, modifier = Modifier.fillMaxWidth(), maxLines = 3,
-                    enabled = !isLoading)
+            Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
+                OutlinedTextField(
+                    value = grade, onValueChange = { grade = it },
+                    label = { Text("Grade (0-100)") }, 
+                    modifier = Modifier.fillMaxWidth(), 
+                    singleLine = true,
+                    enabled = !isLoading,
+                    shape = RoundedCornerShape(14.dp)
+                )
+                OutlinedTextField(
+                    value = feedback, onValueChange = { feedback = it },
+                    label = { Text("Feedback") }, 
+                    modifier = Modifier.fillMaxWidth(), 
+                    maxLines = 3,
+                    enabled = !isLoading,
+                    shape = RoundedCornerShape(14.dp)
+                )
             }
         },
         confirmButton = {
             Button(
                 onClick = { grade.toDoubleOrNull()?.let { onConfirm(it, feedback) } },
-                enabled = !isLoading && grade.toDoubleOrNull() != null
+                enabled = !isLoading && grade.toDoubleOrNull() != null,
+                shape = RoundedCornerShape(14.dp)
             ) {
                 if (isLoading) {
-                    CircularProgressIndicator(
-                        modifier = Modifier.size(18.dp),
-                        color = MaterialTheme.colorScheme.onPrimary,
-                        strokeWidth = 2.dp
-                    )
-                    Spacer(Modifier.width(6.dp))
+                    CircularProgressIndicator(modifier = Modifier.size(18.dp), color = MaterialTheme.colorScheme.onPrimary, strokeWidth = 2.dp)
+                    Spacer(Modifier.width(8.dp))
                 }
-                Text("Save")
+                Text("Save Grade")
             }
         },
-        dismissButton = { TextButton(onClick = onDismiss, enabled = !isLoading) { Text("Cancel") } }
+        dismissButton = {
+            TextButton(onClick = onDismiss, enabled = !isLoading) { Text("Cancel") }
+        }
     )
 }
 
@@ -961,24 +1175,49 @@ fun CreateAssignmentDialog(subjects: List<Pair<String,String>>, isLoading: Boole
     var desc by remember { mutableStateOf("") }
     var sel by remember { mutableStateOf(subjects.firstOrNull()) }
     var days by remember { mutableStateOf("7") }
-    AlertDialog(onDismissRequest = onDismiss, title = { Text("Create Assignment") },
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        shape = RoundedCornerShape(28.dp),
+        title = { Text("Create Assignment", fontWeight = FontWeight.ExtraBold) },
         text = {
-            Column(modifier = Modifier.verticalScroll(rememberScrollState()),
-                verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                OutlinedTextField(value = title, onValueChange = { title = it },
+            Column(
+                modifier = Modifier.verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(16.dp)
+            ) {
+                OutlinedTextField(
+                    value = title, onValueChange = { title = it },
                     label = { Text("Title") }, modifier = Modifier.fillMaxWidth(), singleLine = true,
-                    enabled = !isLoading)
-                OutlinedTextField(value = desc, onValueChange = { desc = it },
+                    enabled = !isLoading, shape = RoundedCornerShape(14.dp)
+                )
+                OutlinedTextField(
+                    value = desc, onValueChange = { desc = it },
                     label = { Text("Description") }, modifier = Modifier.fillMaxWidth(), maxLines = 3,
-                    enabled = !isLoading)
-                OutlinedTextField(value = days, onValueChange = { days = it },
+                    enabled = !isLoading, shape = RoundedCornerShape(14.dp)
+                )
+                OutlinedTextField(
+                    value = days, onValueChange = { days = it },
                     label = { Text("Days until deadline") }, modifier = Modifier.fillMaxWidth(), singleLine = true,
-                    enabled = !isLoading)
-                subjects.forEach { (id, name) ->
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        RadioButton(selected = sel?.first == id, onClick = { sel = id to name },
-                            enabled = !isLoading)
-                        Text(name)
+                    enabled = !isLoading, shape = RoundedCornerShape(14.dp)
+                )
+                
+                Text("Select Subject", style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold)
+                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    subjects.forEach { (id, name) ->
+                        Surface(
+                            onClick = { sel = id to name },
+                            shape = RoundedCornerShape(12.dp),
+                            color = if (sel?.first == id) MaterialTheme.colorScheme.primaryContainer else Color.Transparent,
+                            enabled = !isLoading
+                        ) {
+                            Row(
+                                modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(12.dp)
+                            ) {
+                                RadioButton(selected = sel?.first == id, onClick = null, enabled = !isLoading)
+                                Text(name, style = MaterialTheme.typography.bodyLarge)
+                            }
+                        }
                     }
                 }
             }
@@ -990,15 +1229,12 @@ fun CreateAssignmentDialog(subjects: List<Pair<String,String>>, isLoading: Boole
                     val deadline = System.currentTimeMillis() + (days.toLongOrNull() ?: 7L) * 86400000L
                     if (title.isNotBlank()) onConfirm(title, desc, s.first, s.second, deadline)
                 },
-                enabled = !isLoading && title.isNotBlank()
+                enabled = !isLoading && title.isNotBlank(),
+                shape = RoundedCornerShape(14.dp)
             ) {
                 if (isLoading) {
-                    CircularProgressIndicator(
-                        modifier = Modifier.size(18.dp),
-                        color = MaterialTheme.colorScheme.onPrimary,
-                        strokeWidth = 2.dp
-                    )
-                    Spacer(Modifier.width(6.dp))
+                    CircularProgressIndicator(modifier = Modifier.size(18.dp), color = MaterialTheme.colorScheme.onPrimary, strokeWidth = 2.dp)
+                    Spacer(Modifier.width(8.dp))
                 }
                 Text("Create")
             }
@@ -1035,101 +1271,214 @@ fun QuizzesTab(state: TeacherUiState, viewModel: TeacherViewModel, sectionId: St
 
     if (selectedQuiz == null) {
         Box(modifier = Modifier.fillMaxSize()) {
-            LazyColumn(contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                item { Text("Quizzes (${quizzes.size})", style = MaterialTheme.typography.titleMedium) }
+            LazyColumn(
+                contentPadding = PaddingValues(horizontal = 24.dp, vertical = 24.dp),
+                verticalArrangement = Arrangement.spacedBy(16.dp)
+            ) {
+                item {
+                    Text(
+                        "Quizzes",
+                        style = MaterialTheme.typography.displaySmall,
+                        fontWeight = FontWeight.ExtraBold
+                    )
+                    Text(
+                        "Interactive assessments and results (${quizzes.size})",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(top = 8.dp, bottom = 8.dp)
+                    )
+                }
                 if (quizzes.isEmpty()) {
                     item {
-                        Card(modifier = Modifier.fillMaxWidth()) {
-                            Column(modifier = Modifier.padding(24.dp),
-                                horizontalAlignment = Alignment.CenterHorizontally) {
-                                Icon(Icons.Default.Quiz, null, modifier = Modifier.size(40.dp),
-                                    tint = MaterialTheme.colorScheme.onSurfaceVariant)
-                                Spacer(Modifier.height(8.dp))
-                                Text("No quizzes yet. Tap + to create one.",
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Surface(
+                            modifier = Modifier.fillMaxWidth().padding(top = 16.dp),
+                            shape = RoundedCornerShape(28.dp),
+                            color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.3f),
+                            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.3f))
+                        ) {
+                            Column(
+                                modifier = Modifier.padding(32.dp),
+                                horizontalAlignment = Alignment.CenterHorizontally,
+                                verticalArrangement = Arrangement.spacedBy(12.dp)
+                            ) {
+                                Icon(
+                                    Icons.Default.Quiz, null,
+                                    modifier = Modifier.size(48.dp),
+                                    tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f)
+                                )
+                                Text("No quizzes yet", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.ExtraBold)
+                                Text(
+                                    "Tap the + button to create your first quiz for this class.",
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    textAlign = TextAlign.Center
+                                )
                             }
                         }
                     }
                 }
                 items(quizzes) { quiz ->
-                    Card(modifier = Modifier.fillMaxWidth()) {
-                        Column(modifier = Modifier.padding(12.dp)) {
-                            Row(modifier = Modifier.fillMaxWidth(),
+                    Surface(
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = RoundedCornerShape(24.dp),
+                        color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.3f),
+                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.3f))
+                    ) {
+                        Column(modifier = Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
                                 horizontalArrangement = Arrangement.SpaceBetween,
-                                verticalAlignment = Alignment.CenterVertically) {
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
                                 Column(modifier = Modifier.weight(1f)) {
-                                    Text(quiz.title, style = MaterialTheme.typography.titleMedium)
-                                    Text("${quiz.questions.size} questions • ${quiz.subjectName}",
+                                    Text(quiz.title, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.ExtraBold)
+                                    Text(
+                                        "${quiz.questions.size} questions • ${quiz.subjectName}",
                                         style = MaterialTheme.typography.bodySmall,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        fontWeight = FontWeight.Bold
+                                    )
                                     Text(
                                         if (quiz.timerMode == TimerMode.TOTAL)
                                             "Total: ${quiz.totalTimeSeconds / 60} min"
                                         else "${quiz.perQuestionSeconds}s per question",
                                         style = MaterialTheme.typography.bodySmall,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                        color = MaterialTheme.colorScheme.primary
+                                    )
                                 }
-                                Column(horizontalAlignment = Alignment.End) {
-                                    Row(verticalAlignment = Alignment.CenterVertically,
-                                        horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                                        Text(if (quiz.isAvailable) "Live" else "Hidden",
-                                            style = MaterialTheme.typography.labelSmall,
+                                Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                    Row(
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                    ) {
+                                        Text(
+                                            if (quiz.isAvailable) "Live" else "Hidden",
+                                            style = MaterialTheme.typography.labelLarge,
+                                            fontWeight = FontWeight.ExtraBold,
                                             color = if (quiz.isAvailable) MaterialTheme.colorScheme.primary
-                                                    else MaterialTheme.colorScheme.onSurfaceVariant)
-                                        Switch(checked = quiz.isAvailable,
-                                            onCheckedChange = { viewModel.setQuizAvailability(quiz.id, it) })
+                                            else MaterialTheme.colorScheme.onSurfaceVariant
+                                        )
+                                        Switch(
+                                            checked = quiz.isAvailable,
+                                            onCheckedChange = { viewModel.setQuizAvailability(quiz.id, it) },
+                                            colors = SwitchDefaults.colors(
+                                                checkedThumbColor = MaterialTheme.colorScheme.primary,
+                                                checkedTrackColor = MaterialTheme.colorScheme.primaryContainer
+                                            )
+                                        )
                                     }
-                                    TextButton(onClick = {
-                                        selectedQuiz = quiz
-                                        viewModel.loadQuizSessions(quiz.id)
-                                    }) { Text("Results") }
+                                    Button(
+                                        onClick = {
+                                            selectedQuiz = quiz
+                                            viewModel.loadQuizSessions(quiz.id)
+                                        },
+                                        shape = RoundedCornerShape(12.dp),
+                                        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp)
+                                    ) {
+                                        Icon(Icons.Default.Analytics, null, modifier = Modifier.size(18.dp))
+                                        Spacer(Modifier.width(8.dp))
+                                        Text("Results")
+                                    }
                                 }
                             }
                         }
                     }
                 }
             }
-            FloatingActionButton(onClick = { showCreate = true },
-                modifier = Modifier.align(Alignment.BottomEnd).padding(16.dp)) {
-                Icon(Icons.Default.Add, null)
+            FloatingActionButton(
+                onClick = { showCreate = true },
+                modifier = Modifier.align(Alignment.BottomEnd).padding(24.dp),
+                shape = RoundedCornerShape(20.dp),
+                containerColor = MaterialTheme.colorScheme.primary,
+                contentColor = MaterialTheme.colorScheme.onPrimary
+            ) {
+                Icon(Icons.Default.Add, null, modifier = Modifier.size(28.dp))
             }
         }
     } else {
-        // Results / leaderboard view
         Column(modifier = Modifier.fillMaxSize()) {
-            Row(modifier = Modifier.padding(8.dp), verticalAlignment = Alignment.CenterVertically) {
+            Row(
+                modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
                 IconButton(onClick = { selectedQuiz = null }) { Icon(Icons.Default.ArrowBack, null) }
-                Column {
-                    Text("${selectedQuiz!!.title} — Results", style = MaterialTheme.typography.titleMedium)
+                Column(modifier = Modifier.padding(start = 8.dp)) {
+                    Text("${selectedQuiz!!.title} — Results", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.ExtraBold)
                     Text("${state.quizSessions.size} submissions",
-                        style = MaterialTheme.typography.bodySmall,
+                        style = MaterialTheme.typography.labelMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             }
-            LazyColumn(contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            LazyColumn(
+                modifier = Modifier.weight(1f),
+                contentPadding = PaddingValues(horizontal = 24.dp, vertical = 16.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
                 if (state.quizSessions.isEmpty()) {
-                    item { Text("No submissions yet.", color = MaterialTheme.colorScheme.onSurfaceVariant) }
+                    item {
+                        Surface(
+                            modifier = Modifier.fillMaxWidth(),
+                            shape = RoundedCornerShape(24.dp),
+                            color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.2f)
+                        ) {
+                            Text(
+                                "No submissions yet.",
+                                modifier = Modifier.padding(24.dp),
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                textAlign = TextAlign.Center
+                            )
+                        }
+                    }
                 }
                 itemsIndexed(state.quizSessions.sortedByDescending { it.score }) { index, session ->
-                    Card(modifier = Modifier.fillMaxWidth()) {
-                        Row(modifier = Modifier.padding(12.dp).fillMaxWidth(),
+                    Surface(
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = RoundedCornerShape(24.dp),
+                        color = MaterialTheme.colorScheme.surface,
+                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.3f)),
+                        tonalElevation = 1.dp
+                    ) {
+                        Row(modifier = Modifier.padding(16.dp).fillMaxWidth(),
                             horizontalArrangement = Arrangement.SpaceBetween,
                             verticalAlignment = Alignment.CenterVertically) {
-                            Row(horizontalArrangement = Arrangement.spacedBy(12.dp),
+                            Row(horizontalArrangement = Arrangement.spacedBy(16.dp),
                                 verticalAlignment = Alignment.CenterVertically) {
-                                Text("#${index + 1}",
-                                    style = MaterialTheme.typography.titleMedium,
+                                Surface(
+                                    shape = CircleShape,
                                     color = when (index) {
-                                        0 -> androidx.compose.ui.graphics.Color(0xFFFFD700)
-                                        1 -> androidx.compose.ui.graphics.Color(0xFFC0C0C0)
-                                        2 -> androidx.compose.ui.graphics.Color(0xFFCD7F32)
-                                        else -> MaterialTheme.colorScheme.onSurfaceVariant
-                                    })
-                                Text(session.studentName, style = MaterialTheme.typography.bodyMedium)
+                                        0 -> Color(0xFFFFD700).copy(alpha = 0.2f)
+                                        1 -> Color(0xFFC0C0C0).copy(alpha = 0.2f)
+                                        2 -> Color(0xFFCD7F32).copy(alpha = 0.2f)
+                                        else -> MaterialTheme.colorScheme.surfaceVariant
+                                    },
+                                    modifier = Modifier.size(40.dp)
+                                ) {
+                                    Box(contentAlignment = Alignment.Center) {
+                                        Text(
+                                            "#${index + 1}",
+                                            style = MaterialTheme.typography.titleMedium,
+                                            fontWeight = FontWeight.ExtraBold,
+                                            color = when (index) {
+                                                0 -> Color(0xFFB8860B)
+                                                1 -> Color(0xFF708090)
+                                                2 -> Color(0xFF8B4513)
+                                                else -> MaterialTheme.colorScheme.onSurfaceVariant
+                                            }
+                                        )
+                                    }
+                                }
+                                Text(session.studentName, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
                             }
-                            Text("${session.score.toInt()} / ${session.maxScore.toInt()}",
-                                style = MaterialTheme.typography.titleMedium,
-                                color = MaterialTheme.colorScheme.primary)
+                            Surface(shape = RoundedCornerShape(12.dp), color = MaterialTheme.colorScheme.primaryContainer) {
+                                Text(
+                                    "${session.score.toInt()} / ${session.maxScore.toInt()}",
+                                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
+                                    style = MaterialTheme.typography.titleMedium,
+                                    fontWeight = FontWeight.ExtraBold,
+                                    color = MaterialTheme.colorScheme.primary
+                                )
+                            }
                         }
                     }
                 }
@@ -1167,13 +1516,20 @@ fun GradesTab(state: TeacherUiState, viewModel: TeacherViewModel, sectionId: Str
     var selStudent by remember { mutableStateOf<User?>(null) }
     var existingGrade by remember { mutableStateOf<Grade?>(null) }
 
-    LazyColumn(contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+    LazyColumn(
+        contentPadding = PaddingValues(horizontal = 24.dp, vertical = 24.dp),
+        verticalArrangement = Arrangement.spacedBy(20.dp)
+    ) {
         item {
-            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                Text("Assessments & Grades", style = MaterialTheme.typography.titleMedium)
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(
-                    "Design the assessment structure once for the section, then enter each student's marks.",
-                    style = MaterialTheme.typography.bodySmall,
+                    "Grades & Assessments",
+                    style = MaterialTheme.typography.displaySmall,
+                    fontWeight = FontWeight.ExtraBold
+                )
+                Text(
+                    "Configure assessment weights and manage student marks.",
+                    style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
@@ -1185,13 +1541,14 @@ fun GradesTab(state: TeacherUiState, viewModel: TeacherViewModel, sectionId: Str
                     modifier = Modifier
                         .fillMaxWidth()
                         .horizontalScroll(rememberScrollState()),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    horizontalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
                     subjects.forEach { (subId, subName) ->
                         FilterChip(
                             selected = selectedSubject?.first == subId,
                             onClick = { selectedSubjectId = subId },
-                            label = { Text(subName) }
+                            label = { Text(subName, modifier = Modifier.padding(vertical = 4.dp)) },
+                            shape = RoundedCornerShape(12.dp)
                         )
                     }
                 }
@@ -1201,13 +1558,15 @@ fun GradesTab(state: TeacherUiState, viewModel: TeacherViewModel, sectionId: Str
         if (selectedSubject != null) {
             item {
                 val totalWeight = templateItems.sumOf { it.maxScore }
-                Card(
+                Surface(
                     modifier = Modifier.fillMaxWidth(),
-                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer)
+                    shape = RoundedCornerShape(28.dp),
+                    color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.3f),
+                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.2f))
                 ) {
                     Column(
-                        modifier = Modifier.padding(14.dp),
-                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                        modifier = Modifier.padding(20.dp),
+                        verticalArrangement = Arrangement.spacedBy(16.dp)
                     ) {
                         Row(
                             modifier = Modifier.fillMaxWidth(),
@@ -1216,40 +1575,44 @@ fun GradesTab(state: TeacherUiState, viewModel: TeacherViewModel, sectionId: Str
                         ) {
                             Column(modifier = Modifier.weight(1f)) {
                                 Text(
-                                    "Section Assessment Design",
-                                    style = MaterialTheme.typography.titleSmall,
-                                    fontWeight = FontWeight.Bold
+                                    "Assessment Design",
+                                    style = MaterialTheme.typography.titleLarge,
+                                    fontWeight = FontWeight.ExtraBold
                                 )
                                 Text(
-                                    "${selectedSubject.second} • Total Weight: ${formatMark(totalWeight)}",
+                                    "${selectedSubject.second} • Total Weight: ${formatMark(totalWeight)} pts",
                                     style = MaterialTheme.typography.bodySmall,
-                                    color = MaterialTheme.colorScheme.onPrimaryContainer
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    fontWeight = FontWeight.Bold
                                 )
                             }
                             FilledTonalButton(
                                 onClick = { showDesignDialog = true },
-                                contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp)
+                                shape = RoundedCornerShape(12.dp),
+                                contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp)
                             ) {
-                                Icon(Icons.Default.Tune, contentDescription = null, modifier = Modifier.size(16.dp))
-                                Spacer(Modifier.width(6.dp))
-                                Text("Design")
+                                Icon(Icons.Default.Tune, contentDescription = null, modifier = Modifier.size(18.dp))
+                                Spacer(Modifier.width(8.dp))
+                                Text("Edit Weights")
                             }
                         }
                         Row(
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .horizontalScroll(rememberScrollState()),
-                            horizontalArrangement = Arrangement.spacedBy(6.dp)
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
                         ) {
                             templateItems.forEach { item ->
                                 Surface(
-                                    shape = RoundedCornerShape(8.dp),
-                                    color = MaterialTheme.colorScheme.surface.copy(alpha = 0.85f)
+                                    shape = RoundedCornerShape(10.dp),
+                                    color = MaterialTheme.colorScheme.surface,
+                                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
                                 ) {
                                     Text(
                                         "${item.name} (${formatMark(item.maxScore)})",
-                                        style = MaterialTheme.typography.labelSmall,
-                                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
+                                        style = MaterialTheme.typography.labelLarge,
+                                        fontWeight = FontWeight.Bold,
+                                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp)
                                     )
                                 }
                             }
@@ -1261,15 +1624,17 @@ fun GradesTab(state: TeacherUiState, viewModel: TeacherViewModel, sectionId: Str
 
         if (state.sectionStudents.isEmpty()) {
             item {
-                Card(
+                Surface(
                     modifier = Modifier.fillMaxWidth(),
-                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)
+                    shape = RoundedCornerShape(24.dp),
+                    color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.2f)
                 ) {
                     Text(
-                        "No students enrolled in this section yet.",
-                        modifier = Modifier.padding(16.dp),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                        "No students enrolled in this section.",
+                        modifier = Modifier.padding(32.dp),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        textAlign = TextAlign.Center
                     )
                 }
             }
@@ -1278,42 +1643,61 @@ fun GradesTab(state: TeacherUiState, viewModel: TeacherViewModel, sectionId: Str
                 val grade = state.grades.find {
                     it.studentId == student.uid && it.subjectId == selectedSubject.first
                 }
-                Card(modifier = Modifier.fillMaxWidth()) {
+                Surface(
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(24.dp),
+                    color = MaterialTheme.colorScheme.surface,
+                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.3f)),
+                    tonalElevation = 1.dp
+                ) {
                     Column(
-                        modifier = Modifier.padding(14.dp),
-                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                        modifier = Modifier.padding(20.dp),
+                        verticalArrangement = Arrangement.spacedBy(14.dp)
                     ) {
                         Row(
                             modifier = Modifier.fillMaxWidth(),
                             horizontalArrangement = Arrangement.SpaceBetween,
                             verticalAlignment = Alignment.CenterVertically
                         ) {
-                            Column(modifier = Modifier.weight(1f)) {
-                                Text(student.fullName, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
-                                if (student.studentId.isNotBlank()) {
-                                    Text(
-                                        student.studentId,
-                                        style = MaterialTheme.typography.labelSmall,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                                    )
+                            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                                Surface(shape = CircleShape, color = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.5f)) {
+                                    Icon(Icons.Default.Badge, null, modifier = Modifier.padding(8.dp).size(20.dp), tint = MaterialTheme.colorScheme.secondary)
+                                }
+                                Column {
+                                    Text(student.fullName, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.ExtraBold)
+                                    if (student.studentId.isNotBlank()) {
+                                        Text(
+                                            student.studentId,
+                                            style = MaterialTheme.typography.labelSmall,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                            fontWeight = FontWeight.Bold
+                                        )
+                                    }
                                 }
                             }
                             Row(
                                 verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(4.dp)
+                                horizontalArrangement = Arrangement.spacedBy(8.dp)
                             ) {
                                 if (grade != null) {
-                                    Text(
-                                        "${grade.value.toInt()}% (${grade.letterGrade})",
-                                        style = MaterialTheme.typography.labelLarge,
-                                        color = MaterialTheme.colorScheme.primary
-                                    )
+                                    Surface(shape = RoundedCornerShape(12.dp), color = MaterialTheme.colorScheme.primaryContainer) {
+                                        Text(
+                                            "${grade.value.toInt()}% (${grade.letterGrade})",
+                                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
+                                            style = MaterialTheme.typography.titleMedium,
+                                            fontWeight = FontWeight.ExtraBold,
+                                            color = MaterialTheme.colorScheme.primary
+                                        )
+                                    }
                                 }
-                                TextButton(onClick = {
-                                    selStudent = student
-                                    existingGrade = grade
-                                }) {
-                                    Text(if (grade != null) "Edit Marks" else "Enter Marks")
+                                FilledTonalIconButton(
+                                    onClick = {
+                                        selStudent = student
+                                        existingGrade = grade
+                                    },
+                                    shape = RoundedCornerShape(12.dp)
+                                ) {
+                                    Icon(if (grade != null) Icons.Default.Edit else Icons.Default.Add, null)
                                 }
                             }
                         }
@@ -1323,17 +1707,19 @@ fun GradesTab(state: TeacherUiState, viewModel: TeacherViewModel, sectionId: Str
                                 modifier = Modifier
                                     .fillMaxWidth()
                                     .horizontalScroll(rememberScrollState()),
-                                horizontalArrangement = Arrangement.spacedBy(6.dp)
+                                horizontalArrangement = Arrangement.spacedBy(8.dp)
                             ) {
                                 grade.assessments.forEach { item ->
                                     Surface(
-                                        shape = RoundedCornerShape(8.dp),
-                                        color = MaterialTheme.colorScheme.surfaceVariant
+                                        shape = RoundedCornerShape(10.dp),
+                                        color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.3f),
+                                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.3f))
                                     ) {
                                         Text(
-                                            "${item.name}: ${formatMark(item.score)}/${formatMark(item.maxScore)}",
-                                            style = MaterialTheme.typography.labelSmall,
-                                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
+                                            "${item.name}: ${formatMark(item.score)}",
+                                            style = MaterialTheme.typography.labelMedium,
+                                            fontWeight = FontWeight.Bold,
+                                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp)
                                         )
                                     }
                                 }
@@ -1421,74 +1807,86 @@ private fun SectionAssessmentDesignDialog(
 
     AlertDialog(
         onDismissRequest = onDismiss,
+        shape = RoundedCornerShape(28.dp),
         title = {
             Column {
-                Text("Design Section Assessments", style = MaterialTheme.typography.titleMedium)
+                Text("Design Section Assessments", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.ExtraBold)
                 Text(
-                    "$subjectName • Applies to all students in section",
+                    "$subjectName • Applies to all students",
                     style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    fontWeight = FontWeight.Bold
                 )
             }
         },
         text = {
             Column(
                 modifier = Modifier
-                    .heightIn(max = 420.dp)
+                    .heightIn(max = 480.dp)
                     .verticalScroll(rememberScrollState()),
-                verticalArrangement = Arrangement.spacedBy(8.dp)
+                verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
                 rows.forEachIndexed { idx, row ->
-                    Row(
+                    Surface(
                         modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        verticalAlignment = Alignment.CenterVertically
+                        shape = RoundedCornerShape(16.dp),
+                        color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.2f),
+                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.3f))
                     ) {
-                        OutlinedTextField(
-                            value = row.name,
-                            onValueChange = { rows[idx] = row.copy(name = it) },
-                            label = { Text("Assessment") },
-                            singleLine = true,
-                            modifier = Modifier.weight(1.4f)
-                        )
-                        OutlinedTextField(
-                            value = row.maxScoreText,
-                            onValueChange = { rows[idx] = row.copy(maxScoreText = it) },
-                            label = { Text("Max") },
-                            singleLine = true,
-                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-                            modifier = Modifier.weight(0.75f)
-                        )
-                        if (rows.size > 1) {
-                            IconButton(
-                                onClick = { rows.removeAt(idx) },
-                                modifier = Modifier.size(32.dp)
-                            ) {
-                                Icon(Icons.Default.Delete, contentDescription = "Remove", tint = MaterialTheme.colorScheme.error)
+                        Row(
+                            modifier = Modifier.padding(12.dp),
+                            horizontalArrangement = Arrangement.spacedBy(12.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            OutlinedTextField(
+                                value = row.name,
+                                onValueChange = { rows[idx] = row.copy(name = it) },
+                                label = { Text("Assessment") },
+                                singleLine = true,
+                                modifier = Modifier.weight(1.4f),
+                                shape = RoundedCornerShape(12.dp)
+                            )
+                            OutlinedTextField(
+                                value = row.maxScoreText,
+                                onValueChange = { rows[idx] = row.copy(maxScoreText = it) },
+                                label = { Text("Max") },
+                                singleLine = true,
+                                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                                modifier = Modifier.weight(0.75f),
+                                shape = RoundedCornerShape(12.dp)
+                            )
+                            if (rows.size > 1) {
+                                IconButton(
+                                    onClick = { rows.removeAt(idx) },
+                                    modifier = Modifier.size(40.dp)
+                                ) {
+                                    Icon(Icons.Default.Delete, contentDescription = "Remove", tint = MaterialTheme.colorScheme.error.copy(alpha = 0.7f))
+                                }
                             }
                         }
                     }
                 }
 
                 if (showAddForm) {
-                    Card(
-                        colors = CardDefaults.cardColors(
-                            containerColor = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.6f)
-                        )
+                    Surface(
+                        shape = RoundedCornerShape(20.dp),
+                        color = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.4f),
+                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.secondary.copy(alpha = 0.1f))
                     ) {
                         Column(
-                            modifier = Modifier.padding(10.dp),
-                            verticalArrangement = Arrangement.spacedBy(8.dp)
+                            modifier = Modifier.padding(16.dp),
+                            verticalArrangement = Arrangement.spacedBy(12.dp)
                         ) {
-                            Text("Add Assessment Component", style = MaterialTheme.typography.labelLarge)
+                            Text("Add Component", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
                             Row(
                                 modifier = Modifier.horizontalScroll(rememberScrollState()),
-                                horizontalArrangement = Arrangement.spacedBy(6.dp)
+                                horizontalArrangement = Arrangement.spacedBy(8.dp)
                             ) {
                                 listOf("Quiz", "Lab Exam", "Project", "Test", "Presentation").forEach { preset ->
                                     AssistChip(
                                         onClick = { newName = preset },
-                                        label = { Text(preset) }
+                                        label = { Text(preset) },
+                                        shape = RoundedCornerShape(10.dp)
                                     )
                                 }
                             }
@@ -1498,7 +1896,8 @@ private fun SectionAssessmentDesignDialog(
                                     onValueChange = { newName = it },
                                     label = { Text("Name") },
                                     singleLine = true,
-                                    modifier = Modifier.weight(1.4f)
+                                    modifier = Modifier.weight(1.4f),
+                                    shape = RoundedCornerShape(12.dp)
                                 )
                                 OutlinedTextField(
                                     value = newMax,
@@ -1506,11 +1905,13 @@ private fun SectionAssessmentDesignDialog(
                                     label = { Text("Max") },
                                     singleLine = true,
                                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-                                    modifier = Modifier.weight(0.8f)
+                                    modifier = Modifier.weight(0.8f),
+                                    shape = RoundedCornerShape(12.dp)
                                 )
                             }
-                            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
+                            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End, verticalAlignment = Alignment.CenterVertically) {
                                 TextButton(onClick = { showAddForm = false }) { Text("Cancel") }
+                                Spacer(Modifier.width(8.dp))
                                 Button(
                                     onClick = {
                                         val trimmed = newName.trim()
@@ -1521,7 +1922,8 @@ private fun SectionAssessmentDesignDialog(
                                             showAddForm = false
                                         }
                                     },
-                                    enabled = newName.isNotBlank() && (newMax.toDoubleOrNull() ?: 0.0) > 0.0
+                                    enabled = newName.isNotBlank() && (newMax.toDoubleOrNull() ?: 0.0) > 0.0,
+                                    shape = RoundedCornerShape(12.dp)
                                 ) { Text("Add") }
                             }
                         }
@@ -1529,29 +1931,31 @@ private fun SectionAssessmentDesignDialog(
                 } else {
                     OutlinedButton(
                         onClick = { showAddForm = true },
-                        modifier = Modifier.fillMaxWidth()
+                        modifier = Modifier.fillMaxWidth().height(56.dp),
+                        shape = RoundedCornerShape(14.dp)
                     ) {
-                        Icon(Icons.Default.Add, contentDescription = null, modifier = Modifier.size(18.dp))
-                        Spacer(Modifier.width(6.dp))
-                        Text("Add Assessment (Quiz, Lab Exam, etc.)")
+                        Icon(Icons.Default.Add, contentDescription = null, modifier = Modifier.size(20.dp))
+                        Spacer(Modifier.width(12.dp))
+                        Text("Add Assessment Component")
                     }
                 }
 
-                Card(
-                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer)
+                Surface(
+                    shape = RoundedCornerShape(16.dp),
+                    color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.7f)
                 ) {
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(12.dp),
+                            .padding(16.dp),
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Text("Total Weight", style = MaterialTheme.typography.labelLarge)
+                        Text("Total Weight", style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold)
                         Text(
                             "${formatMark(totalWeight)} pts",
-                            style = MaterialTheme.typography.titleMedium,
-                            fontWeight = FontWeight.Bold,
+                            style = MaterialTheme.typography.titleLarge,
+                            fontWeight = FontWeight.ExtraBold,
                             color = MaterialTheme.colorScheme.primary
                         )
                     }
@@ -1568,17 +1972,15 @@ private fun SectionAssessmentDesignDialog(
                     }
                     if (valid.isNotEmpty()) onSave(valid)
                 },
-                enabled = !isLoading && totalWeight > 0.0 && rows.any { it.name.isNotBlank() }
+                enabled = !isLoading && totalWeight > 0.0 && rows.any { it.name.isNotBlank() },
+                shape = RoundedCornerShape(14.dp),
+                modifier = Modifier.height(48.dp)
             ) {
                 if (isLoading) {
-                    CircularProgressIndicator(
-                        modifier = Modifier.size(18.dp),
-                        color = MaterialTheme.colorScheme.onPrimary,
-                        strokeWidth = 2.dp
-                    )
-                    Spacer(Modifier.width(6.dp))
+                    CircularProgressIndicator(modifier = Modifier.size(18.dp), color = MaterialTheme.colorScheme.onPrimary, strokeWidth = 2.dp)
+                    Spacer(Modifier.width(8.dp))
                 }
-                Text("Save Design")
+                Text("Save Changes")
             }
         },
         dismissButton = {
@@ -1623,22 +2025,24 @@ private fun StudentMarksDialog(
 
     AlertDialog(
         onDismissRequest = onDismiss,
+        shape = RoundedCornerShape(28.dp),
         title = {
             Column {
-                Text(studentName, style = MaterialTheme.typography.titleMedium)
+                Text(studentName, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.ExtraBold)
                 Text(
                     subjectName,
                     style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    fontWeight = FontWeight.Bold
                 )
             }
         },
         text = {
             Column(
                 modifier = Modifier
-                    .heightIn(max = 380.dp)
+                    .heightIn(max = 440.dp)
                     .verticalScroll(rememberScrollState()),
-                verticalArrangement = Arrangement.spacedBy(8.dp)
+                verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
                 templateItems.forEachIndexed { idx, item ->
                     OutlinedTextField(
@@ -1647,31 +2051,34 @@ private fun StudentMarksDialog(
                         label = { Text("${item.name} (out of ${formatMark(item.maxScore)})") },
                         singleLine = true,
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-                        modifier = Modifier.fillMaxWidth()
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = RoundedCornerShape(14.dp)
                     )
                 }
 
-                Card(
-                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer)
+                Surface(
+                    shape = RoundedCornerShape(20.dp),
+                    color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.7f)
                 ) {
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(12.dp),
+                            .padding(16.dp),
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Column {
-                            Text("Total Score", style = MaterialTheme.typography.labelLarge)
+                            Text("Overall Result", style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold)
                             Text(
                                 "${formatMark(totalEarned)} / ${formatMark(totalMax)}",
-                                style = MaterialTheme.typography.bodySmall
+                                style = MaterialTheme.typography.bodySmall,
+                                fontWeight = FontWeight.Medium
                             )
                         }
                         Text(
                             "${percentage.toInt()}% ($letter)",
-                            style = MaterialTheme.typography.titleMedium,
-                            fontWeight = FontWeight.Bold,
+                            style = MaterialTheme.typography.headlineSmall,
+                            fontWeight = FontWeight.ExtraBold,
                             color = MaterialTheme.colorScheme.primary
                         )
                     }
@@ -1681,15 +2088,13 @@ private fun StudentMarksDialog(
         confirmButton = {
             Button(
                 onClick = { onSave(percentage, parsedItems) },
-                enabled = !isLoading && totalMax > 0.0
+                enabled = !isLoading && totalMax > 0.0,
+                shape = RoundedCornerShape(14.dp),
+                modifier = Modifier.height(48.dp)
             ) {
                 if (isLoading) {
-                    CircularProgressIndicator(
-                        modifier = Modifier.size(18.dp),
-                        color = MaterialTheme.colorScheme.onPrimary,
-                        strokeWidth = 2.dp
-                    )
-                    Spacer(Modifier.width(6.dp))
+                    CircularProgressIndicator(modifier = Modifier.size(18.dp), color = MaterialTheme.colorScheme.onPrimary, strokeWidth = 2.dp)
+                    Spacer(Modifier.width(8.dp))
                 }
                 Text("Save Marks")
             }

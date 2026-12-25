@@ -154,37 +154,38 @@ private fun ChatInbox(
         Column(modifier = Modifier.fillMaxSize()) {
             Surface(
                 modifier = Modifier.fillMaxWidth(),
-                color = MaterialTheme.colorScheme.primaryContainer
+                color = MaterialTheme.colorScheme.primaryContainer,
+                shape = RoundedCornerShape(bottomStart = 32.dp, bottomEnd = 32.dp)
             ) {
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(horizontal = 20.dp, vertical = 18.dp),
+                        .padding(horizontal = 24.dp, vertical = 24.dp),
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Column {
                         Text(
                             "Messages",
-                            style = MaterialTheme.typography.headlineSmall,
-                            fontWeight = FontWeight.Bold
+                            style = MaterialTheme.typography.displaySmall,
+                            fontWeight = FontWeight.ExtraBold
                         )
                         Text(
                             if (unreadCount == 0) "Your conversations"
                             else "$unreadCount unread ${if (unreadCount == 1) "message" else "messages"}",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                            style = MaterialTheme.typography.titleMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.8f)
                         )
                     }
                     Surface(
-                        shape = RoundedCornerShape(14.dp),
+                        shape = RoundedCornerShape(16.dp),
                         color = MaterialTheme.colorScheme.primary
                     ) {
                         Icon(
                             Icons.Default.ChatBubble,
                             contentDescription = null,
                             tint = MaterialTheme.colorScheme.onPrimary,
-                            modifier = Modifier.padding(10.dp)
+                            modifier = Modifier.padding(12.dp)
                         )
                     }
                 }
@@ -198,9 +199,10 @@ private fun ChatInbox(
                     onValueChange = { threadQuery = it },
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(horizontal = 16.dp, vertical = 10.dp),
+                        .padding(horizontal = 24.dp, vertical = 12.dp),
                     placeholder = { Text("Search conversations") },
                     singleLine = true,
+                    shape = RoundedCornerShape(20.dp),
                     leadingIcon = { Icon(Icons.Default.Search, contentDescription = "Search") },
                     trailingIcon = {
                         if (threadQuery.isNotBlank()) {
@@ -221,7 +223,7 @@ private fun ChatInbox(
                             horizontalAlignment = Alignment.CenterHorizontally,
                             verticalArrangement = Arrangement.spacedBy(8.dp)
                         ) {
-                            Text("No matching conversations", style = MaterialTheme.typography.titleSmall)
+                            Text("No matching conversations", style = MaterialTheme.typography.titleMedium)
                             TextButton(onClick = { threadQuery = "" }) {
                                 Text("Clear search")
                             }
@@ -230,8 +232,8 @@ private fun ChatInbox(
                 } else {
                     LazyColumn(
                         modifier = Modifier.fillMaxSize(),
-                        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 6.dp),
-                        verticalArrangement = Arrangement.spacedBy(10.dp)
+                        contentPadding = PaddingValues(horizontal = 24.dp, vertical = 8.dp),
+                        verticalArrangement = Arrangement.spacedBy(16.dp)
                     ) {
                         items(filteredThreads, key = { it.id }) { thread ->
                             val otherId = thread.participantIds.firstOrNull { it != currentUserId }.orEmpty()
@@ -275,17 +277,18 @@ private fun ChatThreadCard(
 ) {
     ElevatedCard(
         modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(18.dp),
-        onClick = onClick
+        shape = RoundedCornerShape(24.dp),
+        onClick = onClick,
+        elevation = CardDefaults.elevatedCardElevation(defaultElevation = 2.dp)
     ) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(14.dp),
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
+                .padding(16.dp),
+            horizontalArrangement = Arrangement.spacedBy(16.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            UserAvatar(name = name, size = 48.dp)
+            UserAvatar(name = name, size = 56.dp)
 
             Column(
                 modifier = Modifier.weight(1f),
@@ -299,12 +302,12 @@ private fun ChatThreadCard(
                     Text(
                         name,
                         modifier = Modifier.weight(1f),
-                        style = MaterialTheme.typography.titleSmall,
-                        fontWeight = if (unreadCount > 0) FontWeight.Bold else FontWeight.Medium
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = if (unreadCount > 0) FontWeight.ExtraBold else FontWeight.Bold
                     )
                     Text(
                         chatTime(lastMessageAt),
-                        style = MaterialTheme.typography.labelSmall,
+                        style = MaterialTheme.typography.labelMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
@@ -316,17 +319,25 @@ private fun ChatThreadCard(
                     Text(
                         lastMessage.ifBlank { "No messages yet" },
                         modifier = Modifier.weight(1f),
-                        style = MaterialTheme.typography.bodySmall,
+                        style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         maxLines = 1
                     )
                     if (unreadCount > 0) {
                         Spacer(Modifier.width(8.dp))
-                        Badge(
-                            containerColor = MaterialTheme.colorScheme.primary,
-                            contentColor = MaterialTheme.colorScheme.onPrimary
+                        Surface(
+                            shape = CircleShape,
+                            color = MaterialTheme.colorScheme.primary,
+                            modifier = Modifier.size(24.dp)
                         ) {
-                            Text(unreadCount.toString())
+                            Box(contentAlignment = Alignment.Center) {
+                                Text(
+                                    unreadCount.toString(),
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = MaterialTheme.colorScheme.onPrimary,
+                                    fontWeight = FontWeight.Bold
+                                )
+                            }
                         }
                     }
                 }
@@ -340,41 +351,46 @@ private fun EmptyChatInbox(onNewConversation: () -> Unit) {
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .padding(32.dp),
+            .padding(24.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center
     ) {
         Surface(
-            shape = RoundedCornerShape(20.dp),
-            color = MaterialTheme.colorScheme.primaryContainer
+            shape = RoundedCornerShape(32.dp),
+            color = MaterialTheme.colorScheme.primaryContainer,
+            modifier = Modifier.size(120.dp)
         ) {
-            Icon(
-                Icons.Default.ChatBubbleOutline,
-                contentDescription = null,
-                tint = MaterialTheme.colorScheme.primary,
-                modifier = Modifier
-                    .size(72.dp)
-                    .padding(18.dp)
-            )
+            Box(contentAlignment = Alignment.Center) {
+                Icon(
+                    Icons.Default.ChatBubbleOutline,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.size(48.dp)
+                )
+            }
         }
-        Spacer(Modifier.height(16.dp))
+        Spacer(Modifier.height(24.dp))
         Text(
             "No conversations yet",
-            style = MaterialTheme.typography.titleMedium,
-            fontWeight = FontWeight.Bold
+            style = MaterialTheme.typography.titleLarge,
+            fontWeight = FontWeight.ExtraBold
         )
-        Spacer(Modifier.height(6.dp))
+        Spacer(Modifier.height(12.dp))
         Text(
             "Start a conversation with a teacher, student, or class representative.",
-            style = MaterialTheme.typography.bodySmall,
+            style = MaterialTheme.typography.bodyLarge,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             textAlign = TextAlign.Center
         )
-        Spacer(Modifier.height(16.dp))
-        FilledTonalButton(onClick = onNewConversation) {
+        Spacer(Modifier.height(32.dp))
+        Button(
+            onClick = onNewConversation,
+            shape = RoundedCornerShape(20.dp),
+            modifier = Modifier.height(56.dp).fillMaxWidth(0.8f)
+        ) {
             Icon(Icons.Default.Edit, contentDescription = null)
-            Spacer(Modifier.width(8.dp))
-            Text("Start a conversation")
+            Spacer(Modifier.width(12.dp))
+            Text("Start a conversation", style = MaterialTheme.typography.titleSmall)
         }
     }
 }
@@ -395,14 +411,15 @@ private fun ConversationScreen(
     Column(modifier = Modifier.fillMaxSize()) {
         Surface(
             modifier = Modifier.fillMaxWidth(),
-            color = MaterialTheme.colorScheme.primary
+            color = MaterialTheme.colorScheme.primary,
+            shape = RoundedCornerShape(bottomStart = 32.dp, bottomEnd = 32.dp)
         ) {
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 8.dp, vertical = 10.dp),
+                    .padding(horizontal = 16.dp, vertical = 16.dp),
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                horizontalArrangement = Arrangement.spacedBy(12.dp)
             ) {
                 IconButton(onClick = onBack) {
                     Icon(
@@ -413,21 +430,21 @@ private fun ConversationScreen(
                 }
                 UserAvatar(
                     name = otherName,
-                    size = 42.dp,
-                    containerColor = MaterialTheme.colorScheme.onPrimary.copy(alpha = 0.16f),
+                    size = 48.dp,
+                    containerColor = MaterialTheme.colorScheme.onPrimary.copy(alpha = 0.2f),
                     contentColor = MaterialTheme.colorScheme.onPrimary
                 )
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
                         otherName,
-                        style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.Bold,
+                        style = MaterialTheme.typography.titleLarge,
+                        fontWeight = FontWeight.ExtraBold,
                         color = MaterialTheme.colorScheme.onPrimary
                     )
                     Text(
-                        "Conversation",
-                        style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.onPrimary.copy(alpha = 0.76f)
+                        "Online",
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.onPrimary.copy(alpha = 0.8f)
                     )
                 }
             }
@@ -437,34 +454,43 @@ private fun ConversationScreen(
             state = listState,
             modifier = Modifier
                 .weight(1f)
-                .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.38f)),
-            contentPadding = PaddingValues(horizontal = 16.dp, vertical = 20.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp)
+                .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.2f)),
+            contentPadding = PaddingValues(horizontal = 24.dp, vertical = 24.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             if (messages.isEmpty()) {
                 item {
                     Column(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(vertical = 48.dp),
+                            .padding(vertical = 64.dp),
                         horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                        verticalArrangement = Arrangement.spacedBy(12.dp)
                     ) {
-                        Icon(
-                            Icons.Default.WavingHand,
-                            contentDescription = null,
-                            tint = MaterialTheme.colorScheme.primary,
-                            modifier = Modifier.size(36.dp)
-                        )
+                        Surface(
+                            shape = CircleShape,
+                            color = MaterialTheme.colorScheme.primaryContainer,
+                            modifier = Modifier.size(80.dp)
+                        ) {
+                            Box(contentAlignment = Alignment.Center) {
+                                Icon(
+                                    Icons.Default.WavingHand,
+                                    contentDescription = null,
+                                    tint = MaterialTheme.colorScheme.primary,
+                                    modifier = Modifier.size(40.dp)
+                                )
+                            }
+                        }
                         Text(
                             "Start the conversation",
-                            style = MaterialTheme.typography.titleSmall,
-                            fontWeight = FontWeight.Medium
+                            style = MaterialTheme.typography.titleLarge,
+                            fontWeight = FontWeight.ExtraBold
                         )
                         Text(
-                            "Send the first message below.",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                            "Send the first message below to say hello.",
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            textAlign = TextAlign.Center
                         )
                     }
                 }
@@ -483,14 +509,14 @@ private fun ConversationScreen(
                 .fillMaxWidth()
                 .imePadding()
                 .navigationBarsPadding(),
-            tonalElevation = 4.dp,
-            shadowElevation = 8.dp
+            tonalElevation = 2.dp,
+            shadowElevation = 0.dp
         ) {
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 12.dp, vertical = 10.dp),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    .padding(horizontal = 16.dp, vertical = 12.dp),
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
                 verticalAlignment = Alignment.Bottom
             ) {
                 OutlinedTextField(
@@ -498,8 +524,12 @@ private fun ConversationScreen(
                     onValueChange = onMessageTextChange,
                     modifier = Modifier.weight(1f),
                     placeholder = { Text("Type a message") },
-                    shape = RoundedCornerShape(20.dp),
+                    shape = RoundedCornerShape(24.dp),
                     maxLines = 4,
+                    colors = OutlinedTextFieldDefaults.colors(
+                        focusedContainerColor = MaterialTheme.colorScheme.surface,
+                        unfocusedContainerColor = MaterialTheme.colorScheme.surface
+                    ),
                     keyboardOptions = KeyboardOptions(imeAction = ImeAction.Send),
                     keyboardActions = KeyboardActions(
                         onSend = {
@@ -513,7 +543,8 @@ private fun ConversationScreen(
                 FilledIconButton(
                     onClick = onSend,
                     enabled = messageText.trim().isNotBlank(),
-                    modifier = Modifier.size(52.dp),
+                    modifier = Modifier.size(56.dp),
+                    shape = RoundedCornerShape(20.dp),
                     colors = IconButtonDefaults.filledIconButtonColors(
                         containerColor = MaterialTheme.colorScheme.primary,
                         contentColor = MaterialTheme.colorScheme.onPrimary
@@ -534,10 +565,10 @@ private fun MessageBubble(message: ChatMessage, isCurrentUser: Boolean) {
     ) {
         Surface(
             shape = RoundedCornerShape(
-                topStart = 18.dp,
-                topEnd = 18.dp,
-                bottomStart = if (isCurrentUser) 18.dp else 4.dp,
-                bottomEnd = if (isCurrentUser) 4.dp else 18.dp
+                topStart = 24.dp,
+                topEnd = 24.dp,
+                bottomStart = if (isCurrentUser) 24.dp else 4.dp,
+                bottomEnd = if (isCurrentUser) 4.dp else 24.dp
             ),
             color = if (isCurrentUser) {
                 MaterialTheme.colorScheme.primary
@@ -549,12 +580,12 @@ private fun MessageBubble(message: ChatMessage, isCurrentUser: Boolean) {
             Column(
                 modifier = Modifier
                     .widthIn(max = 280.dp)
-                    .padding(horizontal = 14.dp, vertical = 10.dp),
+                    .padding(horizontal = 16.dp, vertical = 12.dp),
                 verticalArrangement = Arrangement.spacedBy(4.dp)
             ) {
                 Text(
                     message.message,
-                    style = MaterialTheme.typography.bodyMedium,
+                    style = MaterialTheme.typography.bodyLarge,
                     color = if (isCurrentUser) {
                         MaterialTheme.colorScheme.onPrimary
                     } else {
@@ -570,7 +601,7 @@ private fun MessageBubble(message: ChatMessage, isCurrentUser: Boolean) {
                         messageTime(message.timestamp),
                         style = MaterialTheme.typography.labelSmall,
                         color = if (isCurrentUser) {
-                            MaterialTheme.colorScheme.onPrimary.copy(alpha = 0.72f)
+                            MaterialTheme.colorScheme.onPrimary.copy(alpha = 0.8f)
                         } else {
                             MaterialTheme.colorScheme.onSurfaceVariant
                         }
@@ -638,13 +669,14 @@ private fun NewConversationDialog(
     val distinctUsers = remember(users) { users.distinctBy { it.uid } }
     AlertDialog(
         onDismissRequest = onDismiss,
-        icon = { Icon(Icons.Default.PersonAdd, contentDescription = null) },
-        title = { Text("New conversation") },
+        icon = { Icon(Icons.Default.PersonAdd, contentDescription = null, tint = MaterialTheme.colorScheme.primary) },
+        title = { Text("New conversation", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.ExtraBold) },
+        shape = RoundedCornerShape(28.dp),
         text = {
             if (distinctUsers.isEmpty()) {
                 Text(
                     "No users are available to message right now.",
-                    style = MaterialTheme.typography.bodyMedium,
+                    style = MaterialTheme.typography.bodyLarge,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             } else {
@@ -653,41 +685,42 @@ private fun NewConversationDialog(
                         .fillMaxWidth()
                         .heightIn(max = 420.dp)
                         .verticalScroll(rememberScrollState()),
-                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                    verticalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
                     distinctUsers.forEach { user ->
                         ElevatedCard(
                             modifier = Modifier.fillMaxWidth(),
-                            shape = RoundedCornerShape(14.dp),
-                            onClick = { onUserSelected(user) }
+                            shape = RoundedCornerShape(20.dp),
+                            onClick = { onUserSelected(user) },
+                            elevation = CardDefaults.elevatedCardElevation(defaultElevation = 2.dp)
                         ) {
                             Row(
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .padding(12.dp),
-                                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                                    .padding(16.dp),
+                                horizontalArrangement = Arrangement.spacedBy(16.dp),
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
-                                UserAvatar(name = user.fullName, size = 42.dp)
+                                UserAvatar(name = user.fullName, size = 48.dp)
                                 Column(modifier = Modifier.weight(1f)) {
                                     Text(
                                         user.fullName.ifBlank { "User" },
-                                        style = MaterialTheme.typography.titleSmall,
-                                        fontWeight = FontWeight.Medium
+                                        style = MaterialTheme.typography.titleMedium,
+                                        fontWeight = FontWeight.Bold
                                     )
                                     Text(
                                         user.role.value.replace("_", " ")
                                             .replaceFirstChar {
                                                 if (it.isLowerCase()) it.titlecase(Locale.getDefault()) else it.toString()
                                             },
-                                        style = MaterialTheme.typography.bodySmall,
+                                        style = MaterialTheme.typography.bodyMedium,
                                         color = MaterialTheme.colorScheme.onSurfaceVariant
                                     )
                                 }
                                 Icon(
                                     Icons.Default.ChevronRight,
                                     contentDescription = null,
-                                    tint = MaterialTheme.colorScheme.onSurfaceVariant
+                                    tint = MaterialTheme.colorScheme.primary
                                 )
                             }
                         }
@@ -697,7 +730,7 @@ private fun NewConversationDialog(
         },
         confirmButton = {
             TextButton(onClick = onDismiss) {
-                Text("Cancel")
+                Text("Cancel", fontWeight = FontWeight.Bold)
             }
         }
     )

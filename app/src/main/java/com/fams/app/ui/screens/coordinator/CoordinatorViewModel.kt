@@ -2,7 +2,6 @@ package com.fams.app.ui.screens.coordinator
 
 import android.content.Context
 import android.net.Uri
-import androidx.compose.ui.geometry.isEmpty
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
@@ -28,7 +27,6 @@ import com.fams.app.domain.model.TeacherAttendanceRecord
 import com.fams.app.domain.model.TeacherSubject
 import com.fams.app.domain.model.User
 import com.fams.app.domain.model.UserRole
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -158,12 +156,12 @@ class CoordinatorViewModel(
             }
 
             val pendingComplaints = try {
-                val snap = firestore?.collection("complaints")?.whereEqualTo("status", "open")?.get()?.await()
+                val snap = firestore.collection("complaints").whereEqualTo("status", "open").get().await()
                 snap?.size() ?: 0
             } catch (_: Exception) { 0 }
 
             val allAttendanceRecords = try {
-                val snap = firestore?.collection("attendance")?.get()?.await()
+                val snap = firestore.collection("attendance").get().await()
                 snap?.documents?.map { doc ->
                     AttendanceRecord(
                         id = doc.id,
@@ -185,7 +183,7 @@ class CoordinatorViewModel(
                 .filter { it.isAtRisk }
 
             val maxStudentsPerSection = try {
-                val doc = firestore?.collection("config")?.document("sections")?.get()?.await()
+                val doc = firestore.collection("config").document("sections").get().await()
                 (doc?.getLong("maxStudentsPerSection") ?: 30L).toInt()
             } catch (_: Exception) { 30 }
 
@@ -294,7 +292,7 @@ class CoordinatorViewModel(
             val state = _uiState.value
             return state.students.filter { student ->
                 val matchesSearch = student.fullName.contains(state.searchQuery, ignoreCase = true) ||
-                        (student.studentId?.contains(state.searchQuery, ignoreCase = true) == true)
+                        (student.studentId.contains(state.searchQuery, ignoreCase = true))
 
                 val matchesSection = if (state.selectedSectionId == "All") true
                 else student.sectionId == state.selectedSectionId
@@ -480,7 +478,6 @@ class CoordinatorViewModel(
                 val fullSections = streamStudents.size / maxCapacity
                 val remainder = streamStudents.size % maxCapacity
                 val neededCount = when {
-                    streamStudents.isEmpty() -> 0
                     fullSections == 0 -> 1
                     remainder > 0 && remainder * 2 < maxCapacity -> fullSections
                     remainder > 0 -> fullSections + 1
@@ -537,8 +534,8 @@ class CoordinatorViewModel(
             _uiState.value = _uiState.value.copy(maxStudentsPerSection = max, isLoading = true)
             try {
                 com.fams.app.di.FirebaseModule.firestore
-                    ?.collection("config")?.document("sections")
-                    ?.set(mapOf("maxStudentsPerSection" to max))?.await()
+                    .collection("config").document("sections")
+                    .set(mapOf("maxStudentsPerSection" to max)).await()
             } catch (_: Exception) {}
             _uiState.value = _uiState.value.copy(isLoading = false)
         }
@@ -633,11 +630,13 @@ class CoordinatorViewModel(
                 }
                 if (eligibleSections.isEmpty()) continue
 
+                // Balanced Distribution: For each student, pick the least-loaded section that has capacity.
                 val remaining = mutableListOf<User>()
                 for (student in poolStudents) {
-                    val target = eligibleSections.firstOrNull {
-                        (sectionFill[it.id] ?: 0) < it.maxCapacity
-                    }
+                    val target = eligibleSections
+                        .filter { (sectionFill[it.id] ?: 0) < it.maxCapacity }
+                        .minByOrNull { sectionFill[it.id] ?: 0 }
+                    
                     if (target != null) {
                         sectionFill[target.id] = (sectionFill[target.id] ?: 0) + 1
                         plannedAssignments.add(student.uid to target)
@@ -649,13 +648,14 @@ class CoordinatorViewModel(
                 if (remaining.isNotEmpty()) {
                     val refMax = eligibleSections.maxOf { it.maxCapacity }.coerceAtLeast(1)
                     if (remaining.size * 2 < refMax) {
-                        var rrIndex = 0
+                        // Distribute remaining students across all eligible sections to keep them balanced
                         for (student in remaining) {
-                            val target = eligibleSections[rrIndex % eligibleSections.size]
-                            sectionFill[target.id] = (sectionFill[target.id] ?: 0) + 1
-                            plannedAssignments.add(student.uid to target)
-                            rrIndex++
-                            roundRobinCount++
+                            val target = eligibleSections.minByOrNull { sectionFill[it.id] ?: 0 }
+                            if (target != null) {
+                                sectionFill[target.id] = (sectionFill[target.id] ?: 0) + 1
+                                plannedAssignments.add(student.uid to target)
+                                roundRobinCount++
+                            }
                         }
                     }
                 }

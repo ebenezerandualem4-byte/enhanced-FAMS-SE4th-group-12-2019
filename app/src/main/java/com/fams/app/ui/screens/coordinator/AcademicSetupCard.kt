@@ -1,5 +1,6 @@
 package com.fams.app.ui.screens.coordinator
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.*
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.CheckCircle
@@ -12,7 +13,12 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 
 @Composable
 fun AcademicSetupCard(
@@ -80,10 +86,15 @@ fun AcademicSetupCard(
     )
     val completedCount = steps.count { it.complete }
 
-    Card(modifier = Modifier.fillMaxWidth()) {
+    Surface(
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(24.dp),
+        color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.3f),
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.2f))
+    ) {
         Column(
-            modifier = Modifier.padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp)
+            modifier = Modifier.padding(20.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -91,85 +102,138 @@ fun AcademicSetupCard(
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
                 Column(modifier = Modifier.weight(1f)) {
-                    Text("Academic setup", style = MaterialTheme.typography.titleMedium)
                     Text(
-                        "Complete the term, stream, and course setup before enrolling students.",
-                        style = MaterialTheme.typography.bodySmall,
+                        "Academic Setup",
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.ExtraBold
+                    )
+                    Text(
+                        "Complete term, stream, and course setup.",
+                        style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
-                Text(
-                    "$completedCount/${steps.size}",
-                    style = MaterialTheme.typography.labelLarge,
-                    color = MaterialTheme.colorScheme.primary
-                )
+                Surface(
+                    color = MaterialTheme.colorScheme.primary.copy(alpha = 0.1f),
+                    shape = RoundedCornerShape(12.dp)
+                ) {
+                    Text(
+                        "$completedCount/${steps.size}",
+                        style = MaterialTheme.typography.labelLarge,
+                        fontWeight = FontWeight.ExtraBold,
+                        color = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
+                    )
+                }
             }
             LinearProgressIndicator(
                 progress = { completedCount.toFloat() / steps.size },
-                modifier = Modifier.fillMaxWidth()
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(8.dp),
+                color = MaterialTheme.colorScheme.primary,
+                trackColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.1f),
+                strokeCap = StrokeCap.Round
             )
+            
+            Spacer(modifier = Modifier.height(4.dp))
+
             if (showAllSteps) {
                 steps.forEach { step ->
-                    Row(
+                    Surface(
                         modifier = Modifier.fillMaxWidth(),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(10.dp)
+                        color = if (step.complete) Color.Transparent else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.2f),
+                        shape = RoundedCornerShape(24.dp)
                     ) {
-                        Icon(
-                            imageVector = if (step.complete) Icons.Default.CheckCircle
-                            else Icons.Default.RadioButtonUnchecked,
-                            contentDescription = if (step.complete) "Complete" else "Incomplete",
-                            tint = if (step.complete) MaterialTheme.colorScheme.primary
-                            else MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                        Column(modifier = Modifier.weight(1f)) {
-                            Text(step.title, style = MaterialTheme.typography.bodyMedium)
-                            Text(
-                                step.description,
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(vertical = 12.dp, horizontal = 4.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(12.dp)
+                        ) {
+                            Icon(
+                                imageVector = if (step.complete) Icons.Default.CheckCircle
+                                else Icons.Default.RadioButtonUnchecked,
+                                contentDescription = if (step.complete) "Complete" else "Incomplete",
+                                tint = if (step.complete) Color(0xFF2E7D32)
+                                else MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier.size(24.dp)
                             )
-                        }
-                        TextButton(onClick = { onNavigate(step.action) }) {
-                            Text(if (step.complete) "Review" else "Open")
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text(
+                                    step.title,
+                                    style = MaterialTheme.typography.bodyLarge,
+                                    fontWeight = if (step.complete) FontWeight.Medium else FontWeight.ExtraBold,
+                                    color = if (step.complete) MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f) else MaterialTheme.colorScheme.onSurface
+                                )
+                            }
+                            TextButton(
+                                onClick = { onNavigate(step.action) },
+                                contentPadding = PaddingValues(horizontal = 12.dp, vertical = 4.dp)
+                            ) {
+                                Text(
+                                    if (step.complete) "Review" else "Open",
+                                    fontWeight = FontWeight.ExtraBold
+                                )
+                            }
                         }
                     }
                 }
             } else {
                 val nextStep = steps.firstOrNull { !it.complete } ?: steps.first()
-                Row(
+                Surface(
                     modifier = Modifier.fillMaxWidth(),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                    color = MaterialTheme.colorScheme.primary.copy(alpha = 0.1f),
+                    shape = RoundedCornerShape(24.dp)
                 ) {
-                    Icon(
-                        imageVector = if (completedCount == steps.size) Icons.Default.CheckCircle
-                        else Icons.Default.RadioButtonUnchecked,
-                        contentDescription = null,
-                        tint = MaterialTheme.colorScheme.primary
-                    )
-                    Column(modifier = Modifier.weight(1f)) {
-                        Text(
-                            if (completedCount == steps.size) "Setup complete" else "Next: ${nextStep.title}",
-                            style = MaterialTheme.typography.bodyMedium
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(16.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(12.dp)
+                    ) {
+                        Icon(
+                            imageVector = if (completedCount == steps.size) Icons.Default.CheckCircle
+                            else Icons.Default.RadioButtonUnchecked,
+                            contentDescription = null,
+                            tint = if (completedCount == steps.size) Color(0xFF2E7D32) else MaterialTheme.colorScheme.primary,
+                            modifier = Modifier.size(28.dp)
                         )
-                        Text(
-                            if (completedCount == steps.size) "Review any setup item."
-                            else nextStep.description,
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                    }
-                    TextButton(onClick = { onNavigate(nextStep.action) }) {
-                        Text(if (completedCount == steps.size) "Review" else "Open")
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                if (completedCount == steps.size) "Setup Complete" else "Next: ${nextStep.title}",
+                                style = MaterialTheme.typography.titleSmall,
+                                fontWeight = FontWeight.ExtraBold
+                            )
+                            Text(
+                                if (completedCount == steps.size) "Everything is set up correctly."
+                                else nextStep.description,
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+                        Button(
+                            onClick = { onNavigate(nextStep.action) },
+                            shape = RoundedCornerShape(12.dp),
+                            contentPadding = PaddingValues(horizontal = 16.dp)
+                        ) {
+                            Text(if (completedCount == steps.size) "Review" else "Start", fontWeight = FontWeight.ExtraBold)
+                        }
                     }
                 }
             }
+            
             TextButton(
                 onClick = { showAllSteps = !showAllSteps },
-                modifier = Modifier.align(Alignment.End)
+                modifier = Modifier.fillMaxWidth()
             ) {
-                Text(if (showAllSteps) "Show less" else "View all steps")
+                Text(
+                    if (showAllSteps) "Show Less" else "View All Steps",
+                    fontWeight = FontWeight.ExtraBold,
+                    color = MaterialTheme.colorScheme.primary
+                )
             }
         }
     }

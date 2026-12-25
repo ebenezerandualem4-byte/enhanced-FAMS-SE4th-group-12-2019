@@ -1,9 +1,11 @@
 package com.fams.app.ui.screens.coordinator
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
@@ -12,8 +14,10 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.fams.app.ui.components.SelectableItem
 import com.fams.app.ui.components.SelectionModeHeader
 
@@ -25,25 +29,7 @@ fun AcademicDataTab(
     initialSection: Int = 0,
     sectionRequest: Int = 0
 ) {
-    var section by remember { mutableIntStateOf(initialSection.coerceIn(0, 2)) }
-    LaunchedEffect(sectionRequest) {
-        if (sectionRequest > 0) {
-            section = initialSection.coerceIn(0, 2)
-        }
-    }
-    val tabs = listOf("Subjects", "Rooms", "Time Slots")
-    Column(modifier = Modifier.fillMaxSize()) {
-        TabRow(selectedTabIndex = section) {
-            tabs.forEachIndexed { i, title ->
-                Tab(selected = section == i, onClick = { section = i }, text = { Text(title) })
-            }
-        }
-        when (section) {
-            0 -> SubjectsSection(uiState, viewModel)
-            1 -> RoomsSection(uiState, viewModel)
-            2 -> TimeSlotsSection(uiState, viewModel)
-        }
-    }
+    SubjectsSection(uiState, viewModel)
 }
 
 // ── Subjects ──────────────────────────────────────────────────────────────────
@@ -67,44 +53,64 @@ fun SubjectsSection(uiState: ScheduleUiState, viewModel: ScheduleViewModel) {
             )
         }
         Box(modifier = Modifier.weight(1f)) {
-            LazyColumn(contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            LazyColumn(
+                contentPadding = PaddingValues(start = 24.dp, end = 24.dp, top = 12.dp, bottom = 32.dp),
+                verticalArrangement = Arrangement.spacedBy(20.dp)
+            ) {
                 if (!isSelectionMode) {
                     item {
-                        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                            Text("Subjects (${uiState.subjects.size})", style = MaterialTheme.typography.titleMedium)
-                            Card(
+                        Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
+                            Text(
+                                "Subjects",
+                                style = MaterialTheme.typography.titleLarge,
+                                fontWeight = FontWeight.ExtraBold,
+                                modifier = Modifier.padding(start = 8.dp)
+                            )
+                            Surface(
                                 modifier = Modifier.fillMaxWidth(),
-                                colors = CardDefaults.cardColors(
-                                    containerColor = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.65f)
-                                )
+                                shape = RoundedCornerShape(24.dp),
+                                color = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.2f),
+                                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.1f))
                             ) {
                                 Column(
-                                    modifier = Modifier.padding(12.dp),
-                                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                                    modifier = Modifier.padding(20.dp),
+                                    verticalArrangement = Arrangement.spacedBy(12.dp)
                                 ) {
-                                    Text(
-                                        "DBU Freshman Curriculum Preset",
-                                        style = MaterialTheme.typography.titleSmall
-                                    )
+                                    Row(verticalAlignment = Alignment.CenterVertically) {
+                                        Icon(
+                                            Icons.Default.AutoAwesome,
+                                            contentDescription = null,
+                                            tint = MaterialTheme.colorScheme.primary,
+                                            modifier = Modifier.size(20.dp)
+                                        )
+                                        Spacer(Modifier.width(8.dp))
+                                        Text(
+                                            "DBU Freshman Curriculum Preset",
+                                            style = MaterialTheme.typography.titleSmall,
+                                            fontWeight = FontWeight.Bold
+                                        )
+                                    }
                                     Text(
                                         "Seed Natural & Social Science streams and common/program-specific courses for the active term.",
                                         style = MaterialTheme.typography.bodySmall,
                                         color = MaterialTheme.colorScheme.onSurfaceVariant
                                     )
-                                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                    Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                                         OutlinedButton(
                                             onClick = { viewModel.seedDbuFreshmanCurriculum(1) },
                                             enabled = !uiState.isLoading,
-                                            modifier = Modifier.weight(1f)
+                                            modifier = Modifier.weight(1f),
+                                            shape = RoundedCornerShape(16.dp)
                                         ) {
-                                            Text("Load Sem 1", maxLines = 1)
+                                            Text("Load Sem 1", maxLines = 1, fontWeight = FontWeight.Bold)
                                         }
                                         Button(
                                             onClick = { viewModel.seedDbuFreshmanCurriculum(2) },
                                             enabled = !uiState.isLoading,
-                                            modifier = Modifier.weight(1f)
+                                            modifier = Modifier.weight(1f),
+                                            shape = RoundedCornerShape(16.dp)
                                         ) {
-                                            Text("Load Sem 2", maxLines = 1)
+                                            Text("Load Sem 2", maxLines = 1, fontWeight = FontWeight.Bold)
                                         }
                                     }
                                 }
@@ -120,13 +126,18 @@ fun SubjectsSection(uiState: ScheduleUiState, viewModel: ScheduleViewModel) {
                         onLongPress = { isSelectionMode = true; selected.add(subject.id) },
                         onToggle = { if (subject.id in selected) selected.remove(subject.id) else selected.add(subject.id) }
                     ) {
-                        Card(modifier = Modifier.fillMaxWidth()) {
-                            Row(modifier = Modifier.padding(12.dp).fillMaxWidth(),
+                        Surface(
+                            modifier = Modifier.fillMaxWidth(),
+                            shape = RoundedCornerShape(24.dp),
+                            color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.2f),
+                            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.1f))
+                        ) {
+                            Row(modifier = Modifier.padding(20.dp).fillMaxWidth(),
                                 horizontalArrangement = Arrangement.SpaceBetween,
                                 verticalAlignment = Alignment.CenterVertically) {
-                                Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                                Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                                     val title = if (subject.code.isNotBlank()) "${subject.code} • ${subject.name}" else subject.name
-                                    Text(title, style = MaterialTheme.typography.titleMedium)
+                                    Text(title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
                                     val scopeText = if (subject.targetStreams.isEmpty()) {
                                         "Common (${subject.parentTrack.label})"
                                     } else {
@@ -138,14 +149,22 @@ fun SubjectsSection(uiState: ScheduleUiState, viewModel: ScheduleViewModel) {
                                         color = MaterialTheme.colorScheme.onSurfaceVariant
                                     )
                                     if (subject.description.isNotBlank())
-                                        Text(subject.description, style = MaterialTheme.typography.bodySmall)
+                                        Text(
+                                            subject.description,
+                                            style = MaterialTheme.typography.bodySmall,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.8f)
+                                        )
                                 }
                                 if (!isSelectionMode) {
                                     IconButton(
                                         onClick = { viewModel.deleteSubject(subject.id) },
                                         enabled = !uiState.isLoading
                                     ) {
-                                        Icon(Icons.Default.Delete, null, tint = if (uiState.isLoading) MaterialTheme.colorScheme.outline else MaterialTheme.colorScheme.error)
+                                        Icon(
+                                            Icons.Default.DeleteOutline,
+                                            null,
+                                            tint = if (uiState.isLoading) MaterialTheme.colorScheme.outline else MaterialTheme.colorScheme.error
+                                        )
                                     }
                                 }
                             }
@@ -163,8 +182,9 @@ fun SubjectsSection(uiState: ScheduleUiState, viewModel: ScheduleViewModel) {
     if (showDeleteConfirm) {
         AlertDialog(
             onDismissRequest = { if (!uiState.isLoading) showDeleteConfirm = false },
-            title = { Text("Delete ${selected.size} Subjects?") },
+            title = { Text("Delete ${selected.size} Subjects?", fontWeight = FontWeight.ExtraBold) },
             text = { Text("This will permanently delete the selected subjects.") },
+            shape = RoundedCornerShape(28.dp),
             confirmButton = {
                 Button(
                     onClick = {
@@ -172,6 +192,7 @@ fun SubjectsSection(uiState: ScheduleUiState, viewModel: ScheduleViewModel) {
                         selected.clear(); isSelectionMode = false; showDeleteConfirm = false
                     },
                     enabled = !uiState.isLoading,
+                    shape = RoundedCornerShape(16.dp),
                     colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.error)
                 ) {
                     if (uiState.isLoading) {
@@ -181,7 +202,7 @@ fun SubjectsSection(uiState: ScheduleUiState, viewModel: ScheduleViewModel) {
                             strokeWidth = 2.dp
                         )
                     } else {
-                        Text("Delete")
+                        Text("Delete", fontWeight = FontWeight.Bold)
                     }
                 }
             },
@@ -189,7 +210,7 @@ fun SubjectsSection(uiState: ScheduleUiState, viewModel: ScheduleViewModel) {
                 TextButton(
                     onClick = { showDeleteConfirm = false },
                     enabled = !uiState.isLoading
-                ) { Text("Cancel") }
+                ) { Text("Cancel", fontWeight = FontWeight.Bold) }
             }
         )
     }
@@ -209,23 +230,28 @@ fun AddSubjectDialog(isLoading: Boolean, onDismiss: () -> Unit, onConfirm: (Stri
     var hours by remember { mutableStateOf("3") }
     AlertDialog(
         onDismissRequest = { if (!isLoading) onDismiss() },
-        title = { Text("Add Subject") },
+        title = { Text("Add Subject", fontWeight = FontWeight.ExtraBold) },
+        shape = RoundedCornerShape(28.dp),
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 OutlinedTextField(value = name, onValueChange = { name = it },
-                    label = { Text("Subject Name") }, modifier = Modifier.fillMaxWidth(), singleLine = true, enabled = !isLoading)
+                    label = { Text("Subject Name") }, modifier = Modifier.fillMaxWidth(), singleLine = true, enabled = !isLoading,
+                    shape = RoundedCornerShape(16.dp))
                 OutlinedTextField(value = desc, onValueChange = { desc = it },
-                    label = { Text("Description (optional)") }, modifier = Modifier.fillMaxWidth(), singleLine = true, enabled = !isLoading)
+                    label = { Text("Description (optional)") }, modifier = Modifier.fillMaxWidth(), singleLine = true, enabled = !isLoading,
+                    shape = RoundedCornerShape(16.dp))
                 OutlinedTextField(value = hours, onValueChange = { hours = it },
                     label = { Text("Credit Hours") }, modifier = Modifier.fillMaxWidth(), singleLine = true,
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                    supportingText = { Text("e.g. 3 = 3 sessions per week") }, enabled = !isLoading)
+                    supportingText = { Text("e.g. 3 = 3 sessions per week") }, enabled = !isLoading,
+                    shape = RoundedCornerShape(16.dp))
             }
         },
         confirmButton = {
             Button(
                 onClick = { if (name.isNotBlank()) onConfirm(name, desc, hours.toIntOrNull() ?: 3) },
-                enabled = !isLoading && name.isNotBlank()
+                enabled = !isLoading && name.isNotBlank(),
+                shape = RoundedCornerShape(16.dp)
             ) {
                 if (isLoading) {
                     CircularProgressIndicator(
@@ -234,12 +260,12 @@ fun AddSubjectDialog(isLoading: Boolean, onDismiss: () -> Unit, onConfirm: (Stri
                         strokeWidth = 2.dp
                     )
                 } else {
-                    Text("Add")
+                    Text("Add", fontWeight = FontWeight.Bold)
                 }
             }
         },
         dismissButton = {
-            TextButton(onClick = onDismiss, enabled = !isLoading) { Text("Cancel") }
+            TextButton(onClick = onDismiss, enabled = !isLoading) { Text("Cancel", fontWeight = FontWeight.Bold) }
         }
     )
 }
@@ -264,22 +290,37 @@ fun RoomsSection(uiState: ScheduleUiState, viewModel: ScheduleViewModel) {
             )
         }
         Box(modifier = Modifier.weight(1f)) {
-            LazyColumn(contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            LazyColumn(
+                contentPadding = PaddingValues(start = 24.dp, end = 24.dp, top = 12.dp, bottom = 32.dp),
+                verticalArrangement = Arrangement.spacedBy(20.dp)
+            ) {
                 if (!isSelectionMode) {
-                    item { Text("Rooms (${uiState.rooms.size})", style = MaterialTheme.typography.titleMedium) }
+                    item {
+                        Text(
+                            "Rooms",
+                            style = MaterialTheme.typography.titleLarge,
+                            fontWeight = FontWeight.ExtraBold,
+                            modifier = Modifier.padding(start = 8.dp)
+                        )
+                    }
                 }
                 items(uiState.rooms) { room ->
                     SelectableItem(id = room.id, isSelectionMode = isSelectionMode, isSelected = room.id in selected,
                         onLongPress = { isSelectionMode = true; selected.add(room.id) },
                         onToggle = { if (room.id in selected) selected.remove(room.id) else selected.add(room.id) }
                     ) {
-                        Card(modifier = Modifier.fillMaxWidth()) {
-                            Row(modifier = Modifier.padding(12.dp).fillMaxWidth(),
+                        Surface(
+                            modifier = Modifier.fillMaxWidth(),
+                            shape = RoundedCornerShape(24.dp),
+                            color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.2f),
+                            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.1f))
+                        ) {
+                            Row(modifier = Modifier.padding(20.dp).fillMaxWidth(),
                                 horizontalArrangement = Arrangement.SpaceBetween,
                                 verticalAlignment = Alignment.CenterVertically) {
                                 Column {
-                                    Text(room.name, style = MaterialTheme.typography.titleMedium)
-                                    Text("Capacity: ${room.capacity}", style = MaterialTheme.typography.bodySmall,
+                                    Text(room.name, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                                    Text("Capacity: ${room.capacity} students", style = MaterialTheme.typography.bodySmall,
                                         color = MaterialTheme.colorScheme.onSurfaceVariant)
                                 }
                                 if (!isSelectionMode) {
@@ -287,7 +328,7 @@ fun RoomsSection(uiState: ScheduleUiState, viewModel: ScheduleViewModel) {
                                         onClick = { viewModel.deleteRoom(room.id) },
                                         enabled = !uiState.isLoading
                                     ) {
-                                        Icon(Icons.Default.Delete, null, tint = if (uiState.isLoading) MaterialTheme.colorScheme.outline else MaterialTheme.colorScheme.error)
+                                        Icon(Icons.Default.DeleteOutline, null, tint = if (uiState.isLoading) MaterialTheme.colorScheme.outline else MaterialTheme.colorScheme.error)
                                     }
                                 }
                             }
@@ -304,12 +345,14 @@ fun RoomsSection(uiState: ScheduleUiState, viewModel: ScheduleViewModel) {
     if (showDeleteConfirm) {
         AlertDialog(
             onDismissRequest = { if (!uiState.isLoading) showDeleteConfirm = false },
-            title = { Text("Delete ${selected.size} Rooms?") },
+            title = { Text("Delete ${selected.size} Rooms?", fontWeight = FontWeight.ExtraBold) },
             text = { Text("Permanently delete selected rooms?") },
+            shape = RoundedCornerShape(28.dp),
             confirmButton = {
                 Button(
                     onClick = { viewModel.deleteRooms(selected.toList()); selected.clear(); isSelectionMode = false; showDeleteConfirm = false },
                     enabled = !uiState.isLoading,
+                    shape = RoundedCornerShape(16.dp),
                     colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.error)
                 ) {
                     if (uiState.isLoading) {
@@ -319,7 +362,7 @@ fun RoomsSection(uiState: ScheduleUiState, viewModel: ScheduleViewModel) {
                             strokeWidth = 2.dp
                         )
                     } else {
-                        Text("Delete")
+                        Text("Delete", fontWeight = FontWeight.Bold)
                     }
                 }
             },
@@ -327,7 +370,7 @@ fun RoomsSection(uiState: ScheduleUiState, viewModel: ScheduleViewModel) {
                 TextButton(
                     onClick = { showDeleteConfirm = false },
                     enabled = !uiState.isLoading
-                ) { Text("Cancel") }
+                ) { Text("Cancel", fontWeight = FontWeight.Bold) }
             }
         )
     }
@@ -346,20 +389,24 @@ fun AddRoomDialog(isLoading: Boolean, onDismiss: () -> Unit, onConfirm: (String,
     var capacity by remember { mutableStateOf("30") }
     AlertDialog(
         onDismissRequest = { if (!isLoading) onDismiss() },
-        title = { Text("Add Room") },
+        title = { Text("Add Room", fontWeight = FontWeight.ExtraBold) },
+        shape = RoundedCornerShape(28.dp),
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 OutlinedTextField(value = name, onValueChange = { name = it },
-                    label = { Text("Room Name") }, modifier = Modifier.fillMaxWidth(), singleLine = true, enabled = !isLoading)
+                    label = { Text("Room Name") }, modifier = Modifier.fillMaxWidth(), singleLine = true, enabled = !isLoading,
+                    shape = RoundedCornerShape(16.dp))
                 OutlinedTextField(value = capacity, onValueChange = { capacity = it },
                     label = { Text("Capacity") }, modifier = Modifier.fillMaxWidth(), singleLine = true,
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number), enabled = !isLoading)
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number), enabled = !isLoading,
+                    shape = RoundedCornerShape(16.dp))
             }
         },
         confirmButton = {
             Button(
                 onClick = { if (name.isNotBlank()) onConfirm(name, capacity.toIntOrNull() ?: 30) },
-                enabled = !isLoading && name.isNotBlank()
+                enabled = !isLoading && name.isNotBlank(),
+                shape = RoundedCornerShape(16.dp)
             ) {
                 if (isLoading) {
                     CircularProgressIndicator(
@@ -368,12 +415,12 @@ fun AddRoomDialog(isLoading: Boolean, onDismiss: () -> Unit, onConfirm: (String,
                         strokeWidth = 2.dp
                     )
                 } else {
-                    Text("Add")
+                    Text("Add", fontWeight = FontWeight.Bold)
                 }
             }
         },
         dismissButton = {
-            TextButton(onClick = onDismiss, enabled = !isLoading) { Text("Cancel") }
+            TextButton(onClick = onDismiss, enabled = !isLoading) { Text("Cancel", fontWeight = FontWeight.Bold) }
         }
     )
 }
@@ -402,16 +449,29 @@ fun TimeSlotsSection(uiState: ScheduleUiState, viewModel: ScheduleViewModel) {
             )
         }
         Box(modifier = Modifier.weight(1f)) {
-            LazyColumn(contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            LazyColumn(
+                contentPadding = PaddingValues(start = 24.dp, end = 24.dp, top = 12.dp, bottom = 32.dp),
+                verticalArrangement = Arrangement.spacedBy(20.dp)
+            ) {
                 item {
                     if (!isSelectionMode) {
-                        Text("Time Slots (${uiState.timeSlots.size})", style = MaterialTheme.typography.titleMedium)
-                        Spacer(Modifier.height(4.dp))
+                        Text(
+                            "Time Slots",
+                            style = MaterialTheme.typography.titleLarge,
+                            fontWeight = FontWeight.ExtraBold,
+                            modifier = Modifier.padding(start = 8.dp)
+                        )
                     }
-                    OutlinedButton(
+                    Spacer(Modifier.height(4.dp))
+                    Button(
                         onClick = { showAutoDialog = true },
-                        modifier = Modifier.fillMaxWidth(),
-                        enabled = !uiState.isLoading
+                        modifier = Modifier.fillMaxWidth().height(52.dp),
+                        enabled = !uiState.isLoading,
+                        shape = RoundedCornerShape(16.dp),
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = MaterialTheme.colorScheme.primaryContainer,
+                            contentColor = MaterialTheme.colorScheme.onPrimaryContainer
+                        )
                     ) {
                         if (uiState.isLoading) {
                             CircularProgressIndicator(
@@ -420,36 +480,59 @@ fun TimeSlotsSection(uiState: ScheduleUiState, viewModel: ScheduleViewModel) {
                                 strokeWidth = 2.dp
                             )
                         } else {
-                            Icon(Icons.Default.AutoAwesome, null, modifier = Modifier.size(18.dp))
-                            Spacer(Modifier.width(8.dp))
-                            Text("Auto-Generate Time Slots")
+                            Icon(Icons.Default.AutoAwesome, null, modifier = Modifier.size(20.dp))
+                            Spacer(Modifier.width(12.dp))
+                            Text("Auto-Generate Time Slots", fontWeight = FontWeight.Bold)
                         }
                     }
-                    Spacer(Modifier.height(8.dp))
                 }
                 days.forEach { day ->
                     val slots = grouped[day] ?: emptyList()
                     if (slots.isNotEmpty()) {
                         item {
-                            Text(day, style = MaterialTheme.typography.labelLarge,
-                                color = MaterialTheme.colorScheme.primary, modifier = Modifier.padding(top = 8.dp))
+                            Text(
+                                day,
+                                style = MaterialTheme.typography.labelLarge,
+                                fontWeight = FontWeight.ExtraBold,
+                                color = MaterialTheme.colorScheme.primary,
+                                modifier = Modifier.padding(start = 8.dp, top = 8.dp),
+                                letterSpacing = 1.sp
+                            )
                         }
                         items(slots) { slot ->
                             SelectableItem(id = slot.id, isSelectionMode = isSelectionMode, isSelected = slot.id in selected,
                                 onLongPress = { isSelectionMode = true; selected.add(slot.id) },
                                 onToggle = { if (slot.id in selected) selected.remove(slot.id) else selected.add(slot.id) }
                             ) {
-                                Card(modifier = Modifier.fillMaxWidth()) {
-                                    Row(modifier = Modifier.padding(12.dp).fillMaxWidth(),
+                                Surface(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    shape = RoundedCornerShape(24.dp),
+                                    color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.3f),
+                                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.3f))
+                                ) {
+                                    Row(modifier = Modifier.padding(horizontal = 20.dp, vertical = 16.dp).fillMaxWidth(),
                                         horizontalArrangement = Arrangement.SpaceBetween,
                                         verticalAlignment = Alignment.CenterVertically) {
-                                        Text("${slot.startTime} – ${slot.endTime}", style = MaterialTheme.typography.bodyMedium)
+                                        Row(verticalAlignment = Alignment.CenterVertically) {
+                                            Icon(
+                                                Icons.Default.Schedule,
+                                                null,
+                                                tint = MaterialTheme.colorScheme.primary.copy(alpha = 0.6f),
+                                                modifier = Modifier.size(18.dp)
+                                            )
+                                            Spacer(Modifier.width(12.dp))
+                                            Text(
+                                                "${slot.startTime} – ${slot.endTime}",
+                                                style = MaterialTheme.typography.bodyLarge,
+                                                fontWeight = FontWeight.SemiBold
+                                            )
+                                        }
                                         if (!isSelectionMode) {
                                             IconButton(
                                                 onClick = { viewModel.deleteTimeSlot(slot.id) },
                                                 enabled = !uiState.isLoading
                                             ) {
-                                                Icon(Icons.Default.Delete, null, tint = if (uiState.isLoading) MaterialTheme.colorScheme.outline else MaterialTheme.colorScheme.error)
+                                                Icon(Icons.Default.DeleteOutline, null, tint = if (uiState.isLoading) MaterialTheme.colorScheme.outline else MaterialTheme.colorScheme.error)
                                             }
                                         }
                                     }
@@ -468,12 +551,14 @@ fun TimeSlotsSection(uiState: ScheduleUiState, viewModel: ScheduleViewModel) {
     if (showDeleteConfirm) {
         AlertDialog(
             onDismissRequest = { if (!uiState.isLoading) showDeleteConfirm = false },
-            title = { Text("Delete ${selected.size} Time Slots?") },
+            title = { Text("Delete ${selected.size} Time Slots?", fontWeight = FontWeight.ExtraBold) },
             text = { Text("Permanently delete selected time slots?") },
+            shape = RoundedCornerShape(28.dp),
             confirmButton = {
                 Button(
                     onClick = { viewModel.deleteTimeSlots(selected.toList()); selected.clear(); isSelectionMode = false; showDeleteConfirm = false },
                     enabled = !uiState.isLoading,
+                    shape = RoundedCornerShape(16.dp),
                     colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.error)
                 ) {
                     if (uiState.isLoading) {
@@ -483,7 +568,7 @@ fun TimeSlotsSection(uiState: ScheduleUiState, viewModel: ScheduleViewModel) {
                             strokeWidth = 2.dp
                         )
                     } else {
-                        Text("Delete")
+                        Text("Delete", fontWeight = FontWeight.Bold)
                     }
                 }
             },
@@ -491,7 +576,7 @@ fun TimeSlotsSection(uiState: ScheduleUiState, viewModel: ScheduleViewModel) {
                 TextButton(
                     onClick = { showDeleteConfirm = false },
                     enabled = !uiState.isLoading
-                ) { Text("Cancel") }
+                ) { Text("Cancel", fontWeight = FontWeight.Bold) }
             }
         )
     }
@@ -526,10 +611,11 @@ fun AutoGenerateTimeSlotsDialog(isLoading: Boolean, onDismiss: () -> Unit, onCon
 
     AlertDialog(
         onDismissRequest = { if (!isLoading) onDismiss() },
-        title = { Text("Auto-Generate Time Slots") },
+        title = { Text("Auto-Generate Time Slots", fontWeight = FontWeight.ExtraBold) },
+        shape = RoundedCornerShape(28.dp),
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                Text("Select days:", style = MaterialTheme.typography.labelLarge)
+            Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
+                Text("Select days:", style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold)
                 Row(horizontalArrangement = Arrangement.spacedBy(4.dp), modifier = Modifier.fillMaxWidth()) {
                     allDays.forEach { day ->
                         val sel = day in selectedDays
@@ -537,27 +623,36 @@ fun AutoGenerateTimeSlotsDialog(isLoading: Boolean, onDismiss: () -> Unit, onCon
                             selected = sel,
                             onClick = { if (sel) selectedDays.remove(day) else selectedDays.add(day) },
                             label = { Text(day.take(3)) },
-                            enabled = !isLoading
+                            enabled = !isLoading,
+                            shape = RoundedCornerShape(12.dp)
                         )
                     }
                 }
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     OutlinedTextField(value = startHour, onValueChange = { startHour = it }, label = { Text("Start Hour") },
                         modifier = Modifier.weight(1f), singleLine = true, enabled = !isLoading,
+                        shape = RoundedCornerShape(16.dp),
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number), supportingText = { Text("e.g. 08") })
                     OutlinedTextField(value = endHour, onValueChange = { endHour = it }, label = { Text("End Hour") },
                         modifier = Modifier.weight(1f), singleLine = true, enabled = !isLoading,
+                        shape = RoundedCornerShape(16.dp),
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number), supportingText = { Text("e.g. 17") })
                 }
                 OutlinedTextField(value = duration, onValueChange = { duration = it }, label = { Text("Period Duration (min)") },
                     modifier = Modifier.fillMaxWidth(), singleLine = true, enabled = !isLoading,
+                    shape = RoundedCornerShape(16.dp),
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number))
                 if (periodsPerDay > 0 && selectedDays.isNotEmpty()) {
-                    Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer)) {
+                    Surface(
+                        color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.2f),
+                        shape = RoundedCornerShape(16.dp),
+                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.1f))
+                    ) {
                         Text("${selectedDays.size} days × $periodsPerDay periods = ${selectedDays.size * periodsPerDay} slots",
                             style = MaterialTheme.typography.bodySmall,
+                            fontWeight = FontWeight.Bold,
                             color = MaterialTheme.colorScheme.onPrimaryContainer,
-                            modifier = Modifier.padding(12.dp))
+                            modifier = Modifier.padding(16.dp))
                     }
                 }
             }
@@ -565,7 +660,8 @@ fun AutoGenerateTimeSlotsDialog(isLoading: Boolean, onDismiss: () -> Unit, onCon
         confirmButton = {
             Button(
                 onClick = { if (selectedDays.isNotEmpty() && periodsPerDay > 0) onConfirm(selectedDays.toList(), start, end, dur) },
-                enabled = !isLoading && selectedDays.isNotEmpty() && periodsPerDay > 0
+                enabled = !isLoading && selectedDays.isNotEmpty() && periodsPerDay > 0,
+                shape = RoundedCornerShape(16.dp)
             ) {
                 if (isLoading) {
                     CircularProgressIndicator(
@@ -574,12 +670,12 @@ fun AutoGenerateTimeSlotsDialog(isLoading: Boolean, onDismiss: () -> Unit, onCon
                         strokeWidth = 2.dp
                     )
                 } else {
-                    Text("Generate")
+                    Text("Generate", fontWeight = FontWeight.Bold)
                 }
             }
         },
         dismissButton = {
-            TextButton(onClick = onDismiss, enabled = !isLoading) { Text("Cancel") }
+            TextButton(onClick = onDismiss, enabled = !isLoading) { Text("Cancel", fontWeight = FontWeight.Bold) }
         }
     )
 }
@@ -594,25 +690,32 @@ fun AddTimeSlotDialog(isLoading: Boolean, onDismiss: () -> Unit, onConfirm: (Str
     var endTime by remember { mutableStateOf("09:30") }
     AlertDialog(
         onDismissRequest = { if (!isLoading) onDismiss() },
-        title = { Text("Add Time Slot") },
+        title = { Text("Add Time Slot", fontWeight = FontWeight.ExtraBold) },
+        shape = RoundedCornerShape(28.dp),
         text = {
-            Column(modifier = Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Column(modifier = Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 ExposedDropdownMenuBox(expanded = dayExpanded, onExpandedChange = { if (!isLoading) dayExpanded = it }) {
                     OutlinedTextField(value = selectedDay, onValueChange = {}, readOnly = true, label = { Text("Day") },
                         trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(dayExpanded) },
-                        modifier = Modifier.fillMaxWidth().menuAnchor(), enabled = !isLoading)
+                        modifier = Modifier.fillMaxWidth().menuAnchor(), enabled = !isLoading,
+                        shape = RoundedCornerShape(16.dp))
                     ExposedDropdownMenu(expanded = dayExpanded, onDismissRequest = { dayExpanded = false }) {
                         days.forEach { day -> DropdownMenuItem(text = { Text(day) }, onClick = { selectedDay = day; dayExpanded = false }, enabled = !isLoading) }
                     }
                 }
-                OutlinedTextField(value = startTime, onValueChange = { startTime = it }, label = { Text("Start (HH:MM)") }, modifier = Modifier.fillMaxWidth(), singleLine = true, enabled = !isLoading)
-                OutlinedTextField(value = endTime, onValueChange = { endTime = it }, label = { Text("End (HH:MM)") }, modifier = Modifier.fillMaxWidth(), singleLine = true, enabled = !isLoading)
+                OutlinedTextField(value = startTime, onValueChange = { startTime = it }, label = { Text("Start (HH:MM)") },
+                    modifier = Modifier.fillMaxWidth(), singleLine = true, enabled = !isLoading,
+                    shape = RoundedCornerShape(16.dp))
+                OutlinedTextField(value = endTime, onValueChange = { endTime = it }, label = { Text("End (HH:MM)") },
+                    modifier = Modifier.fillMaxWidth(), singleLine = true, enabled = !isLoading,
+                    shape = RoundedCornerShape(16.dp))
             }
         },
         confirmButton = {
             Button(
                 onClick = { if (startTime.isNotBlank()) onConfirm(selectedDay, startTime, endTime) },
-                enabled = !isLoading && startTime.isNotBlank()
+                enabled = !isLoading && startTime.isNotBlank(),
+                shape = RoundedCornerShape(16.dp)
             ) {
                 if (isLoading) {
                     CircularProgressIndicator(
@@ -621,12 +724,12 @@ fun AddTimeSlotDialog(isLoading: Boolean, onDismiss: () -> Unit, onConfirm: (Str
                         strokeWidth = 2.dp
                     )
                 } else {
-                    Text("Add")
+                    Text("Add", fontWeight = FontWeight.Bold)
                 }
             }
         },
         dismissButton = {
-            TextButton(onClick = onDismiss, enabled = !isLoading) { Text("Cancel") }
+            TextButton(onClick = onDismiss, enabled = !isLoading) { Text("Cancel", fontWeight = FontWeight.Bold) }
         }
     )
 }

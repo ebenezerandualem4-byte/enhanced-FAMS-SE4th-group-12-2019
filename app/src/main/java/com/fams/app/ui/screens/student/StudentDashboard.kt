@@ -191,7 +191,6 @@ fun StudentDashboard(
                             when (selectedTab) {
                                 0 -> StudentHomeScreen(
                                     state = state,
-                                    viewModel = viewModel,
                                     onNavigateToTab = { selectedTab = it }
                                 )
                                 1 -> StudentScheduleScreen(state)

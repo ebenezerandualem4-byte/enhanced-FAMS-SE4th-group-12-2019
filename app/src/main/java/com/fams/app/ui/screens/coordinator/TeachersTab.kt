@@ -7,6 +7,9 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
@@ -82,7 +85,7 @@ fun TeachersTab(
                     ) {
                         Text(
                             "Teachers (${filteredTeachers.size}/${uiState.teachers.size})",
-                            style = MaterialTheme.typography.titleMedium
+                            style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.ExtraBold)
                         )
                         if (filteredTeachers.isNotEmpty()) {
                             IconButton(
@@ -160,7 +163,7 @@ fun TeachersTab(
                     }
                 }
             }
-            HorizontalDivider()
+            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
         }
 
         Box(modifier = Modifier.weight(1f)) {
@@ -169,13 +172,18 @@ fun TeachersTab(
             } else {
                 LazyColumn(
                     modifier = Modifier.fillMaxSize(),
-                    contentPadding = PaddingValues(16.dp),
-                    verticalArrangement = Arrangement.spacedBy(14.dp)
+                    contentPadding = PaddingValues(24.dp),
+                    verticalArrangement = Arrangement.spacedBy(16.dp)
                 ) {
                     item {
                         if (!isSelectionMode) {
-                            OutlinedCard(modifier = Modifier.fillMaxWidth()) {
-                                Column(modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp)) {
+                            Surface(
+                                modifier = Modifier.fillMaxWidth(),
+                                shape = RoundedCornerShape(24.dp),
+                                color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.2f),
+                                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.1f))
+                            ) {
+                                Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp)) {
                                     Row(
                                         modifier = Modifier
                                             .fillMaxWidth()
@@ -193,7 +201,10 @@ fun TeachersTab(
                                                 tint = MaterialTheme.colorScheme.primary,
                                                 modifier = Modifier.size(18.dp)
                                             )
-                                            Text("Bulk import from Excel", style = MaterialTheme.typography.labelLarge)
+                                            Text(
+                                                "Bulk import from Excel",
+                                                style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold)
+                                            )
                                         }
                                         Icon(
                                             if (showBulkImport) Icons.Default.ExpandLess else Icons.Default.ExpandMore,
@@ -216,9 +227,11 @@ fun TeachersTab(
                     if (filteredTeachers.isEmpty()) {
                         item {
                             val hasFilter = searchQuery.isNotBlank() || selectedFilterSectionId != "All"
-                            Card(
+                            Surface(
                                 modifier = Modifier.fillMaxWidth(),
-                                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)
+                                shape = RoundedCornerShape(24.dp),
+                                color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.2f),
+                                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.1f))
                             ) {
                                 Column(
                                     modifier = Modifier
@@ -257,15 +270,15 @@ fun TeachersTab(
                     }
                     if (!uiState.canProvisionTeachers) {
                         item {
-                            Card(
+                            Surface(
                                 modifier = Modifier.fillMaxWidth(),
-                                colors = CardDefaults.cardColors(
-                                    containerColor = MaterialTheme.colorScheme.secondaryContainer
-                                )
+                                shape = RoundedCornerShape(24.dp),
+                                color = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.4f),
+                                border = BorderStroke(1.dp, MaterialTheme.colorScheme.secondary.copy(alpha = 0.1f))
                             ) {
                                 Text(
                                     "Create at least one section and course from Home > Academic setup before adding teacher accounts.",
-                                    modifier = Modifier.padding(12.dp),
+                                    modifier = Modifier.padding(16.dp),
                                     style = MaterialTheme.typography.bodySmall
                                 )
                             }
@@ -311,7 +324,8 @@ fun TeachersTab(
     if (showDeleteConfirm) {
         AlertDialog(
             onDismissRequest = { if (!uiState.isLoading) showDeleteConfirm = false },
-            title = { Text("Delete ${selected.size} Teachers?") },
+            shape = RoundedCornerShape(28.dp),
+            title = { Text("Delete ${selected.size} Teachers?", fontWeight = FontWeight.ExtraBold) },
             text = { Text("This will permanently delete the selected teacher accounts.") },
             confirmButton = {
                 Button(
@@ -383,8 +397,14 @@ fun TeacherCard(
 ) {
     var expanded by remember { mutableStateOf(false) }
 
-    Card(modifier = Modifier.fillMaxWidth()) {
-        Column(modifier = Modifier.padding(12.dp)) {
+    Surface(
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(24.dp),
+        color = MaterialTheme.colorScheme.surface,
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.1f)),
+        tonalElevation = 1.dp
+    ) {
+        Column(modifier = Modifier.padding(16.dp)) {
             Row(modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically) {
@@ -393,7 +413,10 @@ fun TeacherCard(
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(6.dp)
                     ) {
-                        Text(teacher.fullName, style = MaterialTheme.typography.titleMedium)
+                        Text(
+                            teacher.fullName,
+                            style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.ExtraBold)
+                        )
                         Surface(
                             shape = androidx.compose.foundation.shape.RoundedCornerShape(50),
                             color = if (assignedSubjects.isEmpty())
@@ -433,7 +456,10 @@ fun TeacherCard(
                 }
             }
             if (expanded && !isSelectionMode) {
-                HorizontalDivider(modifier = Modifier.padding(vertical = 8.dp))
+                HorizontalDivider(
+                    modifier = Modifier.padding(vertical = 12.dp),
+                    color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)
+                )
                 if (teacher.teacherId.isNotBlank())
                     Text("ID: ${teacher.teacherId}", style = MaterialTheme.typography.bodySmall)
                 if (teacher.phone.isNotBlank())
@@ -468,7 +494,8 @@ fun AssignTeacherToSubjectDialog(
 
     AlertDialog(
         onDismissRequest = { if (!isLoading) onDismiss() },
-        title = { Text("Assign ${teacher.fullName} to subject") },
+        shape = RoundedCornerShape(28.dp),
+        title = { Text("Assign ${teacher.fullName} to subject", fontWeight = FontWeight.ExtraBold) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 Text("Teacher: ${teacher.fullName}", style = MaterialTheme.typography.bodyMedium)
@@ -549,7 +576,8 @@ fun AddTeacherDialog(
 
     AlertDialog(
         onDismissRequest = { if (!isLoading) onDismiss() },
-        title = { Text("Add Teacher") },
+        shape = RoundedCornerShape(28.dp),
+        title = { Text("Add Teacher", fontWeight = FontWeight.ExtraBold) },
         text = {
             Column(modifier = Modifier.verticalScroll(rememberScrollState()),
                 verticalArrangement = Arrangement.spacedBy(8.dp)) {

@@ -4,6 +4,7 @@ import android.widget.Toast
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
@@ -107,10 +108,15 @@ fun PlacementManagerScreen(
             TopAppBar(
                 title = {
                     Column {
-                        Text("Stream & Dept Placement", style = MaterialTheme.typography.titleLarge)
+                        Text(
+                            "Stream & Dept Placement",
+                            style = MaterialTheme.typography.titleLarge,
+                            fontWeight = FontWeight.ExtraBold
+                        )
                         Text(
                             uiState.activePeriod?.displayName ?: "No active term",
                             style = MaterialTheme.typography.bodySmall,
+                            fontWeight = FontWeight.Medium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     }
@@ -139,7 +145,7 @@ fun PlacementManagerScreen(
                     modifier = Modifier
                         .fillMaxWidth()
                         .horizontalScroll(rememberScrollState())
-                        .padding(horizontal = 16.dp, vertical = 8.dp),
+                        .padding(horizontal = 24.dp, vertical = 8.dp),
                     horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     uiState.cycles.forEach { cycle ->
@@ -163,8 +169,10 @@ fun PlacementManagerScreen(
                         .padding(24.dp),
                     contentAlignment = Alignment.Center
                 ) {
-                    Card(
-                        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)
+                    Surface(
+                        shape = RoundedCornerShape(24.dp),
+                        color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.2f),
+                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.1f))
                     ) {
                         Column(
                             modifier = Modifier.padding(24.dp),
@@ -177,13 +185,21 @@ fun PlacementManagerScreen(
                                 modifier = Modifier.size(44.dp),
                                 tint = MaterialTheme.colorScheme.primary
                             )
-                            Text("No placement cycle yet", style = MaterialTheme.typography.titleMedium)
+                            Text(
+                                "No placement cycle yet",
+                                style = MaterialTheme.typography.titleMedium,
+                                fontWeight = FontWeight.ExtraBold
+                            )
                             Text(
                                 "Create a Semester 2 Stream or Year 2 Department placement cycle with quotas and COC rules.",
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
-                            Button(onClick = { showCreateDialog = true }, enabled = !uiState.isLoading) {
+                            Button(
+                                onClick = { showCreateDialog = true },
+                                enabled = !uiState.isLoading,
+                                shape = RoundedCornerShape(12.dp)
+                            ) {
                                 Icon(Icons.Default.Add, contentDescription = null, modifier = Modifier.size(18.dp))
                                 Spacer(Modifier.width(6.dp))
                                 Text("Create Placement Cycle")
@@ -221,22 +237,29 @@ fun PlacementManagerScreen(
 
                 when (selectedTab) {
                     0 -> LazyColumn(
-                        contentPadding = PaddingValues(16.dp),
-                        verticalArrangement = Arrangement.spacedBy(12.dp)
+                        contentPadding = PaddingValues(24.dp),
+                        verticalArrangement = Arrangement.spacedBy(16.dp)
                     ) {
                         item {
-                            Card(
+                            Surface(
                                 modifier = Modifier.fillMaxWidth(),
-                                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer)
+                                shape = RoundedCornerShape(24.dp),
+                                color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.3f),
+                                border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.1f))
                             ) {
                                 Column(
-                                    modifier = Modifier.padding(16.dp),
+                                    modifier = Modifier.padding(24.dp),
                                     verticalArrangement = Arrangement.spacedBy(8.dp)
                                 ) {
-                                    Text(cycle.title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                                    Text(
+                                        cycle.title,
+                                        style = MaterialTheme.typography.titleMedium,
+                                        fontWeight = FontWeight.ExtraBold
+                                    )
                                     Text(
                                         "${cycle.stage.label} • Deadline: ${cycle.deadline.ifBlank { "Not set" }}",
-                                        style = MaterialTheme.typography.bodySmall
+                                        style = MaterialTheme.typography.bodySmall,
+                                        fontWeight = FontWeight.Medium
                                     )
                                     Row(
                                         modifier = Modifier.horizontalScroll(rememberScrollState()),
@@ -255,23 +278,35 @@ fun PlacementManagerScreen(
                             }
                         }
                         item {
-                            Text("Streams / Departments & Quotas (tap to edit)", style = MaterialTheme.typography.titleSmall)
+                            Text(
+                                "Streams / Departments & Quotas (tap to edit)",
+                                style = MaterialTheme.typography.titleSmall,
+                                fontWeight = FontWeight.ExtraBold,
+                                modifier = Modifier.padding(horizontal = 4.dp)
+                            )
                         }
                         items(cycle.options, key = { it.streamName }) { option ->
-                            Card(
+                            Surface(
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .clickable(enabled = !uiState.isLoading) { editingOption = option }
+                                    .clickable(enabled = !uiState.isLoading) { editingOption = option },
+                                shape = RoundedCornerShape(24.dp),
+                                color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.2f),
+                                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.1f))
                             ) {
                                 Row(
                                     modifier = Modifier
                                         .fillMaxWidth()
-                                        .padding(14.dp),
+                                        .padding(20.dp),
                                     horizontalArrangement = Arrangement.SpaceBetween,
                                     verticalAlignment = Alignment.CenterVertically
                                 ) {
                                     Column(modifier = Modifier.weight(1f)) {
-                                        Text(option.streamName, style = MaterialTheme.typography.titleSmall)
+                                        Text(
+                                            option.streamName,
+                                            style = MaterialTheme.typography.titleSmall,
+                                            fontWeight = FontWeight.ExtraBold
+                                        )
                                         Text(
                                             buildString {
                                                 append(option.parentTrack.label)
@@ -283,7 +318,7 @@ fun PlacementManagerScreen(
                                         )
                                     }
                                     Surface(
-                                        shape = RoundedCornerShape(50),
+                                        shape = RoundedCornerShape(12.dp),
                                         color = MaterialTheme.colorScheme.secondaryContainer
                                     ) {
                                         Text(
@@ -317,7 +352,7 @@ fun PlacementManagerScreen(
                         }
                         Column(modifier = Modifier.fillMaxSize()) {
                             Column(
-                                modifier = Modifier.padding(horizontal = 16.dp, vertical = 10.dp),
+                                modifier = Modifier.padding(horizontal = 24.dp, vertical = 16.dp),
                                 verticalArrangement = Arrangement.spacedBy(8.dp)
                             ) {
                                 OutlinedTextField(
@@ -327,6 +362,7 @@ fun PlacementManagerScreen(
                                     enabled = !uiState.isLoading,
                                     placeholder = { Text("Search student name or ID") },
                                     singleLine = true,
+                                    shape = RoundedCornerShape(12.dp),
                                     leadingIcon = { Icon(Icons.Default.Search, contentDescription = null) }
                                 )
                                 Row(
@@ -360,8 +396,8 @@ fun PlacementManagerScreen(
                                 }
                             }
                             LazyColumn(
-                                contentPadding = PaddingValues(16.dp),
-                                verticalArrangement = Arrangement.spacedBy(8.dp)
+                                contentPadding = PaddingValues(24.dp),
+                                verticalArrangement = Arrangement.spacedBy(12.dp)
                             ) {
                                 if (filteredApps.isEmpty()) {
                                     item {
@@ -373,20 +409,27 @@ fun PlacementManagerScreen(
                                     }
                                 }
                                 items(filteredApps, key = { it.id }) { app ->
-                                    Card(
+                                    Surface(
                                         modifier = Modifier
                                             .fillMaxWidth()
-                                            .clickable(enabled = !uiState.isLoading) { editingApp = app }
+                                            .clickable(enabled = !uiState.isLoading) { editingApp = app },
+                                        shape = RoundedCornerShape(24.dp),
+                                        color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.2f),
+                                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.1f))
                                     ) {
                                         Row(
                                             modifier = Modifier
                                                 .fillMaxWidth()
-                                                .padding(14.dp),
+                                                .padding(20.dp),
                                             horizontalArrangement = Arrangement.SpaceBetween,
                                             verticalAlignment = Alignment.CenterVertically
                                         ) {
                                             Column(modifier = Modifier.weight(1f)) {
-                                                Text(app.studentName, style = MaterialTheme.typography.titleSmall)
+                                                Text(
+                                                    app.studentName,
+                                                    style = MaterialTheme.typography.titleSmall,
+                                                    fontWeight = FontWeight.ExtraBold
+                                                )
                                                 Text(
                                                     "Choices: ${app.rankedChoices.joinToString(" > ").ifBlank { "None" }}",
                                                     style = MaterialTheme.typography.bodySmall,
@@ -403,7 +446,8 @@ fun PlacementManagerScreen(
                                                     Text(
                                                         "Assigned: ${app.assignedOption}",
                                                         style = MaterialTheme.typography.labelMedium,
-                                                        fontWeight = FontWeight.Bold
+                                                        fontWeight = FontWeight.ExtraBold,
+                                                        color = MaterialTheme.colorScheme.primary
                                                     )
                                                 }
                                             }
@@ -416,18 +460,19 @@ fun PlacementManagerScreen(
                     }
 
                     3 -> LazyColumn(
-                        contentPadding = PaddingValues(16.dp),
-                        verticalArrangement = Arrangement.spacedBy(12.dp)
+                        contentPadding = PaddingValues(24.dp),
+                        verticalArrangement = Arrangement.spacedBy(16.dp)
                     ) {
                         item {
                             Row(
                                 modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                horizontalArrangement = Arrangement.spacedBy(12.dp)
                             ) {
                                 OutlinedButton(
                                     onClick = { viewModel.sharePrivateRanks() },
                                     modifier = Modifier.weight(1f),
-                                    enabled = !uiState.isLoading
+                                    enabled = !uiState.isLoading,
+                                    shape = RoundedCornerShape(12.dp)
                                 ) {
                                     if (uiState.isLoading) {
                                         CircularProgressIndicator(
@@ -436,12 +481,13 @@ fun PlacementManagerScreen(
                                         )
                                         Spacer(Modifier.width(8.dp))
                                     }
-                                    Text("Share Ranks", maxLines = 1)
+                                    Text("Share Ranks", maxLines = 1, fontWeight = FontWeight.Bold)
                                 }
                                 Button(
                                     onClick = { viewModel.runPreview() },
                                     modifier = Modifier.weight(1f),
-                                    enabled = !uiState.isLoading
+                                    enabled = !uiState.isLoading,
+                                    shape = RoundedCornerShape(12.dp)
                                 ) {
                                     if (uiState.isLoading) {
                                         CircularProgressIndicator(
@@ -458,38 +504,56 @@ fun PlacementManagerScreen(
                                         )
                                         Spacer(Modifier.width(6.dp))
                                     }
-                                    Text("Preview", maxLines = 1)
+                                    Text("Preview", maxLines = 1, fontWeight = FontWeight.Bold)
                                 }
                             }
                         }
                         val preview = uiState.previewResult
                         if (preview != null) {
                             item {
-                                Card(
-                                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer)
+                                Surface(
+                                    shape = RoundedCornerShape(24.dp),
+                                    color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.3f),
+                                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.1f))
                                 ) {
                                     Column(
                                         modifier = Modifier
                                             .fillMaxWidth()
-                                            .padding(14.dp),
+                                            .padding(20.dp),
                                         verticalArrangement = Arrangement.spacedBy(4.dp)
                                     ) {
-                                        Text("Preview Summary", style = MaterialTheme.typography.titleSmall)
-                                        Text("Placed: ${preview.placedCount} • Unplaced: ${preview.unplacedCount}")
+                                        Text(
+                                            "Preview Summary",
+                                            style = MaterialTheme.typography.titleSmall,
+                                            fontWeight = FontWeight.ExtraBold
+                                        )
+                                        Text(
+                                            "Placed: ${preview.placedCount} • Unplaced: ${preview.unplacedCount}",
+                                            fontWeight = FontWeight.Medium
+                                        )
                                     }
                                 }
                             }
                             items(preview.summaries, key = { it.option.streamName }) { summary ->
-                                Card(modifier = Modifier.fillMaxWidth()) {
+                                Surface(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    shape = RoundedCornerShape(24.dp),
+                                    color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.2f),
+                                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.1f))
+                                ) {
                                     Row(
                                         modifier = Modifier
                                             .fillMaxWidth()
-                                            .padding(14.dp),
+                                            .padding(20.dp),
                                         horizontalArrangement = Arrangement.SpaceBetween,
                                         verticalAlignment = Alignment.CenterVertically
                                     ) {
                                         Column(modifier = Modifier.weight(1f)) {
-                                            Text(summary.option.streamName, style = MaterialTheme.typography.titleSmall)
+                                            Text(
+                                                summary.option.streamName,
+                                                style = MaterialTheme.typography.titleSmall,
+                                                fontWeight = FontWeight.ExtraBold
+                                            )
                                             Text(
                                                 "Cutoff: ${summary.cutoffScore?.let { String.format("%.1f", it) } ?: "--"}",
                                                 style = MaterialTheme.typography.bodySmall,
@@ -500,7 +564,8 @@ fun PlacementManagerScreen(
                                         Text(
                                             "${summary.placedCount}$quotaLabel",
                                             style = MaterialTheme.typography.titleMedium,
-                                            color = MaterialTheme.colorScheme.primary
+                                            color = MaterialTheme.colorScheme.primary,
+                                            fontWeight = FontWeight.ExtraBold
                                         )
                                     }
                                 }
@@ -509,11 +574,12 @@ fun PlacementManagerScreen(
                                 Button(
                                     onClick = { showPublishConfirm = true },
                                     modifier = Modifier.fillMaxWidth(),
-                                    enabled = !uiState.isLoading
+                                    enabled = !uiState.isLoading,
+                                    shape = RoundedCornerShape(12.dp)
                                 ) {
                                     Icon(Icons.Default.Publish, contentDescription = null)
                                     Spacer(Modifier.width(8.dp))
-                                    Text("Publish Placements")
+                                    Text("Publish Placements", fontWeight = FontWeight.Bold)
                                 }
                             }
                         }
@@ -525,11 +591,14 @@ fun PlacementManagerScreen(
 
                         if (deptGroups.isNotEmpty()) {
                             item {
-                                HorizontalDivider(modifier = Modifier.padding(vertical = 4.dp))
+                                HorizontalDivider(
+                                    modifier = Modifier.padding(vertical = 12.dp),
+                                    color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f)
+                                )
                                 Text(
                                     "Department Student Distribution (Excel .xlsx)",
                                     style = MaterialTheme.typography.titleSmall,
-                                    fontWeight = FontWeight.Bold
+                                    fontWeight = FontWeight.ExtraBold
                                 )
                                 Text(
                                     "Generate Excel files per department (e.g. Software Engineering) to send to each department.",
@@ -545,7 +614,8 @@ fun PlacementManagerScreen(
                                         excelExportLauncher.launch("${safeTitle}_All_Departments.xlsx")
                                     },
                                     modifier = Modifier.fillMaxWidth(),
-                                    enabled = !uiState.isLoading
+                                    enabled = !uiState.isLoading,
+                                    shape = RoundedCornerShape(12.dp)
                                 ) {
                                     if (uiState.isLoading) {
                                         CircularProgressIndicator(
@@ -561,21 +631,33 @@ fun PlacementManagerScreen(
                                         )
                                         Spacer(Modifier.width(8.dp))
                                     }
-                                    Text("Export All Departments (${placedApps.size} students)")
+                                    Text(
+                                        "Export All Departments (${placedApps.size} students)",
+                                        fontWeight = FontWeight.Bold
+                                    )
                                 }
                             }
                             items(deptGroups.keys.toList(), key = { "export_$it" }) { deptName ->
                                 val count = deptGroups[deptName]?.size ?: 0
-                                Card(modifier = Modifier.fillMaxWidth()) {
+                                Surface(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    shape = RoundedCornerShape(24.dp),
+                                    color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.2f),
+                                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.1f))
+                                ) {
                                     Row(
                                         modifier = Modifier
                                             .fillMaxWidth()
-                                            .padding(horizontal = 14.dp, vertical = 10.dp),
+                                            .padding(horizontal = 20.dp, vertical = 12.dp),
                                         horizontalArrangement = Arrangement.SpaceBetween,
                                         verticalAlignment = Alignment.CenterVertically
                                     ) {
                                         Column(modifier = Modifier.weight(1f)) {
-                                            Text(deptName, style = MaterialTheme.typography.titleSmall)
+                                            Text(
+                                                deptName,
+                                                style = MaterialTheme.typography.titleSmall,
+                                                fontWeight = FontWeight.ExtraBold
+                                            )
                                             Text(
                                                 "$count placed student${if (count == 1) "" else "s"}",
                                                 style = MaterialTheme.typography.bodySmall,
@@ -588,7 +670,8 @@ fun PlacementManagerScreen(
                                                 val safeDept = deptName.replace(Regex("[^A-Za-z0-9]+"), "_").trim('_')
                                                 excelExportLauncher.launch("${safeDept}_Students.xlsx")
                                             },
-                                            enabled = !uiState.isLoading
+                                            enabled = !uiState.isLoading,
+                                            shape = RoundedCornerShape(12.dp)
                                         ) {
                                             Icon(Icons.Default.Download, contentDescription = null, modifier = Modifier.size(16.dp))
                                             Spacer(Modifier.width(6.dp))
@@ -639,12 +722,19 @@ fun PlacementManagerScreen(
                             if (showPublishConfirm) {
                                 AlertDialog(
                                     onDismissRequest = { if (!uiState.isLoading) showPublishConfirm = false },
-                                    title = { Text("Publish Placements?") },
+                                    shape = RoundedCornerShape(28.dp),
+                                    title = {
+                                        Text(
+                                            "Publish Placements?",
+                                            fontWeight = FontWeight.ExtraBold
+                                        )
+                                    },
                                     text = { Text("Students will see their assigned stream/department, department sections will be automatically created, and each student's profile section will be updated.") },
                                     confirmButton = {
                                         Button(
                                             onClick = { viewModel.publishPlacements() },
-                                            enabled = !uiState.isLoading
+                                            enabled = !uiState.isLoading,
+                                            shape = RoundedCornerShape(12.dp)
                                         ) {
                                             if (uiState.isLoading) {
                                                 CircularProgressIndicator(
@@ -654,7 +744,7 @@ fun PlacementManagerScreen(
                                                 )
                                                 Spacer(Modifier.width(8.dp))
                                             }
-                                            Text("Publish")
+                                            Text("Publish", fontWeight = FontWeight.Bold)
                                         }
                                     },
                                     dismissButton = {
@@ -695,24 +785,31 @@ private fun CocPortalSetupTab(
     var showAddQuestion by remember { mutableStateOf(false) }
 
     LazyColumn(
-        contentPadding = PaddingValues(16.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp)
+        contentPadding = PaddingValues(24.dp),
+        verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
         item {
-            Card(
-                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer)
+            Surface(
+                shape = RoundedCornerShape(24.dp),
+                color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.3f),
+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.1f))
             ) {
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(14.dp),
+                        .padding(20.dp),
                     verticalArrangement = Arrangement.spacedBy(4.dp)
                 ) {
-                    Text("Supervised Web Exam Portal", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
+                    Text(
+                        "Supervised Web Exam Portal",
+                        style = MaterialTheme.typography.titleSmall,
+                        fontWeight = FontWeight.ExtraBold
+                    )
                     Text(
                         "URL: https://fams-development.web.app",
                         style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.primary
+                        color = MaterialTheme.colorScheme.primary,
+                        fontWeight = FontWeight.Medium
                     )
                     Text(
                         "Students sign in at the campus lab, enter the Room PIN, and scores sync automatically to Applicants.",
@@ -730,31 +827,20 @@ private fun CocPortalSetupTab(
                 label = { Text("Exam Title") },
                 singleLine = true,
                 enabled = !isLoading,
+                shape = RoundedCornerShape(12.dp),
                 modifier = Modifier.fillMaxWidth()
             )
         }
 
         item {
-            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                OutlinedTextField(
-                    value = title, // Corrected from roomPin to use title for snippet match or similar
-                    onValueChange = { title = it },
-                    label = { Text("Exam Title") },
-                    singleLine = true,
-                    enabled = !isLoading,
-                    modifier = Modifier.fillMaxWidth()
-                )
-            }
-        }
-
-        item {
-            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 OutlinedTextField(
                     value = roomPin,
                     onValueChange = { roomPin = it },
                     label = { Text("Room PIN") },
                     singleLine = true,
                     enabled = !isLoading,
+                    shape = RoundedCornerShape(12.dp),
                     modifier = Modifier.weight(1f)
                 )
                 OutlinedTextField(
@@ -763,6 +849,7 @@ private fun CocPortalSetupTab(
                     label = { Text("Duration (min)") },
                     singleLine = true,
                     enabled = !isLoading,
+                    shape = RoundedCornerShape(12.dp),
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                     modifier = Modifier.weight(1f)
                 )
@@ -770,16 +857,25 @@ private fun CocPortalSetupTab(
         }
 
         item {
-            Card(modifier = Modifier.fillMaxWidth()) {
+            Surface(
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(24.dp),
+                color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.2f),
+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.1f))
+            ) {
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(horizontal = 14.dp, vertical = 10.dp),
+                        .padding(horizontal = 20.dp, vertical = 12.dp),
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Column(modifier = Modifier.weight(1f)) {
-                        Text("Exam Hall Open (Active)", style = MaterialTheme.typography.titleSmall)
+                        Text(
+                            "Exam Hall Open (Active)",
+                            style = MaterialTheme.typography.titleSmall,
+                            fontWeight = FontWeight.ExtraBold
+                        )
                         Text(
                             if (isActive) "Students with the Room PIN can start the exam."
                             else "Paused — students cannot start yet.",
@@ -798,7 +894,11 @@ private fun CocPortalSetupTab(
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Text("Questions (${questions.size})", style = MaterialTheme.typography.titleSmall)
+                Text(
+                    "Questions (${questions.size})",
+                    style = MaterialTheme.typography.titleSmall,
+                    fontWeight = FontWeight.ExtraBold
+                )
                 Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     if (questions.isEmpty()) {
                         TextButton(onClick = {
@@ -827,9 +927,13 @@ private fun CocPortalSetupTab(
                                     )
                                 )
                             )
-                        }, enabled = !isLoading) { Text("Load Sample") }
+                        }, enabled = !isLoading) { Text("Load Sample", fontWeight = FontWeight.Bold) }
                     }
-                    FilledTonalButton(onClick = { showAddQuestion = true }, enabled = !isLoading) {
+                    FilledTonalButton(
+                        onClick = { showAddQuestion = true },
+                        enabled = !isLoading,
+                        shape = RoundedCornerShape(12.dp)
+                    ) {
                         Icon(Icons.Default.Add, contentDescription = null, modifier = Modifier.size(16.dp))
                         Spacer(Modifier.width(4.dp))
                         Text("Add Question")
@@ -839,20 +943,26 @@ private fun CocPortalSetupTab(
         }
 
         items(questions, key = { it.id }) { q ->
-            Card(modifier = Modifier.fillMaxWidth()) {
+            Surface(
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(24.dp),
+                color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.2f),
+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.1f))
+            ) {
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(12.dp),
+                        .padding(16.dp),
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.Top
                 ) {
                     Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                        Text(q.question, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Medium)
+                        Text(q.question, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Bold)
                         Text(
                             "Answer: ${q.options.getOrNull(q.correctIndex).orEmpty()}",
                             style = MaterialTheme.typography.labelSmall,
-                            color = MaterialTheme.colorScheme.primary
+                            color = MaterialTheme.colorScheme.primary,
+                            fontWeight = FontWeight.Medium
                         )
                     }
                     IconButton(onClick = { questions.remove(q) }, enabled = !isLoading) {
@@ -877,7 +987,8 @@ private fun CocPortalSetupTab(
                     )
                 },
                 modifier = Modifier.fillMaxWidth(),
-                enabled = !isLoading && title.isNotBlank() && roomPin.isNotBlank() && questions.isNotEmpty()
+                enabled = !isLoading && title.isNotBlank() && roomPin.isNotBlank() && questions.isNotEmpty(),
+                shape = RoundedCornerShape(12.dp)
             ) {
                 if (isLoading) {
                     CircularProgressIndicator(
@@ -889,7 +1000,7 @@ private fun CocPortalSetupTab(
                 }
                 Icon(Icons.Default.Save, contentDescription = null)
                 Spacer(Modifier.width(8.dp))
-                Text("Save & Publish to Web Portal")
+                Text("Save & Publish", fontWeight = FontWeight.Bold)
             }
         }
     }
@@ -922,7 +1033,13 @@ private fun AddCocQuestionDialog(
 
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Add COC Question") },
+        shape = RoundedCornerShape(28.dp),
+        title = {
+            Text(
+                "Add COC Question",
+                fontWeight = FontWeight.ExtraBold
+            )
+        },
         text = {
             Column(
                 modifier = Modifier
@@ -934,6 +1051,7 @@ private fun AddCocQuestionDialog(
                     value = question,
                     onValueChange = { question = it },
                     label = { Text("Question") },
+                    shape = RoundedCornerShape(12.dp),
                     modifier = Modifier.fillMaxWidth()
                 )
                 listOf("Option A" to optA, "Option B" to optB, "Option C" to optC, "Option D" to optD)
@@ -955,6 +1073,7 @@ private fun AddCocQuestionDialog(
                                 },
                                 label = { Text(label) },
                                 singleLine = true,
+                                shape = RoundedCornerShape(12.dp),
                                 modifier = Modifier.fillMaxWidth()
                             )
                         }
@@ -964,8 +1083,9 @@ private fun AddCocQuestionDialog(
         confirmButton = {
             Button(
                 onClick = { onAdd(CocQuestion(question = question, options = options, correctIndex = correctIdx)) },
-                enabled = isValid
-            ) { Text("Add") }
+                enabled = isValid,
+                shape = RoundedCornerShape(12.dp)
+            ) { Text("Add", fontWeight = FontWeight.Bold) }
         },
         dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } }
     )
@@ -985,7 +1105,13 @@ private fun CreatePlacementCycleDialog(
 
     AlertDialog(
         onDismissRequest = { if (!isLoading) onDismiss() },
-        title = { Text("Create Placement Cycle") },
+        shape = RoundedCornerShape(28.dp),
+        title = {
+            Text(
+                "Create Placement Cycle",
+                fontWeight = FontWeight.ExtraBold
+            )
+        },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -1012,6 +1138,7 @@ private fun CreatePlacementCycleDialog(
                     label = { Text("Cycle Title") },
                     singleLine = true,
                     enabled = !isLoading,
+                    shape = RoundedCornerShape(12.dp),
                     modifier = Modifier.fillMaxWidth()
                 )
                 Box(
@@ -1027,6 +1154,7 @@ private fun CreatePlacementCycleDialog(
                         label = { Text("Choice Deadline") },
                         placeholder = { Text("Select deadline") },
                         trailingIcon = { Icon(Icons.Default.CalendarMonth, contentDescription = null) },
+                        shape = RoundedCornerShape(12.dp),
                         colors = OutlinedTextFieldDefaults.colors(
                             disabledTextColor = MaterialTheme.colorScheme.onSurface,
                             disabledBorderColor = MaterialTheme.colorScheme.outline,
@@ -1042,7 +1170,8 @@ private fun CreatePlacementCycleDialog(
         confirmButton = {
             Button(
                 onClick = { onCreate(title, stage, deadline) },
-                enabled = !isLoading && title.isNotBlank() && deadline.isNotBlank()
+                enabled = !isLoading && title.isNotBlank() && deadline.isNotBlank(),
+                shape = RoundedCornerShape(12.dp)
             ) {
                 if (isLoading) {
                     CircularProgressIndicator(
@@ -1052,7 +1181,7 @@ private fun CreatePlacementCycleDialog(
                     )
                     Spacer(Modifier.width(8.dp))
                 }
-                Text("Create")
+                Text("Create", fontWeight = FontWeight.Bold)
             }
         },
         dismissButton = {
@@ -1067,6 +1196,7 @@ private fun CreatePlacementCycleDialog(
         val state = rememberDatePickerState(initialSelectedDateMillis = initialMillis)
         DatePickerDialog(
             onDismissRequest = { showDatePicker = false },
+            shape = RoundedCornerShape(28.dp),
             confirmButton = {
                 TextButton(
                     onClick = {
@@ -1077,7 +1207,7 @@ private fun CreatePlacementCycleDialog(
                         showDatePicker = false
                     },
                     enabled = state.selectedDateMillis != null
-                ) { Text("Select") }
+                ) { Text("Select", fontWeight = FontWeight.Bold) }
             },
             dismissButton = {
                 TextButton(onClick = { showDatePicker = false }) { Text("Cancel") }
@@ -1100,7 +1230,13 @@ private fun EditPlacementOptionDialog(
 
     AlertDialog(
         onDismissRequest = { if (!isLoading) onDismiss() },
-        title = { Text(option.streamName) },
+        shape = RoundedCornerShape(28.dp),
+        title = {
+            Text(
+                option.streamName,
+                fontWeight = FontWeight.ExtraBold
+            )
+        },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 OutlinedTextField(
@@ -1110,6 +1246,7 @@ private fun EditPlacementOptionDialog(
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                     singleLine = true,
                     enabled = !isLoading,
+                    shape = RoundedCornerShape(12.dp),
                     modifier = Modifier.fillMaxWidth()
                 )
                 Row(
@@ -1117,7 +1254,7 @@ private fun EditPlacementOptionDialog(
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Text("COC Exam Required")
+                    Text("COC Exam Required", fontWeight = FontWeight.Medium)
                     Switch(checked = requiresCoc, onCheckedChange = { requiresCoc = it }, enabled = !isLoading)
                 }
             }
@@ -1128,7 +1265,8 @@ private fun EditPlacementOptionDialog(
                     val parsed = quotaText.trim().toIntOrNull()?.takeIf { it > 0 }
                     onSave(parsed, requiresCoc)
                 },
-                enabled = !isLoading
+                enabled = !isLoading,
+                shape = RoundedCornerShape(12.dp)
             ) {
                 if (isLoading) {
                     CircularProgressIndicator(
@@ -1138,7 +1276,7 @@ private fun EditPlacementOptionDialog(
                     )
                     Spacer(Modifier.width(8.dp))
                 }
-                Text("Save")
+                Text("Save", fontWeight = FontWeight.Bold)
             }
         },
         dismissButton = { TextButton(onClick = onDismiss, enabled = !isLoading) { Text("Cancel") } }
@@ -1157,7 +1295,13 @@ private fun EditApplicantScoresDialog(
 
     AlertDialog(
         onDismissRequest = { if (!isLoading) onDismiss() },
-        title = { Text(application.studentName) },
+        shape = RoundedCornerShape(28.dp),
+        title = {
+            Text(
+                application.studentName,
+                fontWeight = FontWeight.ExtraBold
+            )
+        },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 OutlinedTextField(
@@ -1167,6 +1311,7 @@ private fun EditApplicantScoresDialog(
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                     singleLine = true,
                     enabled = !isLoading,
+                    shape = RoundedCornerShape(12.dp),
                     modifier = Modifier.fillMaxWidth()
                 )
                 OutlinedTextField(
@@ -1176,6 +1321,7 @@ private fun EditApplicantScoresDialog(
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                     singleLine = true,
                     enabled = !isLoading,
+                    shape = RoundedCornerShape(12.dp),
                     modifier = Modifier.fillMaxWidth()
                 )
             }
@@ -1187,7 +1333,8 @@ private fun EditApplicantScoresDialog(
                     val coc = cocText.trim().toDoubleOrNull()
                     onSave(mark, coc)
                 },
-                enabled = !isLoading
+                enabled = !isLoading,
+                shape = RoundedCornerShape(12.dp)
             ) {
                 if (isLoading) {
                     CircularProgressIndicator(
@@ -1197,7 +1344,7 @@ private fun EditApplicantScoresDialog(
                     )
                     Spacer(Modifier.width(8.dp))
                 }
-                Text("Save")
+                Text("Save", fontWeight = FontWeight.Bold)
             }
         },
         dismissButton = { TextButton(onClick = onDismiss, enabled = !isLoading) { Text("Cancel") } }

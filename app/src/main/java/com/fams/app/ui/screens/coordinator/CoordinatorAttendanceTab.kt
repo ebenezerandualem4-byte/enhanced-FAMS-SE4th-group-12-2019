@@ -31,8 +31,10 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.compose.foundation.BorderStroke
 import com.fams.app.data.export.ReportExporter
 import com.fams.app.domain.analytics.AcademicAnalytics
 import com.fams.app.domain.analytics.StudentRiskSummary
@@ -140,12 +142,15 @@ fun CoordinatorAttendanceTab(uiState: CoordinatorUiState, viewModel: Coordinator
     }
 
     Column(modifier = Modifier.fillMaxSize()) {
-        Surface(color = MaterialTheme.colorScheme.surface, tonalElevation = 1.dp) {
+        Surface(
+            color = MaterialTheme.colorScheme.surface,
+            tonalElevation = 0.dp
+        ) {
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 16.dp, vertical = 16.dp),
-                verticalArrangement = Arrangement.spacedBy(12.dp)
+                    .padding(horizontal = 24.dp, vertical = 24.dp),
+                verticalArrangement = Arrangement.spacedBy(16.dp)
             ) {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
@@ -153,11 +158,15 @@ fun CoordinatorAttendanceTab(uiState: CoordinatorUiState, viewModel: Coordinator
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Column(modifier = Modifier.weight(1f)) {
-                        Text(strings.attendanceMonitoring, style = MaterialTheme.typography.titleLarge)
+                        Text(
+                            strings.attendanceMonitoring,
+                            style = MaterialTheme.typography.headlineMedium,
+                            fontWeight = FontWeight.ExtraBold
+                        )
                         val dateSummary = uiState.attendanceDate.ifBlank { strings.allDates }
                         Text(
                             "$selectedSectionName · $dateSummary",
-                            style = MaterialTheme.typography.bodySmall,
+                            style = MaterialTheme.typography.bodyMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     }
@@ -322,7 +331,6 @@ fun CoordinatorAttendanceTab(uiState: CoordinatorUiState, viewModel: Coordinator
             }
         }
 
-//<<<<<<< HEAD
         CoordinatorSegmentBar(
             labels = listOf("Students", "Teachers"),
             selectedIndex = audienceTab,
@@ -351,8 +359,8 @@ fun CoordinatorAttendanceTab(uiState: CoordinatorUiState, viewModel: Coordinator
 
         LazyColumn(
             modifier = Modifier.weight(1f),
-            contentPadding = PaddingValues(16.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp)
+            contentPadding = PaddingValues(24.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
             if (uiState.attendanceError != null) {
                 item {
@@ -395,24 +403,38 @@ fun CoordinatorAttendanceTab(uiState: CoordinatorUiState, viewModel: Coordinator
                 }
 
                 item {
-                    Card(modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(16.dp)) {
-                        Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Surface(
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = RoundedCornerShape(24.dp),
+                        color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.2f),
+                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.1f))
+                    ) {
+                        Column(modifier = Modifier.padding(24.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                             Row(
                                 modifier = Modifier.fillMaxWidth(),
                                 horizontalArrangement = Arrangement.SpaceBetween,
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
-                                Text(strings.studentAttendanceRate, style = MaterialTheme.typography.titleMedium)
+                                Text(
+                                    strings.studentAttendanceRate,
+                                    style = MaterialTheme.typography.titleMedium,
+                                    fontWeight = FontWeight.ExtraBold
+                                )
                                 Text(
                                     "$presentCount ${strings.present} · $lateCount ${strings.late} · $absentCount ${strings.absent}",
                                     style = MaterialTheme.typography.labelSmall,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
                             }
-                            Text("${attendancePercentage.toInt()}%", style = MaterialTheme.typography.headlineLarge)
+                            Text(
+                                "${attendancePercentage.toInt()}%",
+                                style = MaterialTheme.typography.headlineLarge,
+                                fontWeight = FontWeight.ExtraBold
+                            )
                             LinearProgressIndicator(
                                 progress = { (attendancePercentage / 100f).coerceIn(0f, 1f) },
                                 modifier = Modifier.fillMaxWidth(),
+                                strokeCap = androidx.compose.ui.graphics.StrokeCap.Round,
                                 color = when {
                                     attendancePercentage >= 80 -> MaterialTheme.colorScheme.primary
                                     attendancePercentage >= 60 -> Color(0xFFFFA000)
@@ -428,7 +450,11 @@ fun CoordinatorAttendanceTab(uiState: CoordinatorUiState, viewModel: Coordinator
 
                 if (atRiskStudents.isNotEmpty()) {
                     item {
-                        Text("${strings.atRiskStudents} (< 75%)", style = MaterialTheme.typography.titleMedium)
+                        Text(
+                            "${strings.atRiskStudents} (< 75%)",
+                            style = MaterialTheme.typography.titleMedium,
+                            fontWeight = FontWeight.ExtraBold
+                        )
                     }
                     items(atRiskStudents, key = { "risk_${it.studentId}" }) { student ->
                         val isWarned = student.studentId in warnedStudentIds
@@ -446,7 +472,11 @@ fun CoordinatorAttendanceTab(uiState: CoordinatorUiState, viewModel: Coordinator
                 }
 
                 item {
-                    Text("${strings.studentRecords} (${filteredStudentRecords.size})", style = MaterialTheme.typography.titleMedium)
+                    Text(
+                        "${strings.studentRecords} (${filteredStudentRecords.size})",
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.ExtraBold
+                    )
                 }
 
                 if (uiState.attendanceRecords.isNotEmpty()) {
@@ -555,7 +585,11 @@ fun CoordinatorAttendanceTab(uiState: CoordinatorUiState, viewModel: Coordinator
                 }
 
                 item {
-                    Text("${strings.teacherAttendanceRecords} (${filteredTeacherRecords.size})", style = MaterialTheme.typography.titleMedium)
+                    Text(
+                        "${strings.teacherAttendanceRecords} (${filteredTeacherRecords.size})",
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.ExtraBold
+                    )
                 }
 
                 if (teacherRecords.isNotEmpty()) {
@@ -643,6 +677,7 @@ fun CoordinatorAttendanceTab(uiState: CoordinatorUiState, viewModel: Coordinator
         val datePickerState = rememberDatePickerState(initialSelectedDateMillis = initialMillis)
         DatePickerDialog(
             onDismissRequest = { showDatePicker = false },
+            shape = RoundedCornerShape(28.dp),
             confirmButton = {
                 TextButton(
                     onClick = {
@@ -674,32 +709,38 @@ private fun AttendanceEmptyState(
     showReset: Boolean,
     onReset: () -> Unit
 ) {
-    Card(
+    Surface(
         modifier = Modifier.fillMaxWidth(),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)
+        shape = RoundedCornerShape(24.dp),
+        color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.2f),
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.1f))
     ) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(24.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(8.dp)
+            verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             Icon(
                 Icons.Default.EventAvailable,
                 contentDescription = null,
-                modifier = Modifier.size(36.dp),
-                tint = MaterialTheme.colorScheme.onSurfaceVariant
+                modifier = Modifier.size(48.dp),
+                tint = MaterialTheme.colorScheme.primary
             )
-            Text(title, style = MaterialTheme.typography.titleSmall)
+            Text(title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.ExtraBold)
             Text(
                 message,
-                style = MaterialTheme.typography.bodySmall,
+                style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 textAlign = TextAlign.Center
             )
             if (showReset) {
-                TextButton(onClick = onReset) {
+                Button(
+                    onClick = onReset,
+                    shape = RoundedCornerShape(12.dp),
+                    modifier = Modifier.padding(top = 8.dp)
+                ) {
                     Text(LocalAppStrings.current.resetFilters)
                 }
             }
@@ -714,18 +755,19 @@ private fun RowScope.SummaryCard(
     icon: androidx.compose.ui.graphics.vector.ImageVector,
     containerColor: Color
 ) {
-    Card(
+    Surface(
         modifier = Modifier.weight(1f),
-        shape = RoundedCornerShape(14.dp),
-        colors = CardDefaults.cardColors(containerColor = containerColor)
+        shape = RoundedCornerShape(24.dp),
+        color = containerColor.copy(alpha = 0.2f),
+        border = BorderStroke(1.dp, containerColor.copy(alpha = 0.3f))
     ) {
         Column(
-            modifier = Modifier.padding(14.dp),
+            modifier = Modifier.padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            Icon(icon, contentDescription = null, tint = LocalContentColor.current)
-            Text(value, style = MaterialTheme.typography.headlineSmall)
-            Text(title, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Icon(icon, contentDescription = null, tint = containerColor)
+            Text(value, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.ExtraBold)
+            Text(title, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
     }
 }
@@ -736,36 +778,43 @@ private fun AtRiskStudentRow(
     isWarned: Boolean,
     onWarn: () -> Unit
 ) {
-    Card(
+    Surface(
         modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(14.dp),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.errorContainer)
+        shape = RoundedCornerShape(24.dp),
+        color = MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.2f),
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.error.copy(alpha = 0.1f))
     ) {
         Row(
-            modifier = Modifier.padding(14.dp).fillMaxWidth(),
+            modifier = Modifier.padding(16.dp).fillMaxWidth(),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(12.dp)
+            horizontalArrangement = Arrangement.spacedBy(16.dp)
         ) {
             Icon(
                 Icons.Default.Warning,
                 contentDescription = null,
-                tint = MaterialTheme.colorScheme.onErrorContainer
+                tint = MaterialTheme.colorScheme.error
             )
             Column(modifier = Modifier.weight(1f)) {
                 Text(
                     student.studentName,
-                    style = MaterialTheme.typography.titleSmall,
-                    color = MaterialTheme.colorScheme.onErrorContainer
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.ExtraBold,
+                    color = MaterialTheme.colorScheme.onSurface
                 )
                 Text(
                     "${student.attendanceRate.toInt()}% (${student.presentCount}/${student.totalSessions} present)",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onErrorContainer
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
-            OutlinedButton(
+            Button(
                 onClick = onWarn,
-                enabled = !isWarned
+                enabled = !isWarned,
+                shape = RoundedCornerShape(12.dp),
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = MaterialTheme.colorScheme.error,
+                    contentColor = MaterialTheme.colorScheme.onError
+                )
             ) {
                 val strings = LocalAppStrings.current
                 Text(if (isWarned) strings.warned else strings.warn)
@@ -776,14 +825,29 @@ private fun AtRiskStudentRow(
 
 @Composable
 private fun AttendanceRecordRow(record: AttendanceRecord, sectionName: String) {
-    Card(modifier = Modifier
-        .fillMaxWidth()
-        .padding(vertical = 4.dp), shape = RoundedCornerShape(14.dp)) {
-        Row(modifier = Modifier.padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
+    Surface(
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(24.dp),
+        color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.2f),
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.1f))
+    ) {
+        Row(modifier = Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
             Column(modifier = Modifier.weight(1f)) {
-                Text(record.studentName, style = MaterialTheme.typography.titleSmall)
-                Text("$sectionName • ${record.subjectName}", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                Text(record.date, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text(
+                    record.studentName,
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.ExtraBold
+                )
+                Text(
+                    "$sectionName • ${record.subjectName}",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                Text(
+                    record.date,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
             }
             StatusChip(status = record.status)
         }
@@ -792,14 +856,29 @@ private fun AttendanceRecordRow(record: AttendanceRecord, sectionName: String) {
 
 @Composable
 private fun TeacherAttendanceRecordRow(record: TeacherAttendanceRecord, sectionName: String) {
-    Card(modifier = Modifier
-        .fillMaxWidth()
-        .padding(vertical = 4.dp), shape = RoundedCornerShape(14.dp)) {
-        Row(modifier = Modifier.padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
+    Surface(
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(24.dp),
+        color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.2f),
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.1f))
+    ) {
+        Row(modifier = Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
             Column(modifier = Modifier.weight(1f)) {
-                Text(record.teacherName, style = MaterialTheme.typography.titleSmall)
-                Text("$sectionName • ${record.subjectName}", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                Text(record.date, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text(
+                    record.teacherName,
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.ExtraBold
+                )
+                Text(
+                    "$sectionName • ${record.subjectName}",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                Text(
+                    record.date,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
             }
             StatusChip(status = record.status)
         }

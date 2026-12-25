@@ -125,51 +125,51 @@ fun FamsTopLoadingBar(
 fun FamsDashboardShimmer(modifier: Modifier = Modifier) {
     LazyColumn(
         modifier = modifier.fillMaxSize(),
-        contentPadding = PaddingValues(horizontal = 20.dp, vertical = 20.dp),
-        verticalArrangement = Arrangement.spacedBy(18.dp),
+        contentPadding = PaddingValues(24.dp),
+        verticalArrangement = Arrangement.spacedBy(16.dp),
         userScrollEnabled = false
     ) {
         // Welcome Header Shimmer
         item {
-            Card(
+            Surface(
                 modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(18.dp),
-                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.18f)),
-                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
+                shape = RoundedCornerShape(24.dp),
+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.1f)),
+                color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.2f)
             ) {
                 Column(
-                    modifier = Modifier.padding(horizontal = 20.dp, vertical = 18.dp),
-                    verticalArrangement = Arrangement.spacedBy(10.dp)
+                    modifier = Modifier.padding(24.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
                     ShimmerBox(modifier = Modifier.width(120.dp).height(20.dp), shape = RoundedCornerShape(50))
-                    ShimmerBox(modifier = Modifier.fillMaxWidth(0.68f).height(26.dp))
-                    ShimmerBox(modifier = Modifier.fillMaxWidth(0.45f).height(16.dp))
+                    ShimmerBox(modifier = Modifier.fillMaxWidth(0.68f).height(32.dp))
+                    ShimmerBox(modifier = Modifier.fillMaxWidth(0.45f).height(18.dp))
                 }
             }
         }
 
         // 2x2 Stat Cards Shimmer
         item {
-            Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
+            Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
                 repeat(2) {
                     Row(
                         modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(14.dp)
+                        horizontalArrangement = Arrangement.spacedBy(16.dp)
                     ) {
                         repeat(2) {
-                            Card(
+                            Surface(
                                 modifier = Modifier.weight(1f),
-                                shape = RoundedCornerShape(16.dp),
-                                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.18f)),
-                                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
+                                shape = RoundedCornerShape(24.dp),
+                                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.1f)),
+                                color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.2f)
                             ) {
                                 Column(
-                                    modifier = Modifier.padding(horizontal = 18.dp, vertical = 16.dp),
+                                    modifier = Modifier.padding(20.dp),
                                     verticalArrangement = Arrangement.spacedBy(10.dp)
                                 ) {
-                                    ShimmerBox(modifier = Modifier.size(40.dp), shape = RoundedCornerShape(12.dp))
-                                    ShimmerBox(modifier = Modifier.width(56.dp).height(24.dp))
-                                    ShimmerBox(modifier = Modifier.fillMaxWidth(0.75f).height(14.dp))
+                                    ShimmerBox(modifier = Modifier.size(44.dp), shape = RoundedCornerShape(12.dp))
+                                    ShimmerBox(modifier = Modifier.width(60.dp).height(28.dp))
+                                    ShimmerBox(modifier = Modifier.fillMaxWidth(0.75f).height(16.dp))
                                 }
                             }
                         }
@@ -180,7 +180,7 @@ fun FamsDashboardShimmer(modifier: Modifier = Modifier) {
 
         // Section Header Shimmer
         item {
-            ShimmerBox(modifier = Modifier.width(150.dp).height(20.dp))
+            ShimmerBox(modifier = Modifier.width(150.dp).height(24.dp))
         }
 
         // List Cards Shimmer
@@ -201,30 +201,30 @@ fun FamsListShimmer(
 ) {
     LazyColumn(
         modifier = modifier.fillMaxSize(),
-        contentPadding = PaddingValues(16.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
+        contentPadding = PaddingValues(24.dp),
+        verticalArrangement = Arrangement.spacedBy(16.dp),
         userScrollEnabled = false
     ) {
         if (showHeaderCard) {
             item {
-                Card(
+                Surface(
                     modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(16.dp),
-                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.18f)),
-                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
+                    shape = RoundedCornerShape(24.dp),
+                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.1f)),
+                    color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.2f)
                 ) {
                     Row(
-                        modifier = Modifier.padding(16.dp),
-                        horizontalArrangement = Arrangement.spacedBy(14.dp),
+                        modifier = Modifier.padding(20.dp),
+                        horizontalArrangement = Arrangement.spacedBy(16.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        ShimmerBox(modifier = Modifier.size(44.dp), shape = RoundedCornerShape(12.dp))
+                        ShimmerBox(modifier = Modifier.size(48.dp), shape = RoundedCornerShape(14.dp))
                         Column(
                             modifier = Modifier.weight(1f),
-                            verticalArrangement = Arrangement.spacedBy(8.dp)
+                            verticalArrangement = Arrangement.spacedBy(10.dp)
                         ) {
-                            ShimmerBox(modifier = Modifier.fillMaxWidth(0.55f).height(18.dp))
-                            ShimmerBox(modifier = Modifier.fillMaxWidth(0.8f).height(14.dp))
+                            ShimmerBox(modifier = Modifier.fillMaxWidth(0.55f).height(20.dp))
+                            ShimmerBox(modifier = Modifier.fillMaxWidth(0.8f).height(16.dp))
                         }
                     }
                 }
@@ -238,29 +238,29 @@ fun FamsListShimmer(
 
 @Composable
 private fun ShimmerListCard() {
-    Card(
+    Surface(
         modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(16.dp),
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.18f)),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
+        shape = RoundedCornerShape(24.dp),
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.1f)),
+        color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.2f)
     ) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 16.dp, vertical = 14.dp),
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
+                .padding(20.dp),
+            horizontalArrangement = Arrangement.spacedBy(16.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            ShimmerBox(modifier = Modifier.size(40.dp), shape = RoundedCornerShape(10.dp))
+            ShimmerBox(modifier = Modifier.size(44.dp), shape = RoundedCornerShape(12.dp))
             Column(
                 modifier = Modifier.weight(1f),
-                verticalArrangement = Arrangement.spacedBy(6.dp)
+                verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                ShimmerBox(modifier = Modifier.fillMaxWidth(0.62f).height(16.dp))
-                ShimmerBox(modifier = Modifier.fillMaxWidth(0.42f).height(12.dp))
+                ShimmerBox(modifier = Modifier.fillMaxWidth(0.62f).height(18.dp))
+                ShimmerBox(modifier = Modifier.fillMaxWidth(0.42f).height(14.dp))
             }
             Spacer(Modifier.width(4.dp))
-            ShimmerBox(modifier = Modifier.width(36.dp).height(16.dp))
+            ShimmerBox(modifier = Modifier.width(40.dp).height(18.dp), shape = RoundedCornerShape(50))
         }
     }
 }

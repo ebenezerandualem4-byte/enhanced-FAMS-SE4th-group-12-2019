@@ -77,15 +77,25 @@ fun TeacherScheduleScreen(state: TeacherUiState, viewModel: TeacherViewModel) {
         )
 
         if (state.semesterSchedule != null) {
-            FilledTonalButton(
+            Button(
                 onClick = { showSemesterCalendar = true },
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 16.dp, vertical = 4.dp)
+                    .padding(horizontal = 24.dp, vertical = 8.dp),
+                shape = RoundedCornerShape(16.dp),
+                contentPadding = PaddingValues(16.dp),
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.5f),
+                    contentColor = MaterialTheme.colorScheme.primary
+                )
             ) {
-                Icon(Icons.Default.DateRange, contentDescription = null, modifier = Modifier.size(18.dp))
-                Spacer(Modifier.width(8.dp))
-                Text("View Semester Calendar & Key Dates")
+                Icon(Icons.Default.DateRange, contentDescription = null, modifier = Modifier.size(20.dp))
+                Spacer(Modifier.width(12.dp))
+                Text(
+                    "View Semester Calendar & Key Dates",
+                    style = MaterialTheme.typography.titleSmall,
+                    fontWeight = FontWeight.ExtraBold
+                )
             }
         }
 
@@ -100,29 +110,39 @@ fun TeacherScheduleScreen(state: TeacherUiState, viewModel: TeacherViewModel) {
             modifier = Modifier
                 .fillMaxWidth()
                 .horizontalScroll(rememberScrollState())
-                .padding(horizontal = 16.dp, vertical = 8.dp),
-            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                .padding(horizontal = 24.dp, vertical = 12.dp),
+            horizontalArrangement = Arrangement.spacedBy(10.dp)
         ) {
             if (availableDays.size > 1) {
                 FilterChip(
                     selected = selectedDay == "All",
                     onClick = { selectedDay = "All" },
                     label = {
-                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                        Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.padding(vertical = 4.dp)) {
                             Text(
                                 "All",
-                                fontWeight = if (selectedDay == "All") FontWeight.Bold else FontWeight.Medium
+                                style = MaterialTheme.typography.labelLarge,
+                                fontWeight = if (selectedDay == "All") FontWeight.ExtraBold else FontWeight.Bold
                             )
                             Text(
-                                "${state.schedule.size} classes",
-                                style = MaterialTheme.typography.labelSmall
+                                "${state.schedule.size} cl.",
+                                style = MaterialTheme.typography.labelSmall,
+                                fontWeight = FontWeight.Bold
                             )
                         }
                     },
-                    shape = RoundedCornerShape(14.dp),
+                    shape = RoundedCornerShape(16.dp),
                     colors = FilterChipDefaults.filterChipColors(
                         selectedContainerColor = MaterialTheme.colorScheme.primary,
-                        selectedLabelColor = MaterialTheme.colorScheme.onPrimary
+                        selectedLabelColor = MaterialTheme.colorScheme.onPrimary,
+                        containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.3f),
+                        labelColor = MaterialTheme.colorScheme.onSurfaceVariant
+                    ),
+                    border = FilterChipDefaults.filterChipBorder(
+                        enabled = true,
+                        selected = selectedDay == "All",
+                        borderColor = Color.Transparent,
+                        selectedBorderColor = Color.Transparent
                     )
                 )
             }
@@ -135,14 +155,16 @@ fun TeacherScheduleScreen(state: TeacherUiState, viewModel: TeacherViewModel) {
                     selected = selectedDay == day,
                     onClick = { selectedDay = day },
                     label = {
-                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                        Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.padding(vertical = 4.dp)) {
                             Text(
                                 day.take(3),
-                                fontWeight = if (selectedDay == day) FontWeight.Bold else FontWeight.Medium
+                                style = MaterialTheme.typography.labelLarge,
+                                fontWeight = if (selectedDay == day) FontWeight.ExtraBold else FontWeight.Bold
                             )
                             Text(
-                                "$count ${if (count == 1) "class" else "classes"}",
-                                style = MaterialTheme.typography.labelSmall
+                                "$count cl.",
+                                style = MaterialTheme.typography.labelSmall,
+                                fontWeight = FontWeight.Bold
                             )
                         }
                     },
@@ -151,15 +173,23 @@ fun TeacherScheduleScreen(state: TeacherUiState, viewModel: TeacherViewModel) {
                             Icon(
                                 Icons.Default.Today,
                                 contentDescription = null,
-                                modifier = Modifier.size(18.dp)
+                                modifier = Modifier.size(16.dp)
                             )
                         }
                     } else null,
-                    shape = RoundedCornerShape(14.dp),
+                    shape = RoundedCornerShape(16.dp),
                     colors = FilterChipDefaults.filterChipColors(
                         selectedContainerColor = MaterialTheme.colorScheme.primary,
                         selectedLabelColor = MaterialTheme.colorScheme.onPrimary,
-                        selectedLeadingIconColor = MaterialTheme.colorScheme.onPrimary
+                        selectedLeadingIconColor = MaterialTheme.colorScheme.onPrimary,
+                        containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.3f),
+                        labelColor = MaterialTheme.colorScheme.onSurfaceVariant
+                    ),
+                    border = FilterChipDefaults.filterChipBorder(
+                        enabled = true,
+                        selected = selectedDay == day,
+                        borderColor = Color.Transparent,
+                        selectedBorderColor = Color.Transparent
                     )
                 )
             }
@@ -179,8 +209,8 @@ fun TeacherScheduleScreen(state: TeacherUiState, viewModel: TeacherViewModel) {
             )
         } else {
             LazyColumn(
-                contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
-                verticalArrangement = Arrangement.spacedBy(12.dp)
+                contentPadding = PaddingValues(horizontal = 24.dp, vertical = 8.dp),
+                verticalArrangement = Arrangement.spacedBy(16.dp)
             ) {
                 item {
                     Row(
@@ -191,32 +221,40 @@ fun TeacherScheduleScreen(state: TeacherUiState, viewModel: TeacherViewModel) {
                         Column {
                             Text(
                                 selectedDay,
-                                style = MaterialTheme.typography.titleLarge,
-                                fontWeight = FontWeight.Bold
+                                style = MaterialTheme.typography.displaySmall,
+                                fontWeight = FontWeight.ExtraBold
                             )
                             Text(
                                 "${dayEntries.size} ${if (dayEntries.size == 1) "class" else "classes"}",
-                                style = MaterialTheme.typography.bodySmall,
+                                style = MaterialTheme.typography.bodyLarge,
+                                fontWeight = FontWeight.Bold,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
                         }
                         if (selectedDay.equals(today, ignoreCase = true)) {
-                            AssistChip(
-                                onClick = {},
-                                label = { Text("Today") },
-                                leadingIcon = {
+                            Surface(
+                                shape = RoundedCornerShape(12.dp),
+                                color = MaterialTheme.colorScheme.primary.copy(alpha = 0.1f)
+                            ) {
+                                Row(
+                                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                                ) {
                                     Icon(
                                         Icons.Default.Today,
                                         contentDescription = null,
-                                        modifier = Modifier.size(16.dp)
+                                        modifier = Modifier.size(16.dp),
+                                        tint = MaterialTheme.colorScheme.primary
                                     )
-                                },
-                                colors = AssistChipDefaults.assistChipColors(
-                                    containerColor = MaterialTheme.colorScheme.primaryContainer,
-                                    labelColor = MaterialTheme.colorScheme.primary,
-                                    leadingIconContentColor = MaterialTheme.colorScheme.primary
-                                )
-                            )
+                                    Text(
+                                        "Today",
+                                        style = MaterialTheme.typography.labelLarge,
+                                        fontWeight = FontWeight.ExtraBold,
+                                        color = MaterialTheme.colorScheme.primary
+                                    )
+                                }
+                            }
                         }
                     }
                 }
@@ -274,38 +312,40 @@ private fun ScheduleOverview(
     Surface(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(horizontal = 16.dp, vertical = 12.dp),
-        shape = RoundedCornerShape(20.dp),
-        color = MaterialTheme.colorScheme.primaryContainer
+            .padding(horizontal = 24.dp, vertical = 20.dp),
+        shape = RoundedCornerShape(32.dp),
+        color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.3f),
+        border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.1f))
     ) {
         Column(
-            modifier = Modifier.padding(18.dp),
-            verticalArrangement = Arrangement.spacedBy(14.dp)
+            modifier = Modifier.padding(24.dp),
+            verticalArrangement = Arrangement.spacedBy(20.dp)
         ) {
             Row(
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(10.dp)
+                horizontalArrangement = Arrangement.spacedBy(16.dp)
             ) {
                 Surface(
-                    shape = RoundedCornerShape(12.dp),
+                    shape = RoundedCornerShape(14.dp),
                     color = MaterialTheme.colorScheme.primary
                 ) {
                     Icon(
                         Icons.Default.CalendarMonth,
                         contentDescription = null,
                         tint = MaterialTheme.colorScheme.onPrimary,
-                        modifier = Modifier.padding(10.dp)
+                        modifier = Modifier.padding(12.dp).size(24.dp)
                     )
                 }
                 Column {
                     Text(
                         "Weekly schedule",
                         style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.Bold
+                        fontWeight = FontWeight.ExtraBold
                     )
                     Text(
                         "Your classes at a glance",
                         style = MaterialTheme.typography.bodySmall,
+                        fontWeight = FontWeight.Bold,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
@@ -328,13 +368,14 @@ private fun ScheduleMetric(value: String, label: String) {
     Column(horizontalAlignment = Alignment.CenterHorizontally) {
         Text(
             value,
-            style = MaterialTheme.typography.titleLarge,
-            fontWeight = FontWeight.Bold,
+            style = MaterialTheme.typography.headlineSmall,
+            fontWeight = FontWeight.ExtraBold,
             color = MaterialTheme.colorScheme.primary
         )
         Text(
             label,
-            style = MaterialTheme.typography.labelSmall,
+            style = MaterialTheme.typography.labelLarge,
+            fontWeight = FontWeight.Bold,
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )
     }
@@ -359,10 +400,10 @@ private fun ScheduleEntryDetailCard(
 
     Row(
         modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.spacedBy(12.dp)
+        horizontalArrangement = Arrangement.spacedBy(16.dp)
     ) {
         Column(
-            modifier = Modifier.width(54.dp),
+            modifier = Modifier.width(48.dp),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
             if (!isFirst) {
@@ -370,35 +411,39 @@ private fun ScheduleEntryDetailCard(
                     modifier = Modifier
                         .width(2.dp)
                         .height(16.dp)
-                        .background(MaterialTheme.colorScheme.outline.copy(alpha = 0.45f))
+                        .background(MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
                 )
             } else {
                 Spacer(Modifier.height(16.dp))
             }
             Surface(
-                modifier = Modifier.size(12.dp),
+                modifier = Modifier.size(14.dp),
                 shape = RoundedCornerShape(50),
-                color = accentColor
+                color = accentColor,
+                border = androidx.compose.foundation.BorderStroke(2.dp, MaterialTheme.colorScheme.surface)
             ) {}
             if (!isLast) {
                 Box(
                     modifier = Modifier
                         .width(2.dp)
                         .weight(1f)
-                        .background(MaterialTheme.colorScheme.outline.copy(alpha = 0.45f))
+                        .background(MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
                 )
             }
         }
 
-        ElevatedCard(
+        Surface(
             modifier = Modifier
                 .weight(1f)
-                .padding(bottom = if (isLast) 0.dp else 4.dp),
-            shape = RoundedCornerShape(18.dp)
+                .padding(bottom = if (isLast) 0.dp else 8.dp),
+            shape = RoundedCornerShape(24.dp),
+            color = MaterialTheme.colorScheme.surface,
+            border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.3f)),
+            tonalElevation = 1.dp
         ) {
             Column(
-                modifier = Modifier.padding(16.dp),
-                verticalArrangement = Arrangement.spacedBy(12.dp)
+                modifier = Modifier.padding(20.dp),
+                verticalArrangement = Arrangement.spacedBy(16.dp)
             ) {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
@@ -409,28 +454,32 @@ private fun ScheduleEntryDetailCard(
                         Text(
                             entry.subjectName,
                             style = MaterialTheme.typography.titleMedium,
-                            fontWeight = FontWeight.Bold
+                            fontWeight = FontWeight.ExtraBold
                         )
                         Text(
                             "${entry.startTime} – ${entry.endTime}",
                             style = MaterialTheme.typography.bodyMedium,
                             color = accentColor,
-                            fontWeight = FontWeight.Medium
+                            fontWeight = FontWeight.ExtraBold
                         )
                     }
                     timeState?.let {
-                        SuggestionChip(
-                            onClick = {},
-                            label = { Text(it.label) },
-                            colors = SuggestionChipDefaults.suggestionChipColors(
-                                containerColor = accentColor.copy(alpha = 0.14f),
-                                labelColor = accentColor
+                        Surface(
+                            shape = RoundedCornerShape(8.dp),
+                            color = accentColor.copy(alpha = 0.1f)
+                        ) {
+                            Text(
+                                it.label,
+                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
+                                style = MaterialTheme.typography.labelSmall,
+                                fontWeight = FontWeight.ExtraBold,
+                                color = accentColor
                             )
-                        )
+                        }
                     }
                 }
 
-                HorizontalDivider()
+                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.3f))
 
                 ScheduleDetail(
                     icon = Icons.Default.Groups,
@@ -457,19 +506,20 @@ private fun ScheduleDetail(icon: androidx.compose.ui.graphics.vector.ImageVector
         Icon(
             icon,
             contentDescription = null,
-            modifier = Modifier.size(20.dp),
-            tint = MaterialTheme.colorScheme.primary
+            modifier = Modifier.size(18.dp),
+            tint = MaterialTheme.colorScheme.primary.copy(alpha = 0.7f)
         )
         Text(
             label,
             style = MaterialTheme.typography.labelMedium,
+            fontWeight = FontWeight.Bold,
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )
         Text(
             value,
             modifier = Modifier.weight(1f),
             style = MaterialTheme.typography.bodyMedium,
-            fontWeight = FontWeight.Medium,
+            fontWeight = FontWeight.ExtraBold,
             textAlign = TextAlign.End
         )
     }

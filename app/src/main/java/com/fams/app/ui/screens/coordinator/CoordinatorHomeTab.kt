@@ -45,8 +45,8 @@ fun CoordinatorHomeTab(
         modifier = Modifier
             .fillMaxSize()
             .verticalScroll(rememberScrollState())
-            .padding(horizontal = 20.dp, vertical = 20.dp),
-        verticalArrangement = Arrangement.spacedBy(18.dp)
+            .padding(horizontal = 24.dp, vertical = 24.dp),
+        verticalArrangement = Arrangement.spacedBy(20.dp)
     ) {
         HomeWelcomeHeader(
             roleLabel = strings.academicCoordinator,
@@ -59,35 +59,47 @@ fun CoordinatorHomeTab(
             onNavigate = onNavigateToSetupAction
         )
 
-        Card(
+        Surface(
             modifier = Modifier
                 .fillMaxWidth()
                 .clickable(onClick = onNavigateToPlacement),
-            shape = RoundedCornerShape(14.dp),
-            border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.35f)),
-            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.55f))
+            shape = RoundedCornerShape(24.dp),
+            color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.3f),
+            border = BorderStroke(
+                1.dp,
+                MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.2f)
+            )
         ) {
             Row(
                 modifier = Modifier
-                    .padding(horizontal = 16.dp, vertical = 14.dp)
+                    .padding(horizontal = 20.dp, vertical = 20.dp)
                     .fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(12.dp)
+                horizontalArrangement = Arrangement.spacedBy(16.dp)
             ) {
-                Icon(
-                    Icons.Default.AssignmentTurnedIn,
-                    contentDescription = null,
-                    tint = MaterialTheme.colorScheme.primary
-                )
+                Surface(
+                    shape = RoundedCornerShape(16.dp),
+                    color = MaterialTheme.colorScheme.primary.copy(alpha = 0.2f),
+                    modifier = Modifier.size(48.dp)
+                ) {
+                    Box(contentAlignment = Alignment.Center) {
+                        Icon(
+                            Icons.Default.AssignmentTurnedIn,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.primary,
+                            modifier = Modifier.size(24.dp)
+                        )
+                    }
+                }
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
                         strings.streamAndDeptPlacement,
-                        style = MaterialTheme.typography.titleSmall,
-                        fontWeight = FontWeight.SemiBold
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.ExtraBold
                     )
                     Text(
                         strings.placementSubtitle,
-                        style = MaterialTheme.typography.bodySmall,
+                        style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
@@ -99,45 +111,44 @@ fun CoordinatorHomeTab(
             }
         }
 
-        // Actionable At-Risk Alert Banner (visible when > 0)
         if (atRiskCount > 0) {
-            Card(
+            Surface(
                 modifier = Modifier
                     .fillMaxWidth()
                     .clickable(onClick = onNavigateToAttendance),
-                shape = RoundedCornerShape(12.dp),
-                border = BorderStroke(1.dp, MaterialTheme.colorScheme.tertiary.copy(alpha = 0.6f)),
-                colors = CardDefaults.cardColors(
-                    containerColor = MaterialTheme.colorScheme.tertiary.copy(alpha = 0.14f)
-                )
+                shape = RoundedCornerShape(24.dp),
+                color = MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.3f),
+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.error.copy(alpha = 0.2f))
             ) {
                 Row(
                     modifier = Modifier
-                        .padding(horizontal = 14.dp, vertical = 10.dp)
+                        .padding(horizontal = 20.dp, vertical = 16.dp)
                         .fillMaxWidth(),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.SpaceBetween
                 ) {
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(10.dp),
+                        horizontalArrangement = Arrangement.spacedBy(12.dp),
                         modifier = Modifier.weight(1f)
                     ) {
                         Icon(
                             Icons.Default.Warning,
                             contentDescription = null,
-                            tint = MaterialTheme.colorScheme.tertiary
+                            tint = MaterialTheme.colorScheme.error,
+                            modifier = Modifier.size(24.dp)
                         )
                         Text(
-                            text = "$atRiskCount ${strings.atRiskStudents} (<75%) • ${strings.tapToWarn}",
-                            style = MaterialTheme.typography.labelLarge,
-                            color = MaterialTheme.colorScheme.onSurface
+                            text = "$atRiskCount ${strings.atRiskStudents} (<75%)",
+                            style = MaterialTheme.typography.titleSmall,
+                            fontWeight = FontWeight.ExtraBold,
+                            color = MaterialTheme.colorScheme.error
                         )
                     }
                     Icon(
                         Icons.Default.ChevronRight,
                         contentDescription = null,
-                        tint = MaterialTheme.colorScheme.onSurfaceVariant
+                        tint = MaterialTheme.colorScheme.error
                     )
                 }
             }
@@ -146,8 +157,7 @@ fun CoordinatorHomeTab(
 
         HomeSectionHeader(title = strings.systemOverview)
 
-        // Unified 2x2 Stats Grid
-        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
             FamsStatCard(
                 Modifier
                     .weight(1f)
@@ -167,7 +177,7 @@ fun CoordinatorHomeTab(
                 MaterialTheme.colorScheme.surface
             )
         }
-        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
             FamsStatCard(
                 Modifier
                     .weight(1f)
@@ -190,60 +200,64 @@ fun CoordinatorHomeTab(
 
         HomeSectionHeader(title = strings.academicAndAttendanceStatus)
 
-        // Compact Schedule Status Row
         val isPublished = scheduleStatus == "Published"
-        Card(
+        Surface(
             modifier = Modifier
                 .fillMaxWidth()
                 .clickable(onClick = onNavigateToSchedule),
-            shape = RoundedCornerShape(14.dp),
-            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.35f)),
-            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
+            shape = RoundedCornerShape(24.dp),
+            color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.3f),
+            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.2f))
         ) {
             Row(
                 modifier = Modifier
-                    .padding(horizontal = 16.dp, vertical = 12.dp)
+                    .padding(horizontal = 20.dp, vertical = 20.dp)
                     .fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                    horizontalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
-                    Icon(
-                        Icons.Default.CalendarMonth,
-                        contentDescription = null,
-                        tint = MaterialTheme.colorScheme.primary
+                    Surface(
+                        shape = RoundedCornerShape(12.dp),
+                        color = MaterialTheme.colorScheme.primary.copy(alpha = 0.1f),
+                        modifier = Modifier.size(40.dp)
+                    ) {
+                        Box(contentAlignment = Alignment.Center) {
+                            Icon(
+                                Icons.Default.CalendarMonth,
+                                contentDescription = null,
+                                tint = MaterialTheme.colorScheme.primary,
+                                modifier = Modifier.size(20.dp)
+                            )
+                        }
+                    }
+                    Text(
+                        strings.scheduleStatus,
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.ExtraBold
                     )
-                    Text(strings.scheduleStatus, style = MaterialTheme.typography.bodyMedium)
                 }
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     Surface(
                         shape = RoundedCornerShape(50),
-                        color = if (isPublished) MaterialTheme.colorScheme.primaryContainer
-                        else MaterialTheme.colorScheme.errorContainer
+                        color = if (isPublished) Color(0xFFE8F5E9) else Color(0xFFFFF3E0)
                     ) {
                         Row(
-                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
+                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
                             verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(4.dp)
+                            horizontalArrangement = Arrangement.spacedBy(6.dp)
                         ) {
                             Text(
                                 text = scheduleStatus,
-                                style = MaterialTheme.typography.labelMedium,
-                                color = if (isPublished) MaterialTheme.colorScheme.onPrimaryContainer
-                                else MaterialTheme.colorScheme.onErrorContainer
-                            )
-                            Icon(
-                                imageVector = if (isPublished) Icons.Default.CheckCircle else Icons.Default.Warning,
-                                contentDescription = null,
-                                modifier = Modifier.size(14.dp),
-                                tint = if (isPublished) MaterialTheme.colorScheme.onPrimaryContainer
-                                else MaterialTheme.colorScheme.onErrorContainer
+                                style = MaterialTheme.typography.labelLarge,
+                                fontWeight = FontWeight.Bold,
+                                color = if (isPublished) Color(0xFF2E7D32) else Color(0xFFEF6C00)
                             )
                         }
                     }
@@ -256,51 +270,51 @@ fun CoordinatorHomeTab(
             }
         }
 
-        // Circular Attendance Rate Card
         val rateColor = when {
-            attendanceRate >= 80f -> Color(0xFF16A34A)
-            attendanceRate >= 60f -> MaterialTheme.colorScheme.tertiary
-            else -> MaterialTheme.colorScheme.error
+            attendanceRate >= 80f -> Color(0xFF2E7D32)
+            attendanceRate >= 60f -> Color(0xFFF97316)
+            else -> Color(0xFFDC2626)
         }
-        Card(
+        Surface(
             modifier = Modifier
                 .fillMaxWidth()
                 .clickable(onClick = onNavigateToAttendance),
-            shape = RoundedCornerShape(14.dp),
-            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.35f)),
-            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
+            shape = RoundedCornerShape(24.dp),
+            color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.3f),
+            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.2f))
         ) {
             Row(
                 modifier = Modifier
-                    .padding(16.dp)
+                    .padding(20.dp)
                     .fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(18.dp)
+                horizontalArrangement = Arrangement.spacedBy(20.dp)
             ) {
-                Box(contentAlignment = Alignment.Center, modifier = Modifier.size(64.dp)) {
+                Box(contentAlignment = Alignment.Center, modifier = Modifier.size(72.dp)) {
                     CircularProgressIndicator(
                         progress = { (attendanceRate / 100f).coerceIn(0f, 1f) },
                         modifier = Modifier.fillMaxSize(),
                         color = rateColor,
-                        trackColor = MaterialTheme.colorScheme.surfaceVariant,
-                        strokeWidth = 6.dp
+                        trackColor = rateColor.copy(alpha = 0.1f),
+                        strokeWidth = 8.dp,
+                        strokeCap = androidx.compose.ui.graphics.StrokeCap.Round
                     )
-                    Icon(
-                        Icons.Default.Check,
-                        contentDescription = null,
-                        tint = rateColor,
-                        modifier = Modifier.size(22.dp)
+                    Text(
+                        text = "${attendanceRate.toInt()}%",
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.ExtraBold,
+                        color = rateColor
                     )
                 }
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
-                        text = "${attendanceRate.toInt()}%",
-                        style = MaterialTheme.typography.headlineSmall,
-                        fontWeight = FontWeight.Bold,
-                        color = rateColor
+                        text = strings.studentAttendanceRate,
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.ExtraBold,
+                        color = MaterialTheme.colorScheme.onSurface
                     )
                     Text(
-                        text = strings.studentAttendanceRate,
+                        text = "Average across all sections",
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -313,60 +327,73 @@ fun CoordinatorHomeTab(
             }
         }
 
-        // Compact Pending Complaints Row
-        Card(
+        Surface(
             modifier = Modifier.fillMaxWidth(),
-            shape = RoundedCornerShape(14.dp),
-            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.35f)),
-            colors = CardDefaults.cardColors(
-                containerColor = if (pendingComplaints > 0)
-                    MaterialTheme.colorScheme.errorContainer
-                else MaterialTheme.colorScheme.surface
+            shape = RoundedCornerShape(24.dp),
+            color = if (pendingComplaints > 0)
+                Color(0xFFFEF2F2)
+            else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.3f),
+            border = BorderStroke(
+                1.dp,
+                if (pendingComplaints > 0) Color(0xFFFCA5A5).copy(alpha = 0.5f)
+                else MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.2f)
             )
         ) {
             Row(
                 modifier = Modifier
-                    .padding(horizontal = 16.dp, vertical = 12.dp)
+                    .padding(horizontal = 20.dp, vertical = 18.dp)
                     .fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                    horizontalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
                     Icon(
                         Icons.Default.Report,
                         contentDescription = null,
                         tint = if (pendingComplaints > 0)
-                            MaterialTheme.colorScheme.onErrorContainer
-                        else MaterialTheme.colorScheme.onSurfaceVariant
+                            Color(0xFFDC2626)
+                        else MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.size(24.dp)
                     )
                     Text(
                         text = "$pendingComplaints ${strings.pendingComplaints}",
-                        style = MaterialTheme.typography.bodyMedium,
+                        style = MaterialTheme.typography.titleSmall,
+                        fontWeight = FontWeight.ExtraBold,
                         color = if (pendingComplaints > 0)
-                            MaterialTheme.colorScheme.onErrorContainer
+                            Color(0xFF991B1B)
                         else MaterialTheme.colorScheme.onSurface
                     )
                 }
                 if (pendingComplaints > 0) {
-                    Badge { Text(pendingComplaints.toString()) }
+                    Surface(
+                        color = Color(0xFFDC2626),
+                        shape = RoundedCornerShape(50)
+                    ) {
+                        Text(
+                            pendingComplaints.toString(),
+                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 2.dp),
+                            color = Color.White,
+                            style = MaterialTheme.typography.labelMedium,
+                            fontWeight = FontWeight.Bold
+                        )
+                    }
                 }
             }
         }
 
-        // Section Capacity Overview
         if (uiState.sections.isNotEmpty()) {
-            Card(
+            Surface(
                 modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(14.dp),
-                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.35f)),
-                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
+                shape = RoundedCornerShape(24.dp),
+                color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.3f),
+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.2f))
             ) {
                 Column(
-                    modifier = Modifier.padding(16.dp),
-                    verticalArrangement = Arrangement.spacedBy(10.dp)
+                    modifier = Modifier.padding(20.dp),
+                    verticalArrangement = Arrangement.spacedBy(16.dp)
                 ) {
                     Row(
                         modifier = Modifier.fillMaxWidth(),
@@ -375,14 +402,14 @@ fun CoordinatorHomeTab(
                     ) {
                         Text(
                             strings.sectionCapacityOverview,
-                            style = MaterialTheme.typography.titleSmall,
-                            fontWeight = FontWeight.SemiBold
+                            style = MaterialTheme.typography.titleMedium,
+                            fontWeight = FontWeight.ExtraBold
                         )
                         TextButton(
                             onClick = { onNavigateToSetupAction(CoordinatorSetupAction.SECTIONS) },
-                            contentPadding = PaddingValues(horizontal = 8.dp, vertical = 0.dp)
+                            contentPadding = PaddingValues(horizontal = 12.dp, vertical = 4.dp)
                         ) {
-                            Text(strings.manage)
+                            Text(strings.manage, fontWeight = FontWeight.Bold)
                         }
                     }
                     uiState.sections.forEach { section ->
@@ -391,22 +418,31 @@ fun CoordinatorHomeTab(
                         Column(modifier = Modifier.fillMaxWidth()) {
                             Row(
                                 modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.SpaceBetween
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically
                             ) {
-                                Text(section.name, style = MaterialTheme.typography.bodyMedium)
                                 Text(
-                                    "${section.studentCount} / ${section.maxCapacity} ${strings.studentsUnit}",
-                                    style = MaterialTheme.typography.bodySmall,
+                                    section.name,
+                                    style = MaterialTheme.typography.bodyLarge,
+                                    fontWeight = FontWeight.Bold
+                                )
+                                Text(
+                                    "${section.studentCount} / ${section.maxCapacity}",
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    fontWeight = FontWeight.Bold,
                                     color = MaterialTheme.colorScheme.primary
                                 )
                             }
-                            Spacer(Modifier.height(4.dp))
+                            Spacer(Modifier.height(8.dp))
                             LinearProgressIndicator(
                                 progress = { fill.coerceIn(0f, 1f) },
-                                modifier = Modifier.fillMaxWidth(),
-                                color = if (fill >= 1f) MaterialTheme.colorScheme.error
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .height(8.dp),
+                                color = if (fill >= 0.9f) Color(0xFFDC2626)
                                 else MaterialTheme.colorScheme.primary,
-                                trackColor = MaterialTheme.colorScheme.surfaceVariant
+                                trackColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.1f),
+                                strokeCap = androidx.compose.ui.graphics.StrokeCap.Round
                             )
                         }
                     }

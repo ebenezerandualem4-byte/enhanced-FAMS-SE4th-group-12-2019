@@ -1,12 +1,18 @@
 package com.fams.app.ui.screens.coordinator
 
-import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.*
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.*
@@ -15,14 +21,31 @@ import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.fams.app.domain.model.AcademicPeriod
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneOffset
+
+private enum class ScheduleView {
+    DASHBOARD,
+    ACADEMIC_PERIOD,
+    SETUP_WORKLOAD,
+    SUBJECTS,
+    ROOMS,
+    TIME_SLOTS,
+    SETUP_REQUIREMENTS,
+    TEACHER_ASSIGNMENTS,
+    TEACHER_UNAVAILABILITY,
+    REVIEW_GENERATE
+}
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -36,30 +59,11 @@ fun ScheduleScreen(
 ) {
     val uiState by viewModel.uiState.collectAsState()
     val snackbarHostState = remember { SnackbarHostState() }
-    var selectedStep by rememberSaveable { mutableIntStateOf(initialStep) }
-    var requestedSetupTab by rememberSaveable { mutableIntStateOf(0) }
-    var requestedDataTab by rememberSaveable { mutableIntStateOf(0) }
-    var setupNavRequest by rememberSaveable { mutableIntStateOf(0) }
-
-    LaunchedEffect(navigationRequest) {
-        selectedStep = initialStep.coerceIn(0, 3)
-    }
+    var currentView by rememberSaveable { mutableStateOf(ScheduleView.DASHBOARD) }
 
     LaunchedEffect(uiState.activeAcademicPeriod?.id) {
         onActivePeriodChanged(uiState.activeAcademicPeriod)
     }
-
-    val termReady = uiState.activeAcademicPeriod != null && uiState.sections.isNotEmpty()
-    val setupReady = uiState.subjects.isNotEmpty() && uiState.rooms.isNotEmpty() && uiState.timeSlots.isNotEmpty()
-    val teachersReady = uiState.requirements.isNotEmpty() && uiState.requirements.all { it.isSufficient }
-    val reviewReady = uiState.publishedEntries.isNotEmpty()
-
-    val steps = listOf(
-        ScheduleStep("Term", Icons.Default.Event, termReady),
-        ScheduleStep("Setup", Icons.Default.Tune, setupReady),
-        ScheduleStep("Teachers", Icons.Default.Groups, teachersReady),
-        ScheduleStep("Review", Icons.Default.CheckCircle, reviewReady)
-    )
 
     LaunchedEffect(uiState.successMessage, uiState.errorMessage) {
         val message = uiState.successMessage ?: uiState.errorMessage
@@ -69,197 +73,321 @@ fun ScheduleScreen(
         }
     }
 
-    Box(modifier = Modifier.fillMaxSize()) {
-        Column(modifier = Modifier.fillMaxSize()) {
-            SchedulePageHeader(
-                uiState = uiState,
-                onJumpTo = { step, setupTab, dataTab ->
-                    selectedStep = step
-                    if (step == 1) {
-                        requestedSetupTab = setupTab
-                        requestedDataTab = dataTab
-                        setupNavRequest++
-                    }
-                }
-            )
-            ScheduleStepSelector(
-                steps = steps,
-                selectedStep = selectedStep,
-                onStepSelected = { selectedStep = it }
-            )
+    val readinessChecklist = listOf(
+        ReadinessCheckItem("Active term", uiState.activeAcademicPeriod != null, Icons.Default.Event, ScheduleView.ACADEMIC_PERIOD),
+        ReadinessCheckItem("Sections", uiState.sections.isNotEmpty(), Icons.Default.Groups, ScheduleView.ACADEMIC_PERIOD),
+        ReadinessCheckItem("Subjects", uiState.subjects.isNotEmpty(), Icons.Default.MenuBook, ScheduleView.SUBJECTS),
+        ReadinessCheckItem("Rooms", uiState.rooms.isNotEmpty(), Icons.Default.MeetingRoom, ScheduleView.ROOMS),
+        ReadinessCheckItem("Time slots", uiState.timeSlots.isNotEmpty(), Icons.Default.Schedule, ScheduleView.TIME_SLOTS),
+        ReadinessCheckItem(
+            "Teacher coverage",
+            uiState.requirements.isNotEmpty() && uiState.requirements.all { it.isSufficient },
+            Icons.Default.VerifiedUser,
+            ScheduleView.SETUP_REQUIREMENTS
+        )
+    )
 
-            Box(modifier = Modifier.weight(1f)) {
-                when (selectedStep) {
-                    0 -> AcademicPeriodStep(
-                        uiState = uiState,
-                        viewModel = viewModel,
-                        onAcademicStructureChanged = onAcademicStructureChanged,
-                        onNavigateToSections = onNavigateToSections
-                    )
-                    1 -> ScheduleSetupStep(
-                        uiState = uiState,
-                        viewModel = viewModel,
-                        initialSection = requestedSetupTab,
-                        initialDataSection = requestedDataTab,
-                        navigationRequest = setupNavRequest
-                    )
-                    2 -> TeacherAssignTab(uiState, viewModel)
-                    3 -> GeneratePanel(uiState, viewModel)
+    Scaffold(
+        topBar = {
+            if (currentView != ScheduleView.DASHBOARD) {
+                TopAppBar(
+                    title = {
+                        Text(
+                            when (currentView) {
+                                ScheduleView.ACADEMIC_PERIOD -> "Academic structure"
+                                ScheduleView.SETUP_WORKLOAD -> "Workload constraints"
+                                ScheduleView.SUBJECTS -> "Subjects"
+                                ScheduleView.ROOMS -> "Rooms"
+                                ScheduleView.TIME_SLOTS -> "Time slots"
+                                ScheduleView.SETUP_REQUIREMENTS -> "Requirements"
+                                ScheduleView.TEACHER_ASSIGNMENTS -> "Teacher assignments"
+                                ScheduleView.TEACHER_UNAVAILABILITY -> "Teacher unavailability"
+                                ScheduleView.REVIEW_GENERATE -> "Review & Generate"
+                                else -> ""
+                            }
+                        )
+                    },
+                    navigationIcon = {
+                        IconButton(onClick = { currentView = ScheduleView.DASHBOARD }) {
+                            Icon(Icons.Default.ArrowBack, contentDescription = "Back")
+                        }
+                    }
+                )
+            }
+        },
+        snackbarHost = { SnackbarHost(snackbarHostState) }
+    ) { padding ->
+        Box(modifier = Modifier.fillMaxSize().padding(padding)) {
+            Crossfade(targetState = currentView, label = "ScheduleNavigation") { view ->
+                when (view) {
+                    ScheduleView.DASHBOARD -> {
+                        DashboardView(
+                            uiState = uiState,
+                            readinessItems = readinessChecklist,
+                            onNavigate = { currentView = it }
+                        )
+                    }
+                    ScheduleView.ACADEMIC_PERIOD -> {
+                        AcademicPeriodStep(
+                            uiState = uiState,
+                            viewModel = viewModel,
+                            onAcademicStructureChanged = onAcademicStructureChanged,
+                            onNavigateToSections = onNavigateToSections
+                        )
+                    }
+                    ScheduleView.SETUP_WORKLOAD -> {
+                        ConfigPanel(uiState, viewModel)
+                    }
+                    ScheduleView.SUBJECTS -> {
+                        SubjectsSection(uiState, viewModel)
+                    }
+                    ScheduleView.ROOMS -> {
+                        RoomsSection(uiState, viewModel)
+                    }
+                    ScheduleView.TIME_SLOTS -> {
+                        TimeSlotsSection(uiState, viewModel)
+                    }
+                    ScheduleView.SETUP_REQUIREMENTS -> {
+                        RequirementsPanel(uiState, viewModel)
+                    }
+                    ScheduleView.TEACHER_ASSIGNMENTS -> {
+                        TeacherSubjectsPanel(uiState, viewModel)
+                    }
+                    ScheduleView.TEACHER_UNAVAILABILITY -> {
+                        UnavailabilityPanel(uiState, viewModel)
+                    }
+                    ScheduleView.REVIEW_GENERATE -> {
+                        GeneratePanel(uiState, viewModel)
+                    }
                 }
             }
         }
-
-        SnackbarHost(
-            hostState = snackbarHostState,
-            modifier = Modifier.align(Alignment.BottomCenter)
-        )
     }
 }
-
-private data class ScheduleStep(
-    val title: String,
-    val icon: androidx.compose.ui.graphics.vector.ImageVector,
-    val isCompleted: Boolean = false
-)
 
 private data class ReadinessCheckItem(
     val label: String,
     val isReady: Boolean,
-    val step: Int,
-    val setupTab: Int = 0,
-    val dataTab: Int = 0
+    val icon: ImageVector,
+    val targetView: ScheduleView
 )
 
 @Composable
-private fun SchedulePageHeader(
+private fun DashboardView(
     uiState: ScheduleUiState,
-    onJumpTo: (step: Int, setupTab: Int, dataTab: Int) -> Unit
+    readinessItems: List<ReadinessCheckItem>,
+    onNavigate: (ScheduleView) -> Unit
 ) {
-    val checklist = listOf(
-        ReadinessCheckItem("Active term", uiState.activeAcademicPeriod != null, step = 0),
-        ReadinessCheckItem("Sections", uiState.sections.isNotEmpty(), step = 0),
-        ReadinessCheckItem("Subjects", uiState.subjects.isNotEmpty(), step = 1, setupTab = 1, dataTab = 0),
-        ReadinessCheckItem("Rooms", uiState.rooms.isNotEmpty(), step = 1, setupTab = 1, dataTab = 1),
-        ReadinessCheckItem("Time slots", uiState.timeSlots.isNotEmpty(), step = 1, setupTab = 1, dataTab = 2),
-        ReadinessCheckItem(
-            "Teacher coverage",
-            uiState.requirements.isNotEmpty() && uiState.requirements.all { it.isSufficient },
-            step = 2
-        )
-    )
-    val readyItems = checklist.count { it.isReady }
-    var showChecklist by rememberSaveable { mutableStateOf(false) }
+    LazyColumn(
+        modifier = Modifier.fillMaxSize(),
+        contentPadding = PaddingValues(bottom = 32.dp)
+    ) {
+        item {
+            SamsungDashboardHeader(uiState, readinessItems, onNavigate)
+        }
 
-    Surface(
-        modifier = Modifier.fillMaxWidth(),
-        color = MaterialTheme.colorScheme.primaryContainer
+        item {
+            SamsungSettingCategory(
+                categoryTitle = "Academic structure",
+                title = "Organization",
+                description = "Manage academic years, terms, and sections",
+                icon = Icons.Default.AccountTree,
+                onClick = { onNavigate(ScheduleView.ACADEMIC_PERIOD) }
+            )
+        }
+
+        item {
+            SamsungSettingCategory(
+                categoryTitle = "Configuration",
+                title = "Parameters",
+                description = "Subjects, rooms, time slots, and workload limits",
+                icon = Icons.Default.SettingsInputComponent,
+                subItems = listOf(
+                    SamsungSubSetting("Workload constraints", Icons.Default.Tune) { onNavigate(ScheduleView.SETUP_WORKLOAD) },
+                    SamsungSubSetting("Subjects", Icons.Default.MenuBook) { onNavigate(ScheduleView.SUBJECTS) },
+                    SamsungSubSetting("Rooms", Icons.Default.MeetingRoom) { onNavigate(ScheduleView.ROOMS) },
+                    SamsungSubSetting("Time slots", Icons.Default.Schedule) { onNavigate(ScheduleView.TIME_SLOTS) },
+                    SamsungSubSetting("View requirements", Icons.Default.Assignment) { onNavigate(ScheduleView.SETUP_REQUIREMENTS) }
+                )
+            )
+        }
+
+        item {
+            SamsungSettingCategory(
+                categoryTitle = "Teachers",
+                title = "Personnel",
+                description = "Assign teachers and manage unavailability",
+                icon = Icons.Default.Groups,
+                subItems = listOf(
+                    SamsungSubSetting("Subject assignments", Icons.Default.PersonAdd) { onNavigate(ScheduleView.TEACHER_ASSIGNMENTS) },
+                    SamsungSubSetting("Teacher unavailability", Icons.Default.EventBusy) { onNavigate(ScheduleView.TEACHER_UNAVAILABILITY) }
+                )
+            )
+        }
+
+        item {
+            SamsungSettingCategory(
+                categoryTitle = "Generation",
+                title = "Timetable builder",
+                description = "Review constraints and generate the schedule",
+                icon = Icons.Default.AutoAwesome,
+                onClick = { onNavigate(ScheduleView.REVIEW_GENERATE) },
+                badge = if (uiState.publishedEntries.isNotEmpty()) "Published" else if (uiState.generatedEntries.isNotEmpty()) "Draft ready" else null
+            )
+        }
+    }
+}
+
+@Composable
+private fun SamsungDashboardHeader(
+    uiState: ScheduleUiState,
+    readinessItems: List<ReadinessCheckItem>,
+    onNavigate: (ScheduleView) -> Unit
+) {
+    var isExpanded by rememberSaveable { mutableStateOf(true) }
+    val readyCount = readinessItems.count { it.isReady }
+    val totalCount = readinessItems.size
+    val progress = if (totalCount > 0) readyCount.toFloat() / totalCount else 0f
+
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .background(MaterialTheme.colorScheme.surface)
+            .padding(top = 48.dp, bottom = 24.dp)
+            .animateContentSize()
     ) {
         Column(
-            modifier = Modifier.padding(horizontal = 16.dp, vertical = 16.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp)
+            modifier = Modifier.padding(horizontal = 24.dp)
         ) {
-            Row(
-                horizontalArrangement = Arrangement.spacedBy(10.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Surface(
-                    shape = RoundedCornerShape(12.dp),
-                    color = MaterialTheme.colorScheme.primary
-                ) {
-                    Icon(
-                        Icons.Default.CalendarMonth,
-                        contentDescription = null,
-                        tint = MaterialTheme.colorScheme.onPrimary,
-                        modifier = Modifier.padding(9.dp)
-                    )
-                }
-                Column(modifier = Modifier.weight(1f)) {
-                    Text(
-                        "Schedule builder",
-                        style = MaterialTheme.typography.titleLarge,
-                        fontWeight = FontWeight.Bold
-                    )
-                    Text(
-                        uiState.activeAcademicPeriod?.displayName
-                            ?: "Create an academic year and term to begin scheduling.",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                }
-            }
-
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clickable { showChecklist = !showChecklist },
-                horizontalArrangement = Arrangement.spacedBy(10.dp),
-                verticalAlignment = Alignment.CenterVertically
+            Text(
+                "Schedule",
+                style = MaterialTheme.typography.displayMedium,
+                fontWeight = FontWeight.ExtraBold,
+                color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.4f),
+                letterSpacing = (-1).sp
+            )
+            Text(
+                "Builder",
+                style = MaterialTheme.typography.displayMedium,
+                fontWeight = FontWeight.ExtraBold,
+                color = MaterialTheme.colorScheme.onSurface,
+                modifier = Modifier.offset(y = (-12).dp),
+                letterSpacing = (-2).sp
+            )
+            
+            Surface(
+                color = MaterialTheme.colorScheme.primary.copy(alpha = 0.15f),
+                shape = RoundedCornerShape(16.dp),
+                modifier = Modifier.offset(y = (-8).dp)
             ) {
                 Text(
-                    "Ready $readyItems/6",
+                    uiState.activeAcademicPeriod?.displayName ?: "No active term",
+                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
                     style = MaterialTheme.typography.labelLarge,
-                    color = if (readyItems == 6) MaterialTheme.colorScheme.primary
-                    else MaterialTheme.colorScheme.onSurfaceVariant,
-                    fontWeight = FontWeight.Bold
-                )
-                LinearProgressIndicator(
-                    progress = { readyItems / 6f },
-                    modifier = Modifier.weight(1f),
                     color = MaterialTheme.colorScheme.primary,
-                    trackColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.16f)
-                )
-                Icon(
-                    if (showChecklist) Icons.Default.ExpandLess else Icons.Default.ExpandMore,
-                    contentDescription = if (showChecklist) "Hide readiness checklist" else "Show readiness checklist",
-                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.size(20.dp)
+                    fontWeight = FontWeight.ExtraBold
                 )
             }
+        }
 
-            AnimatedVisibility(visible = showChecklist) {
-                Column(
-                    modifier = Modifier.padding(top = 4.dp),
-                    verticalArrangement = Arrangement.spacedBy(6.dp)
+        Spacer(Modifier.height(24.dp))
+
+        // Collapsible Status Card
+        Surface(
+            onClick = { isExpanded = !isExpanded },
+            modifier = Modifier
+                .padding(horizontal = 24.dp)
+                .fillMaxWidth(),
+            shape = RoundedCornerShape(32.dp),
+            color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.2f),
+            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.1f))
+        ) {
+            Column(modifier = Modifier.padding(24.dp)) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    modifier = Modifier.fillMaxWidth()
                 ) {
-                    Text(
-                        "Tap any item to jump to its setup section:",
-                        style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                    checklist.forEach { item ->
-                        Surface(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .clickable {
-                                    onJumpTo(item.step, item.setupTab, item.dataTab)
-                                    showChecklist = false
-                                },
-                            shape = RoundedCornerShape(12.dp),
-                            color = if (item.isReady)
-                                MaterialTheme.colorScheme.surface.copy(alpha = 0.85f)
-                            else MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.65f)
-                        ) {
-                            Row(
-                                modifier = Modifier.padding(horizontal = 14.dp, vertical = 12.dp),
-                                horizontalArrangement = Arrangement.spacedBy(10.dp),
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Box(contentAlignment = Alignment.Center) {
+                            CircularProgressIndicator(
+                                progress = 1f,
+                                modifier = Modifier.size(40.dp),
+                                strokeWidth = 4.dp,
+                                color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.2f)
+                            )
+                            CircularProgressIndicator(
+                                progress = progress,
+                                modifier = Modifier.size(40.dp),
+                                strokeWidth = 4.dp,
+                                color = MaterialTheme.colorScheme.primary,
+                                trackColor = androidx.compose.ui.graphics.Color.Transparent
+                            )
+                            if (progress == 1f) {
                                 Icon(
-                                    if (item.isReady) Icons.Default.CheckCircle else Icons.Default.RadioButtonUnchecked,
-                                    contentDescription = null,
-                                    modifier = Modifier.size(18.dp),
-                                    tint = if (item.isReady) MaterialTheme.colorScheme.primary
-                                    else MaterialTheme.colorScheme.error
-                                )
-                                Text(
-                                    item.label,
-                                    style = MaterialTheme.typography.bodyMedium,
-                                    color = if (item.isReady) MaterialTheme.colorScheme.onSurface
-                                    else MaterialTheme.colorScheme.onErrorContainer
+                                    Icons.Default.Check,
+                                    null,
+                                    modifier = Modifier.size(20.dp),
+                                    tint = MaterialTheme.colorScheme.primary
                                 )
                             }
+                        }
+                        Spacer(Modifier.width(20.dp))
+                        Column {
+                            Text(
+                                "Setup Status",
+                                style = MaterialTheme.typography.titleMedium,
+                                fontWeight = FontWeight.ExtraBold
+                            )
+                            Text(
+                                "$readyCount of $totalCount steps completed",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+                    }
+                    Surface(
+                        shape = CircleShape,
+                        color = MaterialTheme.colorScheme.surface.copy(alpha = 0.5f),
+                        modifier = Modifier.size(36.dp)
+                    ) {
+                        Box(contentAlignment = Alignment.Center) {
+                            Icon(
+                                if (isExpanded) Icons.Default.KeyboardArrowUp else Icons.Default.KeyboardArrowDown,
+                                contentDescription = null,
+                                modifier = Modifier.size(24.dp)
+                            )
+                        }
+                    }
+                }
+
+                if (isExpanded) {
+                    Spacer(Modifier.height(24.dp))
+                    
+                    // Modularized Readiness Buttons
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(12.dp)
+                    ) {
+                        readinessItems.take(3).forEach { item ->
+                            ReadinessModule(
+                                item = item,
+                                modifier = Modifier.weight(1f),
+                                onClick = { onNavigate(item.targetView) }
+                            )
+                        }
+                    }
+                    Spacer(Modifier.height(12.dp))
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(12.dp)
+                    ) {
+                        readinessItems.drop(3).take(3).forEach { item ->
+                            ReadinessModule(
+                                item = item,
+                                modifier = Modifier.weight(1f),
+                                onClick = { onNavigate(item.targetView) }
+                            )
                         }
                     }
                 }
@@ -269,67 +397,194 @@ private fun SchedulePageHeader(
 }
 
 @Composable
-private fun ScheduleStepSelector(
-    steps: List<ScheduleStep>,
-    selectedStep: Int,
-    onStepSelected: (Int) -> Unit
+private fun ReadinessModule(
+    item: ReadinessCheckItem,
+    modifier: Modifier = Modifier,
+    onClick: () -> Unit
 ) {
-    val hints = listOf(
-        "Set the year, term, and sections.",
-        "Add subjects, rooms, and time slots.",
-        "Choose who can teach each subject.",
-        "Generate the timetable and publish it."
-    )
-    Column(
-        modifier = Modifier.padding(horizontal = 16.dp, vertical = 14.dp),
-        verticalArrangement = Arrangement.spacedBy(10.dp)
+    val backgroundColor = if (item.isReady)
+        MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.25f)
+    else
+        MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.15f)
+
+    val contentColor = if (item.isReady)
+        MaterialTheme.colorScheme.onPrimaryContainer
+    else
+        MaterialTheme.colorScheme.onSurface
+
+    Surface(
+        onClick = onClick,
+        modifier = modifier.height(96.dp),
+        shape = RoundedCornerShape(24.dp),
+        color = backgroundColor,
+        border = BorderStroke(
+            1.dp, 
+            if (item.isReady) MaterialTheme.colorScheme.primary.copy(alpha = 0.2f)
+            else MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.1f)
+        )
     ) {
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(8.dp)
+        Column(
+            modifier = Modifier.padding(12.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.Center
         ) {
-            steps.forEachIndexed { index, step ->
-                val selected = selectedStep == index
-                Surface(
+            Icon(
+                if (item.isReady) Icons.Default.CheckCircle else item.icon,
+                contentDescription = null,
+                modifier = Modifier.size(28.dp),
+                tint = if (item.isReady) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f)
+            )
+            Spacer(Modifier.height(8.dp))
+            Text(
+                item.label,
+                style = MaterialTheme.typography.labelSmall,
+                fontWeight = FontWeight.ExtraBold,
+                textAlign = TextAlign.Center,
+                fontSize = 11.sp,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                color = contentColor
+            )
+        }
+    }
+}
+
+data class SamsungSubSetting(
+    val title: String,
+    val icon: ImageVector,
+    val onClick: () -> Unit
+)
+
+@Composable
+private fun SamsungSettingCategory(
+    categoryTitle: String,
+    title: String,
+    description: String,
+    icon: ImageVector,
+    onClick: (() -> Unit)? = null,
+    subItems: List<SamsungSubSetting> = emptyList(),
+    badge: String? = null
+) {
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 24.dp, vertical = 8.dp)
+    ) {
+        Text(
+            categoryTitle.uppercase(),
+            style = MaterialTheme.typography.labelSmall,
+            color = MaterialTheme.colorScheme.primary,
+            fontWeight = FontWeight.ExtraBold,
+            modifier = Modifier.padding(start = 16.dp, bottom = 12.dp),
+            letterSpacing = 1.sp
+        )
+        
+        Surface(
+            modifier = Modifier.fillMaxWidth(),
+            shape = RoundedCornerShape(32.dp),
+            color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.2f),
+            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.1f))
+        ) {
+            Column {
+                Row(
                     modifier = Modifier
-                        .weight(1f)
-                        .clickable { onStepSelected(index) },
-                    shape = RoundedCornerShape(14.dp),
-                    color = if (selected) MaterialTheme.colorScheme.primary
-                    else MaterialTheme.colorScheme.surfaceVariant
+                        .fillMaxWidth()
+                        .clickable(enabled = onClick != null) { onClick?.invoke() }
+                        .padding(24.dp),
+                    verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Column(
-                        modifier = Modifier.padding(vertical = 12.dp, horizontal = 4.dp),
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.spacedBy(4.dp)
+                    Surface(
+                        shape = CircleShape,
+                        color = MaterialTheme.colorScheme.surface,
+                        modifier = Modifier.size(52.dp),
+                        shadowElevation = 2.dp
                     ) {
-                        Icon(
-                            if (step.isCompleted && !selected) Icons.Default.CheckCircle else step.icon,
-                            contentDescription = null,
-                            modifier = Modifier.size(20.dp),
-                            tint = if (selected) MaterialTheme.colorScheme.onPrimary
-                            else MaterialTheme.colorScheme.onSurfaceVariant
+                        Box(contentAlignment = Alignment.Center) {
+                            Icon(icon, null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(24.dp))
+                        }
+                    }
+                    Column(
+                        modifier = Modifier
+                            .weight(1f)
+                            .padding(horizontal = 20.dp)
+                    ) {
+                        Text(
+                            title,
+                            style = MaterialTheme.typography.titleMedium,
+                            fontWeight = FontWeight.ExtraBold
                         )
                         Text(
-                            step.title,
-                            style = MaterialTheme.typography.labelMedium,
-                            fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                            color = if (selected) MaterialTheme.colorScheme.onPrimary
-                            else MaterialTheme.colorScheme.onSurface
+                            description,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            lineHeight = 16.sp
                         )
+                    }
+                    if (badge != null) {
+                        Surface(
+                            color = MaterialTheme.colorScheme.primary,
+                            shape = RoundedCornerShape(12.dp)
+                        ) {
+                            Text(
+                                badge,
+                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.onPrimary,
+                                fontWeight = FontWeight.Bold
+                            )
+                        }
+                    } else if (onClick != null) {
+                        Icon(
+                            Icons.Default.ChevronRight,
+                            null,
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f)
+                        )
+                    }
+                }
+
+                if (subItems.isNotEmpty()) {
+                    subItems.forEach { sub ->
+                        HorizontalDivider(
+                            modifier = Modifier.padding(horizontal = 24.dp),
+                            thickness = 1.dp,
+                            color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f)
+                        )
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clickable { sub.onClick() }
+                                .padding(horizontal = 24.dp, vertical = 18.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Surface(
+                                shape = CircleShape,
+                                color = MaterialTheme.colorScheme.surface.copy(alpha = 0.6f),
+                                modifier = Modifier.size(32.dp)
+                            ) {
+                                Box(contentAlignment = Alignment.Center) {
+                                    Icon(sub.icon, null, modifier = Modifier.size(18.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                                }
+                            }
+                            Text(
+                                sub.title,
+                                modifier = Modifier.padding(start = 16.dp).weight(1f),
+                                style = MaterialTheme.typography.bodyMedium,
+                                fontWeight = FontWeight.SemiBold
+                            )
+                            Icon(
+                                Icons.Default.ChevronRight,
+                                null,
+                                modifier = Modifier.size(18.dp),
+                                tint = MaterialTheme.colorScheme.outline.copy(alpha = 0.5f)
+                            )
+                        }
                     }
                 }
             }
         }
-        Text(
-            hints.getOrElse(selectedStep) { "" },
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant
-        )
     }
 }
+
 
 @Composable
 private fun AcademicPeriodStep(
@@ -345,36 +600,42 @@ private fun AcademicPeriodStep(
 
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(top = 4.dp, bottom = 24.dp),
-        verticalArrangement = Arrangement.spacedBy(14.dp)
+        contentPadding = PaddingValues(horizontal = 24.dp, vertical = 24.dp),
+        verticalArrangement = Arrangement.spacedBy(20.dp)
     ) {
         item {
-            Card(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 16.dp),
-                colors = CardDefaults.cardColors(
-                    containerColor = if (uiState.activeAcademicPeriod == null)
-                        MaterialTheme.colorScheme.secondaryContainer
-                    else MaterialTheme.colorScheme.primaryContainer
+            Surface(
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(24.dp),
+                color = if (uiState.activeAcademicPeriod == null)
+                    MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.25f)
+                else MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.25f),
+                border = BorderStroke(
+                    1.dp,
+                    if (uiState.activeAcademicPeriod == null) MaterialTheme.colorScheme.secondary.copy(alpha = 0.1f)
+                    else MaterialTheme.colorScheme.primary.copy(alpha = 0.1f)
                 )
             ) {
                 Column(
-                    modifier = Modifier.padding(16.dp),
-                    verticalArrangement = Arrangement.spacedBy(4.dp)
+                    modifier = Modifier.padding(24.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     Text(
-                        if (uiState.activeAcademicPeriod == null) "No active term"
-                        else "Active academic period",
-                        style = MaterialTheme.typography.labelLarge
+                        if (uiState.activeAcademicPeriod == null) "NO ACTIVE TERM"
+                        else "ACTIVE ACADEMIC PERIOD",
+                        style = MaterialTheme.typography.labelMedium,
+                        fontWeight = FontWeight.ExtraBold,
+                        color = MaterialTheme.colorScheme.primary,
+                        letterSpacing = 1.sp
                     )
                     Text(
                         uiState.activeAcademicPeriod?.displayName ?: "Create and activate a term",
-                        style = MaterialTheme.typography.titleMedium
+                        style = MaterialTheme.typography.headlineSmall,
+                        fontWeight = FontWeight.ExtraBold
                     )
                     Text(
                         "Schedules published while this period is active will be kept with it.",
-                        style = MaterialTheme.typography.bodySmall,
+                        style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
@@ -385,13 +646,13 @@ private fun AcademicPeriodStep(
             Button(
                 onClick = { showCreateDialog = true },
                 enabled = !uiState.isLoading,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 16.dp)
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(16.dp),
+                contentPadding = PaddingValues(16.dp)
             ) {
                 Icon(Icons.Default.Add, contentDescription = null)
-                Spacer(Modifier.width(8.dp))
-                Text("Create academic year / term")
+                Spacer(Modifier.width(10.dp))
+                Text("Create Academic Year / Term", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.ExtraBold)
             }
         }
 
@@ -399,46 +660,52 @@ private fun AcademicPeriodStep(
             item {
                 val cal = uiState.semesterSchedule
                 val configured = cal?.configuredCount() ?: 0
-                Card(
+                Surface(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(horizontal = 16.dp)
                         .clickable { showSemesterCalendarDialog = true },
-                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)
+                    shape = RoundedCornerShape(24.dp),
+                    color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.2f),
+                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.1f))
                 ) {
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(14.dp),
+                            .padding(20.dp),
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Row(
                             modifier = Modifier.weight(1f),
-                            horizontalArrangement = Arrangement.spacedBy(12.dp),
+                            horizontalArrangement = Arrangement.spacedBy(16.dp),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
-                            Icon(
-                                Icons.Default.DateRange,
-                                contentDescription = null,
-                                tint = MaterialTheme.colorScheme.primary
-                            )
+                            Surface(
+                                shape = RoundedCornerShape(12.dp),
+                                color = MaterialTheme.colorScheme.primary.copy(alpha = 0.15f)
+                            ) {
+                                Icon(
+                                    Icons.Default.DateRange,
+                                    contentDescription = null,
+                                    tint = MaterialTheme.colorScheme.primary,
+                                    modifier = Modifier.padding(10.dp)
+                                )
+                            }
                             Column {
                                 Text(
-                                    "Semester Calendar & Milestones",
-                                    style = MaterialTheme.typography.titleSmall,
-                                    fontWeight = FontWeight.SemiBold
+                                    "Semester Calendar",
+                                    style = MaterialTheme.typography.titleMedium,
+                                    fontWeight = FontWeight.ExtraBold
                                 )
                                 Text(
-                                    "${activePeriod.displayName} • $configured/16 dates set" +
-                                        if (cal?.isPublished == true) " • Published" else " • Draft",
+                                    "${activePeriod.displayName} • $configured/16 dates set",
                                     style = MaterialTheme.typography.bodySmall,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
                             }
                         }
-                        FilledTonalButton(onClick = { showSemesterCalendarDialog = true }) {
-                            Text("Edit")
+                        IconButton(onClick = { showSemesterCalendarDialog = true }) {
+                            Icon(Icons.Default.ChevronRight, contentDescription = "Edit")
                         }
                     }
                 }
@@ -571,371 +838,341 @@ private fun AcademicStructureTree(
         .sortedByDescending { it.key }
 
     Column(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(horizontal = 16.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp)
+        modifier = Modifier.fillMaxWidth(),
+        verticalArrangement = Arrangement.spacedBy(20.dp)
     ) {
-        Text("Academic structure", style = MaterialTheme.typography.titleMedium)
+        Text(
+            "Academic structure",
+            style = MaterialTheme.typography.headlineSmall,
+            fontWeight = FontWeight.ExtraBold,
+            modifier = Modifier.padding(start = 8.dp)
+        )
+        
         if (years.isEmpty()) {
-            Text(
-                "Create an academic year and term to start building the structure.",
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
+            Surface(
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(24.dp),
+                color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.2f),
+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.1f))
+            ) {
+                Text(
+                    "Create an academic year and term to start building the structure.",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(24.dp),
+                    textAlign = TextAlign.Center
+                )
+            }
         }
 
         years.forEach { (year, periods) ->
             val sectionCount = periods.sumOf {
                 uiState.sectionsByPeriodId[it.id].orEmpty().size
             }
-            Card(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clickable {
-                        expandedYear = if (expandedYear == year) "" else year
-                    },
-                colors = CardDefaults.cardColors(
-                    containerColor = MaterialTheme.colorScheme.secondaryContainer
-                )
+            Surface(
+                modifier = Modifier.fillMaxWidth(),
+                onClick = { expandedYear = if (expandedYear == year) "" else year },
+                shape = RoundedCornerShape(32.dp),
+                color = if (expandedYear == year) MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.2f) 
+                        else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.2f),
+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.1f))
             ) {
-                Row(
-                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 14.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Icon(
-                        if (expandedYear == year) Icons.Default.ExpandMore
-                        else Icons.Default.ChevronRight,
-                        contentDescription = if (expandedYear == year) "Collapse year" else "Expand year"
-                    )
-                    Column(
-                        modifier = Modifier
-                            .weight(1f)
-                            .padding(start = 8.dp)
-                    ) {
-                        Text(year, style = MaterialTheme.typography.titleMedium)
-                        Text(
-                            "${periods.size} terms • $sectionCount sections",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                    }
-                }
-            }
-
-            if (expandedYear == year) {
-                periods.forEach { period ->
-                    val periodStreams = uiState.streamsByPeriodId[period.id].orEmpty()
-                    val periodSections = uiState.sectionsByPeriodId[period.id].orEmpty()
-                    val isActivePeriod = period.id == uiState.activeAcademicPeriod?.id
-
+                Column {
                     Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(start = 18.dp)
-                            .clickable {
-                                expandedTermId =
-                                    if (expandedTermId == period.id) "" else period.id
-                            },
+                        modifier = Modifier.padding(horizontal = 24.dp, vertical = 20.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Icon(
-                            if (expandedTermId == period.id) Icons.Default.ExpandMore
-                            else Icons.Default.ChevronRight,
-                            contentDescription = if (expandedTermId == period.id) {
-                                "Collapse term"
-                            } else {
-                                "Expand term"
-                            },
-                            tint = MaterialTheme.colorScheme.primary
-                        )
+                        Surface(
+                            shape = CircleShape,
+                            color = MaterialTheme.colorScheme.surface,
+                            modifier = Modifier.size(48.dp),
+                            shadowElevation = 2.dp
+                        ) {
+                            Box(contentAlignment = Alignment.Center) {
+                                Icon(
+                                    if (expandedYear == year) Icons.Default.ExpandMore
+                                    else Icons.Default.ChevronRight,
+                                    contentDescription = null,
+                                    tint = MaterialTheme.colorScheme.primary
+                                )
+                            }
+                        }
                         Column(
                             modifier = Modifier
                                 .weight(1f)
-                                .padding(horizontal = 6.dp, vertical = 8.dp)
+                                .padding(start = 16.dp)
                         ) {
-                            Text(period.termName, style = MaterialTheme.typography.titleSmall)
+                            Text(year, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.ExtraBold)
                             Text(
-                                "${period.startDate} – ${period.endDate} • " +
-                                    "${periodStreams.size} streams • " +
-                                    "${periodSections.size} sections",
-                                style = MaterialTheme.typography.bodySmall,
+                                "${periods.size} terms • $sectionCount sections",
+                                style = MaterialTheme.typography.labelSmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
                         }
-                        if (isActivePeriod) {
-                            Surface(
-                                shape = RoundedCornerShape(50),
-                                color = MaterialTheme.colorScheme.primaryContainer
-                            ) {
-                                Text(
-                                    "Active",
-                                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
-                                    style = MaterialTheme.typography.labelSmall,
-                                    color = MaterialTheme.colorScheme.onPrimaryContainer
-                                )
-                            }
-                        } else {
-                            TextButton(
-                                onClick = { onActivatePeriod(period) },
-                                enabled = !uiState.isLoading
-                            ) { Text("Activate") }
-                        }
                     }
 
-                    if (expandedTermId == period.id) {
-                        if (isActivePeriod) {
-                            Row(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .horizontalScroll(rememberScrollState())
-                                    .padding(start = 42.dp),
-                                horizontalArrangement = Arrangement.spacedBy(6.dp)
-                            ) {
-                                if (periodStreams.none {
-                                        it.name.equals("Natural Science", ignoreCase = true)
-                                    }
-                                ) {
-                                    OutlinedButton(
-                                        onClick = {
-                                            viewModel.createAcademicStream(
-                                                "Natural Science",
-                                                onCreated = onAcademicStructureChanged
-                                            )
-                                        },
-                                        enabled = !uiState.isLoading
-                                    ) { Text("Add Natural Science") }
-                                }
-                                if (periodStreams.none {
-                                        it.name.equals("Social Science", ignoreCase = true)
-                                    }
-                                ) {
-                                    OutlinedButton(
-                                        onClick = {
-                                            viewModel.createAcademicStream(
-                                                "Social Science",
-                                                onCreated = onAcademicStructureChanged
-                                            )
-                                        },
-                                        enabled = !uiState.isLoading
-                                    ) { Text("Add Social Science") }
-                                }
-                            }
-                        }
-
-                        if (periodStreams.isEmpty() &&
-                            periodSections.none { it.streamId.isBlank() }
+                    if (expandedYear == year) {
+                        Column(
+                            modifier = Modifier.padding(bottom = 16.dp),
+                            verticalArrangement = Arrangement.spacedBy(8.dp)
                         ) {
-                            Text(
-                                if (isActivePeriod) {
-                                    "Add a stream to organize sections under this term."
-                                } else {
-                                    "No streams have been created for this term."
-                                },
-                                modifier = Modifier.padding(start = 66.dp, top = 4.dp),
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                        }
-
-                        periodStreams.forEach { stream ->
-                            val streamSections =
-                                periodSections.filter { it.streamId == stream.id }
-                            Row(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .padding(start = 42.dp)
-                                    .clickable {
-                                        expandedStreamId =
-                                            if (expandedStreamId == stream.id) "" else stream.id
-                                    },
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                Icon(
-                                    if (expandedStreamId == stream.id) Icons.Default.ExpandMore
-                                    else Icons.Default.ChevronRight,
-                                    contentDescription = if (expandedStreamId == stream.id) {
-                                        "Collapse stream"
-                                    } else {
-                                        "Expand stream"
-                                    },
-                                    tint = MaterialTheme.colorScheme.tertiary
+                            periods.forEach { period ->
+                                TermNode(
+                                    period = period,
+                                    uiState = uiState,
+                                    viewModel = viewModel,
+                                    isExpanded = expandedTermId == period.id,
+                                    onToggle = { expandedTermId = if (expandedTermId == period.id) "" else period.id },
+                                    onActivate = { onActivatePeriod(period) },
+                                    onAddSection = onAddSection,
+                                    onNavigateToSections = onNavigateToSections,
+                                    onAcademicStructureChanged = onAcademicStructureChanged,
+                                    expandedStreamId = expandedStreamId,
+                                    onStreamToggle = { id -> expandedStreamId = if (expandedStreamId == id) "" else id },
+                                    onShowCourses = { streamForCourses = it }
                                 )
-                                Column(
-                                    modifier = Modifier
-                                        .weight(1f)
-                                        .padding(horizontal = 6.dp, vertical = 8.dp)
-                                ) {
-                                    Text(stream.name, style = MaterialTheme.typography.titleSmall)
-                                    val meta = buildList {
-                                        add("${streamSections.size} sections")
-                                        if (stream.subjectIds.isNotEmpty()) add("${stream.subjectIds.size} courses")
-                                        if (stream.requiresCoc) add("COC required")
-                                        if (stream.quota != null) add("Quota ${stream.quota}")
-                                    }.joinToString(" • ")
-                                    Text(
-                                        meta,
-                                        style = MaterialTheme.typography.bodySmall,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                                    )
-                                }
-                                if (isActivePeriod) {
-                                    if (uiState.subjects.isNotEmpty()) {
-                                        TextButton(
-                                            onClick = { streamForCourses = stream },
-                                            enabled = !uiState.isLoading
-                                        ) { Text("Courses") }
-                                    }
-                                    TextButton(
-                                        onClick = {
-                                            viewModel.deleteAcademicStream(
-                                                stream,
-                                                onDeleted = onAcademicStructureChanged
-                                            )
-                                        },
-                                        enabled = streamSections.isEmpty() && !uiState.isLoading
-                                    ) { Text("Remove") }
-                                }
-                            }
-
-                            if (expandedStreamId == stream.id) {
-                                if (streamSections.isEmpty()) {
-                                    Text(
-                                        "No sections in this stream yet.",
-                                        modifier = Modifier.padding(
-                                            start = 90.dp,
-                                            top = 4.dp,
-                                            bottom = 8.dp
-                                        ),
-                                        style = MaterialTheme.typography.bodySmall,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                                    )
-                                } else {
-                                    streamSections.forEach { section ->
-                                        OutlinedCard(
-                                            modifier = Modifier
-                                                .fillMaxWidth()
-                                                .padding(start = 74.dp, bottom = 4.dp)
-                                        ) {
-                                            Row(
-                                                modifier = Modifier.padding(10.dp),
-                                                verticalAlignment = Alignment.CenterVertically
-                                            ) {
-                                                Icon(
-                                                    Icons.Default.Groups,
-                                                    contentDescription = null,
-                                                    tint = MaterialTheme.colorScheme.primary
-                                                )
-                                                Column(
-                                                    modifier = Modifier
-                                                        .weight(1f)
-                                                        .padding(start = 10.dp)
-                                                ) {
-                                                    Text(
-                                                        section.name,
-                                                        style = MaterialTheme.typography.titleSmall
-                                                    )
-                                                    Text(
-                                                        "${section.studentCount} / " +
-                                                            "${section.maxCapacity} students",
-                                                        style = MaterialTheme.typography.bodySmall,
-                                                        color = MaterialTheme.colorScheme
-                                                            .onSurfaceVariant
-                                                    )
-                                                }
-                                            }
-                                        }
-                                    }
-                                }
-                            }
-                        }
-
-                        val legacySections = periodSections.filter { it.streamId.isBlank() }
-                        if (legacySections.isNotEmpty()) {
-                            Row(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .padding(start = 42.dp)
-                                    .clickable {
-                                        expandedLegacyTermId =
-                                            if (expandedLegacyTermId == period.id) "" else period.id
-                                    },
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                Icon(
-                                    if (expandedLegacyTermId == period.id) {
-                                        Icons.Default.ExpandMore
-                                    } else {
-                                        Icons.Default.ChevronRight
-                                    },
-                                    contentDescription = null
-                                )
-                                Text(
-                                    "Other / legacy sections (${legacySections.size})",
-                                    modifier = Modifier.padding(horizontal = 6.dp, vertical = 8.dp),
-                                    style = MaterialTheme.typography.titleSmall
-                                )
-                            }
-                            if (expandedLegacyTermId == period.id) {
-                                legacySections.forEach { section ->
-                                    OutlinedCard(
-                                        modifier = Modifier
-                                            .fillMaxWidth()
-                                            .padding(start = 74.dp, bottom = 4.dp)
-                                    ) {
-                                        Text(
-                                            "${section.name} • ${section.studentCount} / " +
-                                                "${section.maxCapacity} students",
-                                            modifier = Modifier.padding(10.dp),
-                                            style = MaterialTheme.typography.bodyMedium
-                                        )
-                                    }
-                                }
-                            }
-                        }
-
-                        if (isActivePeriod && periodStreams.isNotEmpty()) {
-                            Row(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .padding(start = 42.dp, top = 4.dp, bottom = 4.dp),
-                                horizontalArrangement = Arrangement.spacedBy(8.dp)
-                            ) {
-                                Button(
-                                    onClick = onAddSection,
-                                    enabled = !uiState.isLoading
-                                ) {
-                                    Icon(Icons.Default.Add, contentDescription = null)
-                                    Spacer(Modifier.width(6.dp))
-                                    Text("Add section")
-                                }
-                                TextButton(onClick = onNavigateToSections) {
-                                    Text("Manage sections")
-                                }
                             }
                         }
                     }
-                    HorizontalDivider(modifier = Modifier.padding(start = 24.dp))
                 }
             }
         }
     }
+}
 
-    streamForCourses?.let { stream ->
-        StreamCoursesChecklistDialog(
-            stream = stream,
-            subjects = uiState.subjects,
-            isLoading = uiState.isLoading,
-            onDismiss = { streamForCourses = null },
-            onSave = { subjectIds ->
-                viewModel.updateStreamSubjects(
-                    stream = stream,
-                    subjectIds = subjectIds,
-                    onUpdated = onAcademicStructureChanged
+@Composable
+private fun TermNode(
+    period: AcademicPeriod,
+    uiState: ScheduleUiState,
+    viewModel: ScheduleViewModel,
+    isExpanded: Boolean,
+    onToggle: () -> Unit,
+    onActivate: () -> Unit,
+    onAddSection: () -> Unit,
+    onNavigateToSections: () -> Unit,
+    onAcademicStructureChanged: () -> Unit,
+    expandedStreamId: String,
+    onStreamToggle: (String) -> Unit,
+    onShowCourses: (com.fams.app.domain.model.AcademicStream) -> Unit
+) {
+    val periodStreams = uiState.streamsByPeriodId[period.id].orEmpty()
+    val periodSections = uiState.sectionsByPeriodId[period.id].orEmpty()
+    val isActivePeriod = period.id == uiState.activeAcademicPeriod?.id
+
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 16.dp)
+    ) {
+        Surface(
+            modifier = Modifier.fillMaxWidth(),
+            onClick = onToggle,
+            shape = RoundedCornerShape(24.dp),
+            color = if (isExpanded) MaterialTheme.colorScheme.surface else androidx.compose.ui.graphics.Color.Transparent
+        ) {
+            Row(
+                modifier = Modifier.padding(12.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Icon(
+                    if (isExpanded) Icons.Default.ExpandMore else Icons.Default.ChevronRight,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.size(20.dp)
                 )
-                streamForCourses = null
+                Column(
+                    modifier = Modifier
+                        .weight(1f)
+                        .padding(start = 12.dp)
+                ) {
+                    Text(period.termName, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
+                    Text(
+                        "${period.startDate} – ${period.endDate}",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+                if (isActivePeriod) {
+                    Surface(
+                        shape = RoundedCornerShape(8.dp),
+                        color = MaterialTheme.colorScheme.primary.copy(alpha = 0.1f)
+                    ) {
+                        Text(
+                            "ACTIVE",
+                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.primary,
+                            fontWeight = FontWeight.ExtraBold
+                        )
+                    }
+                } else {
+                    TextButton(onClick = onActivate) {
+                        Text("Activate", style = MaterialTheme.typography.labelLarge)
+                    }
+                }
             }
-        )
+        }
+
+        if (isExpanded) {
+            Column(
+                modifier = Modifier.padding(start = 12.dp, top = 8.dp, bottom = 8.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                if (isActivePeriod) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .horizontalScroll(rememberScrollState()),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        if (periodStreams.none { it.name.equals("Natural Science", ignoreCase = true) }) {
+                            AssistChip(
+                                onClick = { viewModel.createAcademicStream("Natural Science", onCreated = onAcademicStructureChanged) },
+                                label = { Text("Add Natural Science") },
+                                leadingIcon = { Icon(Icons.Default.Add, null, modifier = Modifier.size(16.dp)) },
+                                shape = RoundedCornerShape(12.dp)
+                            )
+                        }
+                        if (periodStreams.none { it.name.equals("Social Science", ignoreCase = true) }) {
+                            AssistChip(
+                                onClick = { viewModel.createAcademicStream("Social Science", onCreated = onAcademicStructureChanged) },
+                                label = { Text("Add Social Science") },
+                                leadingIcon = { Icon(Icons.Default.Add, null, modifier = Modifier.size(16.dp)) },
+                                shape = RoundedCornerShape(12.dp)
+                            )
+                        }
+                    }
+                }
+
+                periodStreams.forEach { stream ->
+                    val streamSections = periodSections.filter { it.streamId == stream.id }
+                    StreamNode(
+                        stream = stream,
+                        sections = streamSections,
+                        isExpanded = expandedStreamId == stream.id,
+                        isActivePeriod = isActivePeriod,
+                        onToggle = { onStreamToggle(stream.id) },
+                        onShowCourses = { onShowCourses(stream) },
+                        onRemove = { viewModel.deleteAcademicStream(stream, onDeleted = onAcademicStructureChanged) },
+                        isLoading = uiState.isLoading,
+                        subjectsAvailable = uiState.subjects.isNotEmpty()
+                    )
+                }
+
+                if (isActivePeriod && periodStreams.isNotEmpty()) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
+                        horizontalArrangement = Arrangement.spacedBy(12.dp)
+                    ) {
+                        Button(
+                            onClick = onAddSection,
+                            shape = RoundedCornerShape(12.dp),
+                            modifier = Modifier.weight(1f)
+                        ) {
+                            Icon(Icons.Default.Add, null, modifier = Modifier.size(18.dp))
+                            Spacer(Modifier.width(8.dp))
+                            Text("New Section")
+                        }
+                        OutlinedButton(
+                            onClick = onNavigateToSections,
+                            shape = RoundedCornerShape(12.dp),
+                            modifier = Modifier.weight(1f)
+                        ) {
+                            Text("Manage All")
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun StreamNode(
+    stream: com.fams.app.domain.model.AcademicStream,
+    sections: List<com.fams.app.domain.model.Section>,
+    isExpanded: Boolean,
+    isActivePeriod: Boolean,
+    onToggle: () -> Unit,
+    onShowCourses: () -> Unit,
+    onRemove: () -> Unit,
+    isLoading: Boolean,
+    subjectsAvailable: Boolean
+) {
+    Column(modifier = Modifier.fillMaxWidth()) {
+        Surface(
+            modifier = Modifier.fillMaxWidth(),
+            onClick = onToggle,
+            shape = RoundedCornerShape(16.dp),
+            color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.4f)
+        ) {
+            Row(
+                modifier = Modifier.padding(12.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Icon(
+                    if (isExpanded) Icons.Default.ExpandMore else Icons.Default.ChevronRight,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.tertiary,
+                    modifier = Modifier.size(18.dp)
+                )
+                Column(modifier = Modifier.weight(1f).padding(start = 12.dp)) {
+                    Text(stream.name, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Bold)
+                    Text(
+                        "${sections.size} sections • ${stream.subjectIds.size} courses",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+                if (isActivePeriod) {
+                    Row {
+                        if (subjectsAvailable) {
+                            IconButton(onClick = onShowCourses, enabled = !isLoading) {
+                                Icon(Icons.Default.MenuBook, null, modifier = Modifier.size(20.dp), tint = MaterialTheme.colorScheme.primary)
+                            }
+                        }
+                        IconButton(onClick = onRemove, enabled = sections.isEmpty() && !isLoading) {
+                            Icon(Icons.Default.DeleteOutline, null, modifier = Modifier.size(20.dp), tint = MaterialTheme.colorScheme.error)
+                        }
+                    }
+                }
+            }
+        }
+
+        if (isExpanded) {
+            Column(
+                modifier = Modifier.padding(start = 24.dp, top = 4.dp, bottom = 4.dp),
+                verticalArrangement = Arrangement.spacedBy(4.dp)
+            ) {
+                if (sections.isEmpty()) {
+                    Text("No sections yet", style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(12.dp))
+                } else {
+                    sections.forEach { section ->
+                        Surface(
+                            modifier = Modifier.fillMaxWidth(),
+                            shape = RoundedCornerShape(12.dp),
+                            color = MaterialTheme.colorScheme.surface,
+                            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
+                        ) {
+                            Row(
+                                modifier = Modifier.padding(12.dp),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Icon(Icons.Default.Groups, null, modifier = Modifier.size(16.dp), tint = MaterialTheme.colorScheme.primary)
+                                Column(modifier = Modifier.padding(start = 12.dp)) {
+                                    Text(section.name, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Bold)
+                                    Text(
+                                        "${section.studentCount} / ${section.maxCapacity} students",
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
     }
 }
 
@@ -1127,44 +1364,3 @@ private fun String.toDateMillis(): Long? = runCatching {
 
 private fun Long.toIsoDate(): String =
     Instant.ofEpochMilli(this).atZone(ZoneOffset.UTC).toLocalDate().toString()
-
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
-private fun ScheduleSetupStep(
-    uiState: ScheduleUiState,
-    viewModel: ScheduleViewModel,
-    initialSection: Int = 0,
-    initialDataSection: Int = 0,
-    navigationRequest: Int = 0
-) {
-    var selectedSection by rememberSaveable { mutableIntStateOf(initialSection.coerceIn(0, 2)) }
-    LaunchedEffect(navigationRequest) {
-        if (navigationRequest > 0) {
-            selectedSection = initialSection.coerceIn(0, 2)
-        }
-    }
-    val setupSections = listOf("Workload", "Academic data", "Requirements")
-
-    Column(modifier = Modifier.fillMaxSize()) {
-        SecondaryTabRow(selectedTabIndex = selectedSection) {
-            setupSections.forEachIndexed { index, label ->
-                Tab(
-                    selected = selectedSection == index,
-                    onClick = { selectedSection = index },
-                    text = { Text(label) }
-                )
-            }
-        }
-
-        when (selectedSection) {
-            0 -> ConfigPanel(uiState, viewModel)
-            1 -> AcademicDataTab(
-                uiState = uiState,
-                viewModel = viewModel,
-                initialSection = initialDataSection,
-                sectionRequest = navigationRequest
-            )
-            2 -> RequirementsPanel(uiState, viewModel)
-        }
-    }
-}

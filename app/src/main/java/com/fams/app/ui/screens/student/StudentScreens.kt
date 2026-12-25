@@ -4,15 +4,17 @@ import android.content.Intent
 import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Assignment
+import androidx.compose.material.icons.automirrored.filled.InsertDriveFile
 import androidx.compose.material.icons.automirrored.filled.MenuBook
 import androidx.compose.material.icons.automirrored.filled.OpenInNew
 import androidx.compose.material.icons.filled.*
@@ -22,6 +24,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.fams.app.data.export.ReportExporter
 import com.fams.app.domain.analytics.AcademicAnalytics
@@ -47,7 +50,6 @@ import java.util.*
 @Composable
 fun StudentHomeScreen(
     state: StudentUiState,
-    viewModel: StudentViewModel,
     onNavigateToTab: (Int) -> Unit = {}
 ) {
     val context = LocalContext.current
@@ -102,8 +104,8 @@ fun StudentHomeScreen(
     ).joinToString(" • ")
 
     LazyColumn(
-        contentPadding = PaddingValues(horizontal = 20.dp, vertical = 20.dp),
-        verticalArrangement = Arrangement.spacedBy(18.dp)
+        contentPadding = PaddingValues(horizontal = 24.dp, vertical = 24.dp),
+        verticalArrangement = Arrangement.spacedBy(20.dp)
     ) {
         item {
             com.fams.app.ui.components.HomeWelcomeHeader(
@@ -113,7 +115,7 @@ fun StudentHomeScreen(
             )
         }
         item {
-            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
                 FamsStatCard(
                     Modifier
                         .weight(1f)
@@ -133,8 +135,8 @@ fun StudentHomeScreen(
                     MaterialTheme.colorScheme.secondaryContainer
                 )
             }
-            Spacer(Modifier.height(14.dp))
-            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+            Spacer(Modifier.height(16.dp))
+            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
                 FamsStatCard(
                     Modifier
                         .weight(1f)
@@ -168,36 +170,46 @@ fun StudentHomeScreen(
         }
         if (state.todayClasses.isEmpty()) {
             item {
-                Card(modifier = Modifier.fillMaxWidth()) {
+                Surface(
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(24.dp),
+                    color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.3f),
+                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.2f))
+                ) {
                     Text(
                         strings.noClassesToday,
-                        modifier = Modifier.padding(16.dp),
+                        modifier = Modifier.padding(24.dp),
+                        style = MaterialTheme.typography.bodyLarge,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
             }
         } else {
             items(state.todayClasses, key = { it.id.ifBlank { "${it.day}_${it.startTime}_${it.subjectId}" } }) { entry ->
-                Card(
+                Surface(
                     modifier = Modifier
                         .fillMaxWidth()
                         .clickable { onNavigateToTab(1) },
-                    shape = androidx.compose.foundation.shape.RoundedCornerShape(16.dp),
-                    border = androidx.compose.foundation.BorderStroke(
+                    shape = RoundedCornerShape(24.dp),
+                    color = MaterialTheme.colorScheme.surface,
+                    border = BorderStroke(
                         1.dp,
-                        MaterialTheme.colorScheme.outline.copy(alpha = 0.22f)
-                    ),
-                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
+                        MaterialTheme.colorScheme.outline.copy(alpha = 0.12f)
+                    )
                 ) {
                     Row(
                         modifier = Modifier
-                            .padding(horizontal = 18.dp, vertical = 16.dp)
+                            .padding(horizontal = 20.dp, vertical = 20.dp)
                             .fillMaxWidth(),
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Column(modifier = Modifier.weight(1f)) {
-                            Text(entry.subjectName, style = MaterialTheme.typography.titleSmall)
+                            Text(
+                                entry.subjectName,
+                                style = MaterialTheme.typography.titleMedium,
+                                fontWeight = FontWeight.ExtraBold
+                            )
                             Text(
                                 "${entry.teacherName.ifBlank { strings.teacherTba }} • ${entry.startTime}–${entry.endTime}",
                                 style = MaterialTheme.typography.bodySmall,
@@ -205,11 +217,18 @@ fun StudentHomeScreen(
                             )
                         }
                         if (entry.roomName.isNotBlank()) {
-                            Text(
-                                entry.roomName,
-                                style = MaterialTheme.typography.labelMedium,
-                                color = MaterialTheme.colorScheme.primary
-                            )
+                            Surface(
+                                color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.4f),
+                                shape = RoundedCornerShape(12.dp)
+                            ) {
+                                Text(
+                                    entry.roomName,
+                                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp),
+                                    style = MaterialTheme.typography.labelMedium,
+                                    fontWeight = FontWeight.Bold,
+                                    color = MaterialTheme.colorScheme.primary
+                                )
+                            }
                         }
                     }
                 }
@@ -227,24 +246,37 @@ fun StudentHomeScreen(
                 riskAlert.standing == AcademicStanding.DEANS_LIST -> MaterialTheme.colorScheme.onPrimaryContainer
                 else -> MaterialTheme.colorScheme.onSurfaceVariant
             }
-            Card(
+            Surface(
                 modifier = Modifier.fillMaxWidth(),
-                colors = CardDefaults.cardColors(containerColor = containerColor)
+                shape = RoundedCornerShape(24.dp),
+                color = containerColor.copy(alpha = if (containerColor == MaterialTheme.colorScheme.surfaceVariant) 0.3f else 1f),
+                border = if (containerColor == MaterialTheme.colorScheme.surfaceVariant) 
+                    BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.2f))
+                    else null
             ) {
                 Row(
-                    modifier = Modifier.padding(14.dp).fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    modifier = Modifier.padding(20.dp).fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(16.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Icon(
-                        imageVector = if (riskAlert.isAtRisk) Icons.Default.Warning else Icons.Default.School,
-                        contentDescription = null,
-                        tint = contentColor
-                    )
+                    Surface(
+                        color = contentColor.copy(alpha = 0.1f),
+                        shape = RoundedCornerShape(16.dp),
+                        modifier = Modifier.size(48.dp)
+                    ) {
+                        Box(contentAlignment = Alignment.Center) {
+                            Icon(
+                                imageVector = if (riskAlert.isAtRisk) Icons.Default.Warning else Icons.Default.School,
+                                contentDescription = null,
+                                tint = contentColor
+                            )
+                        }
+                    }
                     Column(modifier = Modifier.weight(1f)) {
                         Text(
                             text = "${strings.academicStanding}: ${riskAlert.standing.label}",
-                            style = MaterialTheme.typography.titleSmall,
+                            style = MaterialTheme.typography.titleMedium,
+                            fontWeight = FontWeight.ExtraBold,
                             color = contentColor
                         )
                         if (riskAlert.isAtRisk) {
@@ -291,9 +323,18 @@ fun StudentHomeScreen(
         if (assessment.totalAvailableQuizzes > 0 || assessment.dueSoonAssignments.isNotEmpty() ||
             assessment.averageQuizPercent != null || assessment.averageAssignmentPercent != null) {
             item {
-                Card(modifier = Modifier.fillMaxWidth()) {
-                    Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                        Text(strings.assessmentStatus, style = MaterialTheme.typography.titleSmall)
+                Surface(
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(24.dp),
+                    color = MaterialTheme.colorScheme.surface,
+                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.12f))
+                ) {
+                    Column(modifier = Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                        Text(
+                            strings.assessmentStatus, 
+                            style = MaterialTheme.typography.titleMedium,
+                            fontWeight = FontWeight.ExtraBold
+                        )
                         val quizAvgText = assessment.averageQuizPercent?.let { "${it.toInt()}%" } ?: "--"
                         val assignAvgText = assessment.averageAssignmentPercent?.let { "${it.toInt()}%" } ?: "--"
                         Text(
@@ -302,10 +343,11 @@ fun StudentHomeScreen(
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                         if (assessment.dueSoonAssignments.isNotEmpty()) {
-                            HorizontalDivider(modifier = Modifier.padding(vertical = 4.dp))
+                            HorizontalDivider(modifier = Modifier.padding(vertical = 4.dp), color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
                             Text(
                                 text = "${strings.dueWithin72Hours} (${assessment.dueSoonAssignments.size}):",
                                 style = MaterialTheme.typography.labelMedium,
+                                fontWeight = FontWeight.Bold,
                                 color = MaterialTheme.colorScheme.error
                             )
                             assessment.dueSoonAssignments.take(3).forEach { a ->
@@ -325,38 +367,46 @@ fun StudentHomeScreen(
         if (subjectSummaries.isNotEmpty()) {
             item {
                 Row(
-                    modifier = Modifier.fillMaxWidth(),
+                    modifier = Modifier.fillMaxWidth().padding(top = 12.dp),
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Text(strings.subjectPerformance, style = MaterialTheme.typography.titleMedium)
+                    Text(
+                        strings.subjectPerformance, 
+                        style = MaterialTheme.typography.titleLarge,
+                        fontWeight = FontWeight.ExtraBold
+                    )
                     TextButton(onClick = {
                         val date = SimpleDateFormat("yyyy-MM-dd", Locale.getDefault()).format(Date())
                         pdfLauncher.launch("FAMS_Transcript_$date.pdf")
                     }) {
                         Icon(Icons.Default.PictureAsPdf, contentDescription = null, modifier = Modifier.size(18.dp))
                         Spacer(Modifier.width(4.dp))
-                        Text(strings.exportPdf)
+                        Text(strings.exportPdf, fontWeight = FontWeight.Bold)
                     }
                 }
             }
             items(subjectSummaries) { subj ->
-                Card(
+                Surface(
                     modifier = Modifier.fillMaxWidth(),
-                    shape = androidx.compose.foundation.shape.RoundedCornerShape(16.dp),
-                    border = androidx.compose.foundation.BorderStroke(
+                    shape = RoundedCornerShape(24.dp),
+                    color = MaterialTheme.colorScheme.surface,
+                    border = BorderStroke(
                         1.dp,
-                        MaterialTheme.colorScheme.outline.copy(alpha = 0.22f)
-                    ),
-                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
+                        MaterialTheme.colorScheme.outline.copy(alpha = 0.12f)
+                    )
                 ) {
                     Row(
-                        modifier = Modifier.padding(horizontal = 18.dp, vertical = 16.dp).fillMaxWidth(),
+                        modifier = Modifier.padding(horizontal = 20.dp, vertical = 20.dp).fillMaxWidth(),
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Column(modifier = Modifier.weight(1f)) {
-                            Text(subj.subjectName, style = MaterialTheme.typography.titleSmall)
+                            Text(
+                                subj.subjectName, 
+                                style = MaterialTheme.typography.titleMedium,
+                                fontWeight = FontWeight.ExtraBold
+                            )
                             val attText = subj.attendanceRate?.let {
                                 "${strings.attendance}: ${it.toInt()}% (${subj.attendedCount}/${subj.totalSessions})"
                             } ?: strings.noAttendanceYet
@@ -375,9 +425,11 @@ fun StudentHomeScreen(
                             }
                             Column(horizontalAlignment = Alignment.End) {
                                 Text(letter, style = MaterialTheme.typography.titleMedium,
+                                    fontWeight = FontWeight.ExtraBold,
                                     color = MaterialTheme.colorScheme.primary)
                                 Text("${subj.latestGrade.value.toInt()}%",
                                     style = MaterialTheme.typography.labelSmall,
+                                    fontWeight = FontWeight.Bold,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant)
                             }
                         } else {
@@ -389,56 +441,36 @@ fun StudentHomeScreen(
             }
         }
 
-        item { Text(strings.todaysSchedule, style = MaterialTheme.typography.titleMedium) }
-        if (state.todayClasses.isEmpty()) {
-            item { Card(modifier = Modifier.fillMaxWidth()) {
-                Text(strings.noClassesTodayShort, modifier = Modifier.padding(16.dp),
-                    color = MaterialTheme.colorScheme.onSurfaceVariant) } }
-        } else {
-            items(state.todayClasses) { entry ->
-                Card(modifier = Modifier.fillMaxWidth()) {
-                    Row(modifier = Modifier.padding(12.dp), horizontalArrangement = Arrangement.spacedBy(12.dp),
-                        verticalAlignment = Alignment.CenterVertically) {
-                        Column(modifier = Modifier.width(60.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                            Text(entry.startTime, style = MaterialTheme.typography.labelLarge,
-                                color = MaterialTheme.colorScheme.primary)
-                            Text(entry.endTime, style = MaterialTheme.typography.labelSmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant)
-                        }
-                        Column(modifier = Modifier.weight(1f)) {
-                            Text(entry.subjectName, style = MaterialTheme.typography.titleMedium)
-                            Text("${entry.teacherName} • ${entry.roomName}",
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant)
-                        }
-                    }
-                }
-            }
-        }
 
         item { com.fams.app.ui.components.HomeSectionHeader(strings.upcomingDeadlines) }
         items(upcoming.take(3)) { a ->
-            Card(
+            Surface(
                 modifier = Modifier.fillMaxWidth(),
-                shape = androidx.compose.foundation.shape.RoundedCornerShape(16.dp),
-                border = androidx.compose.foundation.BorderStroke(
+                shape = RoundedCornerShape(24.dp),
+                color = MaterialTheme.colorScheme.surface,
+                border = BorderStroke(
                     1.dp,
-                    MaterialTheme.colorScheme.outline.copy(alpha = 0.22f)
-                ),
-                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
+                    MaterialTheme.colorScheme.outline.copy(alpha = 0.12f)
+                )
             ) {
                 Row(
-                    modifier = Modifier.padding(horizontal = 18.dp, vertical = 16.dp).fillMaxWidth(),
+                    modifier = Modifier.padding(horizontal = 20.dp, vertical = 20.dp).fillMaxWidth(),
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Column {
-                        Text(a.title, style = MaterialTheme.typography.titleSmall)
+                        Text(
+                            a.title, 
+                            style = MaterialTheme.typography.titleMedium,
+                            fontWeight = FontWeight.ExtraBold
+                        )
                         Text(a.subjectName, style = MaterialTheme.typography.bodySmall,
+                            fontWeight = FontWeight.Bold,
                             color = MaterialTheme.colorScheme.primary)
                     }
                     Text(SimpleDateFormat("MMM d", Locale.getDefault()).format(Date(a.deadline)),
                         style = MaterialTheme.typography.labelMedium,
+                        fontWeight = FontWeight.Bold,
                         color = MaterialTheme.colorScheme.error)
                 }
             }
@@ -446,23 +478,28 @@ fun StudentHomeScreen(
 
         item { com.fams.app.ui.components.HomeSectionHeader(strings.announcements) }
         items(state.announcements.take(3)) { ann ->
-            Card(
+            Surface(
                 modifier = Modifier.fillMaxWidth(),
-                shape = androidx.compose.foundation.shape.RoundedCornerShape(16.dp),
-                border = androidx.compose.foundation.BorderStroke(
+                shape = RoundedCornerShape(24.dp),
+                color = MaterialTheme.colorScheme.surface,
+                border = BorderStroke(
                     1.dp,
-                    MaterialTheme.colorScheme.outline.copy(alpha = 0.22f)
-                ),
-                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
+                    MaterialTheme.colorScheme.outline.copy(alpha = 0.12f)
+                )
             ) {
                 Column(
-                    modifier = Modifier.padding(horizontal = 18.dp, vertical = 16.dp),
-                    verticalArrangement = Arrangement.spacedBy(4.dp)
+                    modifier = Modifier.padding(horizontal = 20.dp, vertical = 20.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
-                    Text(ann.title, style = MaterialTheme.typography.titleSmall)
+                    Text(
+                        ann.title, 
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.ExtraBold
+                    )
                     Text(ann.body, style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 2)
                     Text("— ${ann.authorName}", style = MaterialTheme.typography.labelSmall,
+                        fontWeight = FontWeight.Bold,
                         color = MaterialTheme.colorScheme.primary)
                 }
             }
@@ -514,43 +551,91 @@ fun StudentMaterialsTab(state: StudentUiState, subjectId: String) {
     val strings = LocalAppStrings.current
     val mats = state.materials.filter { it.subjectId == subjectId }
     var pdfAttachment by remember { mutableStateOf<Pair<String, String>?>(null) }
-    LazyColumn(contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        item { Text("${strings.materials} (${mats.size})", style = MaterialTheme.typography.titleMedium) }
-        if (mats.isEmpty()) item { Text(strings.noMaterialsYet, color = MaterialTheme.colorScheme.onSurfaceVariant) }
+    LazyColumn(
+        contentPadding = PaddingValues(horizontal = 24.dp, vertical = 24.dp),
+        verticalArrangement = Arrangement.spacedBy(20.dp)
+    ) {
+        item {
+            Text(
+                "${strings.materials} (${mats.size})",
+                style = MaterialTheme.typography.displaySmall,
+                fontWeight = FontWeight.ExtraBold
+            )
+        }
+        if (mats.isEmpty()) {
+            item {
+                Surface(
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(24.dp),
+                    color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.3f),
+                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.2f))
+                ) {
+                    Text(
+                        strings.noMaterialsYet,
+                        modifier = Modifier.padding(24.dp),
+                        style = MaterialTheme.typography.bodyLarge,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+            }
+        }
         items(mats) { mat ->
-            Card(modifier = Modifier.fillMaxWidth()) {
+            Surface(
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(24.dp),
+                color = MaterialTheme.colorScheme.surface,
+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.12f))
+            ) {
                 Row(
-                    modifier = Modifier.padding(12.dp).fillMaxWidth(),
+                    modifier = Modifier
+                        .padding(20.dp)
+                        .fillMaxWidth(),
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Row(
                         modifier = Modifier.weight(1f),
-                        horizontalArrangement = Arrangement.spacedBy(12.dp),
+                        horizontalArrangement = Arrangement.spacedBy(16.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Icon(
-                            imageVector = Icons.Default.PictureAsPdf,
-                            contentDescription = null,
-                            tint = MaterialTheme.colorScheme.primary,
-                            modifier = Modifier.size(36.dp)
-                        )
+                        Surface(
+                            shape = RoundedCornerShape(16.dp),
+                            color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.6f)
+                        ) {
+                            Icon(
+                                imageVector = Icons.Default.PictureAsPdf,
+                                contentDescription = null,
+                                tint = MaterialTheme.colorScheme.primary,
+                                modifier = Modifier
+                                    .size(48.dp)
+                                    .padding(12.dp)
+                            )
+                        }
                         Column(modifier = Modifier.weight(1f)) {
-                            Text(mat.title, style = MaterialTheme.typography.titleSmall)
-                            Text("${strings.byAuthor} ${mat.uploaderName}", style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            Text(
+                                mat.title,
+                                style = MaterialTheme.typography.titleMedium,
+                                fontWeight = FontWeight.ExtraBold
+                            )
+                            Text(
+                                "${strings.byAuthor} ${mat.uploaderName}",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
                             if (mat.fileName.isNotBlank()) {
                                 Text(
-                                    text = "📁 ${mat.fileName}",
+                                    text = mat.fileName,
                                     style = MaterialTheme.typography.labelSmall,
-                                    color = MaterialTheme.colorScheme.secondary
+                                    fontWeight = FontWeight.Bold,
+                                    color = MaterialTheme.colorScheme.secondary,
+                                    maxLines = 1
                                 )
                             }
                         }
                     }
 
                     if (mat.fileUrl.isNotBlank()) {
-                        OutlinedButton(
+                        FilledTonalIconButton(
                             onClick = {
                                 if (mat.fileName.endsWith(".pdf", ignoreCase = true) ||
                                     mat.fileUrl.endsWith(".pdf", ignoreCase = true)
@@ -560,15 +645,13 @@ fun StudentMaterialsTab(state: StudentUiState, subjectId: String) {
                                     FileHelper.openFileOrUrl(context, mat.fileUrl, mat.attachmentType)
                                 }
                             },
-                            contentPadding = PaddingValues(horizontal = 10.dp, vertical = 6.dp)
+                            modifier = Modifier.size(48.dp),
+                            shape = RoundedCornerShape(14.dp)
                         ) {
                             Icon(
-                                imageVector = if (mat.attachmentType == "local") Icons.Default.InsertDriveFile else Icons.Default.Download,
-                                contentDescription = null,
-                                modifier = Modifier.size(16.dp)
+                                imageVector = if (mat.attachmentType == "local") Icons.AutoMirrored.Filled.InsertDriveFile else Icons.Default.Download,
+                                contentDescription = null
                             )
-                            Spacer(Modifier.width(4.dp))
-                            Text(strings.downloadOpen, style = MaterialTheme.typography.labelSmall)
                         }
                     }
 
@@ -592,56 +675,143 @@ fun StudentAssignmentsTab(state: StudentUiState, viewModel: StudentViewModel, su
     val assignments = state.assignments.filter { it.subjectId == subjectId }
     var showSubmitDialog by remember { mutableStateOf<Assignment?>(null) }
 
-    LazyColumn(contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        item { Text("${strings.assignments} (${assignments.size})", style = MaterialTheme.typography.titleMedium) }
+    LazyColumn(
+        contentPadding = PaddingValues(horizontal = 24.dp, vertical = 24.dp),
+        verticalArrangement = Arrangement.spacedBy(20.dp)
+    ) {
+        item {
+            Text(
+                "${strings.assignments} (${assignments.size})",
+                style = MaterialTheme.typography.displaySmall,
+                fontWeight = FontWeight.ExtraBold
+            )
+        }
         items(assignments) { a ->
             val submission = state.mySubmissions[a.id]
             val isPast = a.deadline < System.currentTimeMillis()
-            Card(modifier = Modifier.fillMaxWidth()) {
-                Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                        Text(a.title, style = MaterialTheme.typography.titleMedium)
+            Surface(
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(24.dp),
+                color = MaterialTheme.colorScheme.surface,
+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.12f))
+            ) {
+                Column(
+                    modifier = Modifier.padding(20.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                a.title,
+                                style = MaterialTheme.typography.titleLarge,
+                                fontWeight = FontWeight.ExtraBold
+                            )
+                            Text(
+                                "${strings.dueLabel}: ${SimpleDateFormat("MMM d, yyyy HH:mm", Locale.getDefault()).format(Date(a.deadline))}",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = if (isPast && submission == null) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
                         when {
-                            submission?.grade != null -> Badge { Text("${submission.grade.toInt()}") }
-                            submission != null -> AssistChip(onClick = {}, label = { Text(strings.submitted) })
-                            isPast -> AssistChip(onClick = {}, label = { Text(strings.missed) },
-                                colors = AssistChipDefaults.assistChipColors(
-                                    containerColor = MaterialTheme.colorScheme.errorContainer))
-                            else -> Button(
-                                enabled = !isLoading,
-                                onClick = { showSubmitDialog = a },
-                                contentPadding = PaddingValues(horizontal = 12.dp, vertical = 4.dp)
-                            ) { Text(strings.submit) }
+                            submission?.grade != null -> {
+                                Surface(
+                                    color = MaterialTheme.colorScheme.primaryContainer,
+                                    shape = RoundedCornerShape(12.dp)
+                                ) {
+                                    Text(
+                                        "${submission.grade.toInt()}%",
+                                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
+                                        style = MaterialTheme.typography.titleMedium,
+                                        fontWeight = FontWeight.ExtraBold,
+                                        color = MaterialTheme.colorScheme.primary
+                                    )
+                                }
+                            }
+                            submission != null -> {
+                                AssistChip(
+                                    onClick = {},
+                                    label = { Text(strings.submitted, fontWeight = FontWeight.Bold) },
+                                    leadingIcon = { Icon(Icons.Default.Check, null, Modifier.size(18.dp)) },
+                                    shape = RoundedCornerShape(12.dp)
+                                )
+                            }
+                            isPast -> {
+                                AssistChip(
+                                    onClick = {},
+                                    label = { Text(strings.missed, fontWeight = FontWeight.Bold) },
+                                    colors = AssistChipDefaults.assistChipColors(
+                                        containerColor = MaterialTheme.colorScheme.errorContainer,
+                                        labelColor = MaterialTheme.colorScheme.onErrorContainer
+                                    ),
+                                    shape = RoundedCornerShape(12.dp)
+                                )
+                            }
+                            else -> {
+                                Button(
+                                    enabled = !isLoading,
+                                    onClick = { showSubmitDialog = a },
+                                    shape = RoundedCornerShape(16.dp),
+                                    contentPadding = PaddingValues(horizontal = 20.dp, vertical = 10.dp)
+                                ) {
+                                    Text(strings.submit, fontWeight = FontWeight.Bold)
+                                }
+                            }
                         }
                     }
-                    if (a.description.isNotBlank())
-                        Text(a.description, style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    Text("${strings.dueLabel}: ${SimpleDateFormat("MMM d, yyyy HH:mm", Locale.getDefault()).format(Date(a.deadline))}",
-                        style = MaterialTheme.typography.labelSmall,
-                        color = if (isPast) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant)
-                    
+
+                    if (a.description.isNotBlank()) {
+                        Text(
+                            a.description,
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+
                     if (submission != null && submission.fileUrl.isNotBlank()) {
                         OutlinedButton(
                             onClick = { FileHelper.openFileOrUrl(context, submission.fileUrl, submission.attachmentType) },
-                            contentPadding = PaddingValues(horizontal = 12.dp, vertical = 4.dp)
+                            modifier = Modifier.fillMaxWidth(),
+                            shape = RoundedCornerShape(16.dp)
                         ) {
                             Icon(
-                                imageVector = if (submission.attachmentType == "local") Icons.Default.InsertDriveFile else Icons.AutoMirrored.Filled.OpenInNew,
+                                imageVector = if (submission.attachmentType == "local") Icons.AutoMirrored.Filled.InsertDriveFile else Icons.AutoMirrored.Filled.OpenInNew,
                                 contentDescription = null,
-                                modifier = Modifier.size(16.dp)
+                                modifier = Modifier.size(20.dp)
                             )
-                            Spacer(Modifier.width(6.dp))
+                            Spacer(Modifier.width(10.dp))
                             Text(
                                 text = if (submission.fileName.isNotBlank()) "${strings.viewFilePrefix} ${submission.fileName}" else strings.viewSubmittedFile,
-                                style = MaterialTheme.typography.labelMedium
+                                style = MaterialTheme.typography.labelLarge,
+                                fontWeight = FontWeight.Bold
                             )
                         }
                     }
 
-                    if (submission?.feedback?.isNotBlank() == true)
-                        Text("${strings.feedbackLabel}: ${submission.feedback}", style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.primary)
+                    if (submission?.feedback?.isNotBlank() == true) {
+                        Surface(
+                            modifier = Modifier.fillMaxWidth(),
+                            color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.3f),
+                            shape = RoundedCornerShape(16.dp)
+                        ) {
+                            Column(modifier = Modifier.padding(16.dp)) {
+                                Text(
+                                    strings.feedbackLabel,
+                                    style = MaterialTheme.typography.labelMedium,
+                                    fontWeight = FontWeight.ExtraBold,
+                                    color = MaterialTheme.colorScheme.primary
+                                )
+                                Text(
+                                    submission.feedback,
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurface
+                                )
+                            }
+                        }
+                    }
                 }
             }
         }
@@ -680,7 +850,8 @@ fun StudentAssignmentsTab(state: StudentUiState, viewModel: StudentViewModel, su
 
         AlertDialog(
             onDismissRequest = { if (!isLoading) showSubmitDialog = null },
-            title = { Text("${strings.submitAssignment}: ${a.title}") },
+            shape = RoundedCornerShape(28.dp),
+            title = { Text("${strings.submitAssignment}: ${a.title}", fontWeight = FontWeight.ExtraBold) },
             text = {
                 Column(
                     modifier = Modifier.verticalScroll(rememberScrollState()),
@@ -692,12 +863,13 @@ fun StudentAssignmentsTab(state: StudentUiState, viewModel: StudentViewModel, su
                         label = { Text(strings.textAnswerNotes) },
                         modifier = Modifier.fillMaxWidth(),
                         maxLines = 4,
-                        enabled = !isLoading
+                        enabled = !isLoading,
+                        shape = RoundedCornerShape(12.dp)
                     )
 
-                    HorizontalDivider()
+                    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
 
-                    Text(strings.attachmentOption, style = MaterialTheme.typography.labelMedium)
+                    Text(strings.attachmentOption, style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold)
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.spacedBy(8.dp)
@@ -707,14 +879,16 @@ fun StudentAssignmentsTab(state: StudentUiState, viewModel: StudentViewModel, su
                             onClick = { attachmentType = "url"; errorMessage = null },
                             label = { Text(strings.webUrl) },
                             leadingIcon = { Icon(Icons.Default.Link, null, Modifier.size(16.dp)) },
-                            enabled = !isLoading
+                            enabled = !isLoading,
+                            shape = RoundedCornerShape(12.dp)
                         )
                         FilterChip(
                             selected = attachmentType == "local",
                             onClick = { attachmentType = "local"; errorMessage = null },
                             label = { Text(strings.localFile) },
                             leadingIcon = { Icon(Icons.Default.AttachFile, null, Modifier.size(16.dp)) },
-                            enabled = !isLoading
+                            enabled = !isLoading,
+                            shape = RoundedCornerShape(12.dp)
                         )
                     }
 
@@ -726,7 +900,8 @@ fun StudentAssignmentsTab(state: StudentUiState, viewModel: StudentViewModel, su
                             placeholder = { Text("https://drive.google.com/...") },
                             modifier = Modifier.fillMaxWidth(),
                             singleLine = true,
-                            enabled = !isLoading
+                            enabled = !isLoading,
+                            shape = RoundedCornerShape(12.dp)
                         )
                     } else {
                         Button(
@@ -742,7 +917,8 @@ fun StudentAssignmentsTab(state: StudentUiState, viewModel: StudentViewModel, su
                                 )
                             },
                             modifier = Modifier.fillMaxWidth(),
-                            enabled = !isLoading
+                            enabled = !isLoading,
+                            shape = RoundedCornerShape(16.dp)
                         ) {
                             Icon(Icons.Default.AttachFile, null)
                             Spacer(Modifier.width(8.dp))
@@ -752,7 +928,8 @@ fun StudentAssignmentsTab(state: StudentUiState, viewModel: StudentViewModel, su
                             Text(
                                 text = "${strings.attached}: $selectedFileName",
                                 style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.primary
+                                color = MaterialTheme.colorScheme.primary,
+                                fontWeight = FontWeight.Bold
                             )
                         }
                     }
@@ -796,6 +973,7 @@ fun StudentAssignmentsTab(state: StudentUiState, viewModel: StudentViewModel, su
             confirmButton = {
                 Button(
                     enabled = !isLoading,
+                    shape = RoundedCornerShape(16.dp),
                     onClick = {
                         val fileUrl: String
                         val fileName: String
@@ -827,14 +1005,14 @@ fun StudentAssignmentsTab(state: StudentUiState, viewModel: StudentViewModel, su
                         )
                         Spacer(Modifier.width(8.dp))
                     }
-                    Text(strings.submit)
+                    Text(strings.submit, fontWeight = FontWeight.Bold)
                 }
             },
             dismissButton = {
                 TextButton(
                     enabled = !isLoading,
                     onClick = { showSubmitDialog = null }
-                ) { Text(strings.cancel) }
+                ) { Text(strings.cancel, fontWeight = FontWeight.Bold) }
             }
         )
     }
@@ -844,21 +1022,78 @@ fun StudentAssignmentsTab(state: StudentUiState, viewModel: StudentViewModel, su
 fun StudentQuizzesTab(state: StudentUiState, viewModel: StudentViewModel, subjectId: String) {
     val strings = LocalAppStrings.current
     val quizzes = state.quizzes.filter { it.subjectId == subjectId && it.isAvailable }
-    LazyColumn(contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        item { Text(strings.availableQuizzes, style = MaterialTheme.typography.titleMedium) }
-        if (quizzes.isEmpty()) item { Text(strings.noQuizzesAvailable, color = MaterialTheme.colorScheme.onSurfaceVariant) }
+    LazyColumn(
+        contentPadding = PaddingValues(horizontal = 24.dp, vertical = 24.dp),
+        verticalArrangement = Arrangement.spacedBy(20.dp)
+    ) {
+        item {
+            Text(
+                strings.availableQuizzes,
+                style = MaterialTheme.typography.displaySmall,
+                fontWeight = FontWeight.ExtraBold
+            )
+        }
+        if (quizzes.isEmpty()) {
+            item {
+                Surface(
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(24.dp),
+                    color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.3f),
+                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.2f))
+                ) {
+                    Text(
+                        strings.noQuizzesAvailable,
+                        modifier = Modifier.padding(24.dp),
+                        style = MaterialTheme.typography.bodyLarge,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+            }
+        }
         items(quizzes) { quiz ->
-            Card(modifier = Modifier.fillMaxWidth()) {
-                Column(modifier = Modifier.padding(16.dp)) {
-                    Text(quiz.title, style = MaterialTheme.typography.titleMedium)
-                    Text("${quiz.questions.size} questions • ${quiz.timerMode.value} timer",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    Spacer(Modifier.height(8.dp))
-                    Button(onClick = { viewModel.startQuiz(quiz) }, modifier = Modifier.fillMaxWidth()) {
-                        Icon(Icons.Default.PlayArrow, null, modifier = Modifier.size(18.dp))
-                        Spacer(Modifier.width(8.dp))
-                        Text(strings.startQuiz)
+            Surface(
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(24.dp),
+                color = MaterialTheme.colorScheme.surface,
+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.12f))
+            ) {
+                Row(
+                    modifier = Modifier.padding(24.dp).fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(20.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Surface(
+                        shape = RoundedCornerShape(16.dp),
+                        color = MaterialTheme.colorScheme.tertiaryContainer.copy(alpha = 0.6f)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.Quiz,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.tertiary,
+                            modifier = Modifier.size(56.dp).padding(14.dp)
+                        )
+                    }
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            quiz.title,
+                            style = MaterialTheme.typography.titleLarge,
+                            fontWeight = FontWeight.ExtraBold
+                        )
+                        Text(
+                            "${quiz.questions.size} questions • ${quiz.timerMode.value} timer",
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                        Spacer(Modifier.height(12.dp))
+                        Button(
+                            onClick = { viewModel.startQuiz(quiz) },
+                            modifier = Modifier.fillMaxWidth(),
+                            shape = RoundedCornerShape(16.dp)
+                        ) {
+                            Icon(Icons.Default.PlayArrow, null, modifier = Modifier.size(20.dp))
+                            Spacer(Modifier.width(8.dp))
+                            Text(strings.startQuiz, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
+                        }
                     }
                 }
             }
@@ -870,62 +1105,120 @@ fun StudentQuizzesTab(state: StudentUiState, viewModel: StudentViewModel, subjec
 fun StudentGradesTab(state: StudentUiState, subjectId: String) {
     val strings = LocalAppStrings.current
     val grades = state.grades.filter { it.subjectId == subjectId }
-    LazyColumn(contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        item { Text(strings.assessmentsAndGrades, style = MaterialTheme.typography.titleMedium) }
-        if (grades.isEmpty()) item { Text(strings.noGradesYet, color = MaterialTheme.colorScheme.onSurfaceVariant) }
+    LazyColumn(
+        contentPadding = PaddingValues(horizontal = 24.dp, vertical = 24.dp),
+        verticalArrangement = Arrangement.spacedBy(20.dp)
+    ) {
+        item {
+            Text(
+                strings.assessmentsAndGrades,
+                style = MaterialTheme.typography.displaySmall,
+                fontWeight = FontWeight.ExtraBold
+            )
+        }
+        if (grades.isEmpty()) {
+            item {
+                Surface(
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(24.dp),
+                    color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.3f),
+                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.2f))
+                ) {
+                    Text(
+                        strings.noGradesYet,
+                        modifier = Modifier.padding(24.dp),
+                        style = MaterialTheme.typography.bodyLarge,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+            }
+        }
         items(grades, key = { it.id.ifBlank { it.subjectId } }) { grade ->
-            Card(modifier = Modifier.fillMaxWidth()) {
-                Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Surface(
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(24.dp),
+                color = MaterialTheme.colorScheme.surface,
+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.12f))
+            ) {
+                Column(
+                    modifier = Modifier.padding(24.dp),
+                    verticalArrangement = Arrangement.spacedBy(16.dp)
+                ) {
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Column {
-                            Text(grade.subjectName, style = MaterialTheme.typography.titleSmall)
+                        Column(modifier = Modifier.weight(1f)) {
                             Text(
-                                SimpleDateFormat("MMM d, yyyy", Locale.getDefault()).format(Date(grade.recordedAt)),
-                                style = MaterialTheme.typography.bodySmall,
+                                grade.subjectName,
+                                style = MaterialTheme.typography.titleLarge,
+                                fontWeight = FontWeight.ExtraBold
+                            )
+                            Text(
+                                SimpleDateFormat("MMMM d, yyyy", Locale.getDefault()).format(Date(grade.recordedAt)),
+                                style = MaterialTheme.typography.bodyMedium,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
                         }
                         Column(horizontalAlignment = Alignment.End) {
                             Text(
                                 "${grade.value.toInt()}%",
-                                style = MaterialTheme.typography.headlineSmall,
+                                style = MaterialTheme.typography.displaySmall,
+                                fontWeight = FontWeight.ExtraBold,
                                 color = MaterialTheme.colorScheme.primary
                             )
-                            Text(
-                                grade.letterGrade,
-                                style = MaterialTheme.typography.titleMedium,
-                                color = MaterialTheme.colorScheme.primary
-                            )
+                            Surface(
+                                color = MaterialTheme.colorScheme.primaryContainer,
+                                shape = RoundedCornerShape(12.dp)
+                            ) {
+                                Text(
+                                    grade.letterGrade,
+                                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp),
+                                    style = MaterialTheme.typography.titleMedium,
+                                    fontWeight = FontWeight.ExtraBold,
+                                    color = MaterialTheme.colorScheme.primary
+                                )
+                            }
                         }
                     }
 
                     if (grade.assessments.isNotEmpty()) {
-                        HorizontalDivider()
-                        Text(
-                            strings.assessmentBreakdown,
-                            style = MaterialTheme.typography.labelLarge,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                        grade.assessments.forEach { item ->
-                            val scoreText = if (item.score % 1.0 == 0.0) item.score.toInt().toString()
-                            else String.format(Locale.US, "%.1f", item.score)
-                            val maxText = if (item.maxScore % 1.0 == 0.0) item.maxScore.toInt().toString()
-                            else String.format(Locale.US, "%.1f", item.maxScore)
-                            Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.SpaceBetween,
-                                verticalAlignment = Alignment.CenterVertically
+                        Surface(
+                            color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.2f),
+                            shape = RoundedCornerShape(20.dp),
+                            modifier = Modifier.fillMaxWidth(),
+                            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.1f))
+                        ) {
+                            Column(
+                                modifier = Modifier.padding(20.dp),
+                                verticalArrangement = Arrangement.spacedBy(12.dp)
                             ) {
-                                Text(item.name, style = MaterialTheme.typography.bodyMedium)
                                 Text(
-                                    "$scoreText / $maxText",
+                                    strings.assessmentBreakdown,
                                     style = MaterialTheme.typography.labelLarge,
-                                    color = MaterialTheme.colorScheme.primary
+                                    fontWeight = FontWeight.ExtraBold,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
+                                grade.assessments.forEach { item ->
+                                    val scoreText = if (item.score % 1.0 == 0.0) item.score.toInt().toString()
+                                    else String.format(Locale.US, "%.1f", item.score)
+                                    val maxText = if (item.maxScore % 1.0 == 0.0) item.maxScore.toInt().toString()
+                                    else String.format(Locale.US, "%.1f", item.maxScore)
+                                    Row(
+                                        modifier = Modifier.fillMaxWidth(),
+                                        horizontalArrangement = Arrangement.SpaceBetween,
+                                        verticalAlignment = Alignment.CenterVertically
+                                    ) {
+                                        Text(item.name, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Bold)
+                                        Text(
+                                            "$scoreText / $maxText",
+                                            style = MaterialTheme.typography.titleSmall,
+                                            fontWeight = FontWeight.ExtraBold,
+                                            color = MaterialTheme.colorScheme.primary
+                                        )
+                                    }
+                                }
                             }
                         }
                     }
@@ -969,36 +1262,84 @@ fun StudentAttendanceTab(state: StudentUiState, viewModel: StudentViewModel, sub
 @Composable
 fun StudentNotificationsScreen(state: StudentUiState, viewModel: StudentViewModel) {
     val strings = LocalAppStrings.current
-    LazyColumn(contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    LazyColumn(
+        contentPadding = PaddingValues(24.dp), 
+        verticalArrangement = Arrangement.spacedBy(16.dp)
+    ) {
         item {
             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically) {
-                Text(strings.notifications, style = MaterialTheme.typography.titleMedium)
+                Text(
+                    strings.notifications, 
+                    style = MaterialTheme.typography.displaySmall,
+                    fontWeight = FontWeight.ExtraBold
+                )
                 val unread = state.notifications.count { !it.isRead }
-                if (unread > 0) Badge { Text(unread.toString()) }
+                if (unread > 0) {
+                    Surface(
+                        color = MaterialTheme.colorScheme.primary,
+                        shape = RoundedCornerShape(12.dp)
+                    ) {
+                        Text(
+                            unread.toString(),
+                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp),
+                            style = MaterialTheme.typography.labelLarge,
+                            fontWeight = FontWeight.ExtraBold,
+                            color = MaterialTheme.colorScheme.onPrimary
+                        )
+                    }
+                }
             }
         }
         if (state.notifications.isEmpty()) {
-            item { Text(strings.noNotificationsShort, color = MaterialTheme.colorScheme.onSurfaceVariant) }
+            item { 
+                Surface(
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(24.dp),
+                    color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.3f),
+                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.2f))
+                ) {
+                    Text(
+                        strings.noNotificationsShort, 
+                        modifier = Modifier.padding(24.dp),
+                        style = MaterialTheme.typography.bodyLarge,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+            }
         }
         items(state.notifications) { notif ->
-            Card(modifier = Modifier.fillMaxWidth(),
-                colors = CardDefaults.cardColors(
-                    containerColor = if (!notif.isRead) MaterialTheme.colorScheme.primaryContainer
-                                     else MaterialTheme.colorScheme.surface)) {
-                Row(modifier = Modifier.padding(12.dp).fillMaxWidth(),
+            Surface(
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(24.dp),
+                color = if (!notif.isRead) MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.3f)
+                        else MaterialTheme.colorScheme.surface,
+                border = BorderStroke(
+                    1.dp, 
+                    if (!notif.isRead) MaterialTheme.colorScheme.primary.copy(alpha = 0.2f)
+                    else MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.12f)
+                )
+            ) {
+                Row(modifier = Modifier.padding(20.dp).fillMaxWidth(),
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically) {
                     Column(modifier = Modifier.weight(1f)) {
-                        Text(notif.title, style = MaterialTheme.typography.titleSmall)
+                        Text(
+                            notif.title, 
+                            style = MaterialTheme.typography.titleMedium,
+                            fontWeight = FontWeight.ExtraBold
+                        )
                         Text(notif.body, style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant)
                         Text(SimpleDateFormat("MMM d HH:mm", Locale.getDefault()).format(Date(notif.createdAt)),
                             style = MaterialTheme.typography.labelSmall,
+                            fontWeight = FontWeight.Bold,
                             color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                     if (!notif.isRead) {
-                        TextButton(onClick = { viewModel.markNotificationRead(notif.id) }) { Text(strings.read) }
+                        TextButton(onClick = { viewModel.markNotificationRead(notif.id) }) { 
+                            Text(strings.read, fontWeight = FontWeight.Bold) 
+                        }
                     }
                 }
             }

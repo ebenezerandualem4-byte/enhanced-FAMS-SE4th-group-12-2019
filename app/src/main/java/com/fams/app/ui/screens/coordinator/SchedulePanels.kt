@@ -1,10 +1,13 @@
 package com.fams.app.ui.screens.coordinator
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.*
@@ -12,7 +15,9 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.fams.app.domain.model.*
 import com.fams.app.ui.components.SelectableItem
 import com.fams.app.ui.components.SelectionModeHeader
@@ -41,7 +46,10 @@ fun TeacherSubjectsPanel(uiState: ScheduleUiState, viewModel: ScheduleViewModel)
             )
         }
         Box(modifier = Modifier.weight(1f)) {
-            LazyColumn(contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            LazyColumn(
+                contentPadding = PaddingValues(horizontal = 24.dp, vertical = 24.dp),
+                verticalArrangement = Arrangement.spacedBy(20.dp)
+            ) {
                 if (!isSelectionMode) {
                     item {
                         Row(
@@ -53,11 +61,17 @@ fun TeacherSubjectsPanel(uiState: ScheduleUiState, viewModel: ScheduleViewModel)
                                 modifier = Modifier.weight(1f),
                                 verticalArrangement = Arrangement.spacedBy(4.dp)
                             ) {
-                                Text("Assigned Teachers", style = MaterialTheme.typography.titleMedium)
+                                Text(
+                                    "Teacher Assignments",
+                                    style = MaterialTheme.typography.headlineSmall,
+                                    fontWeight = FontWeight.ExtraBold,
+                                    modifier = Modifier.padding(start = 8.dp)
+                                )
                                 Text(
                                     "Each row shows a teacher and the subject they are assigned to.",
                                     style = MaterialTheme.typography.bodySmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    modifier = Modifier.padding(start = 8.dp)
                                 )
                             }
                             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -68,6 +82,7 @@ fun TeacherSubjectsPanel(uiState: ScheduleUiState, viewModel: ScheduleViewModel)
                                         colors = ButtonDefaults.outlinedButtonColors(
                                             contentColor = MaterialTheme.colorScheme.error
                                         ),
+                                        shape = RoundedCornerShape(12.dp),
                                         contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp)
                                     ) {
                                         Icon(
@@ -75,14 +90,15 @@ fun TeacherSubjectsPanel(uiState: ScheduleUiState, viewModel: ScheduleViewModel)
                                             contentDescription = null,
                                             modifier = Modifier.size(16.dp)
                                         )
-                                        Spacer(Modifier.width(4.dp))
-                                        Text("Erase")
+                                        Spacer(Modifier.width(6.dp))
+                                        Text("Erase", fontWeight = FontWeight.ExtraBold)
                                     }
                                 }
                                 if (uiState.teachers.isNotEmpty() && uiState.subjects.isNotEmpty()) {
                                     FilledTonalButton(
                                         onClick = { viewModel.autoAssignTeachers() },
                                         enabled = !uiState.isLoading,
+                                        shape = RoundedCornerShape(12.dp),
                                         contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp)
                                     ) {
                                         Icon(
@@ -90,8 +106,8 @@ fun TeacherSubjectsPanel(uiState: ScheduleUiState, viewModel: ScheduleViewModel)
                                             contentDescription = null,
                                             modifier = Modifier.size(16.dp)
                                         )
-                                        Spacer(Modifier.width(4.dp))
-                                        Text("Auto-Assign")
+                                        Spacer(Modifier.width(6.dp))
+                                        Text("Auto-Assign", fontWeight = FontWeight.ExtraBold)
                                     }
                                 }
                             }
@@ -100,33 +116,35 @@ fun TeacherSubjectsPanel(uiState: ScheduleUiState, viewModel: ScheduleViewModel)
                 }
                 if (uiState.teacherSubjects.isEmpty()) {
                     item {
-                        Card(
+                        Surface(
                             modifier = Modifier.fillMaxWidth(),
-                            colors = CardDefaults.cardColors(
-                                containerColor = MaterialTheme.colorScheme.surfaceVariant
-                            )
+                            shape = RoundedCornerShape(24.dp),
+                            color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.2f),
+                            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.1f))
                         ) {
                             Column(
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .padding(24.dp),
+                                    .padding(32.dp),
                                 horizontalAlignment = Alignment.CenterHorizontally,
-                                verticalArrangement = Arrangement.spacedBy(8.dp)
+                                verticalArrangement = Arrangement.spacedBy(12.dp)
                             ) {
                                 Icon(
                                     Icons.Default.PersonAdd,
                                     contentDescription = null,
-                                    modifier = Modifier.size(36.dp),
-                                    tint = MaterialTheme.colorScheme.onSurfaceVariant
+                                    modifier = Modifier.size(48.dp),
+                                    tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.4f)
                                 )
                                 Text(
                                     "No teacher assignments yet",
-                                    style = MaterialTheme.typography.titleSmall
+                                    style = MaterialTheme.typography.titleMedium,
+                                    fontWeight = FontWeight.ExtraBold
                                 )
                                 Text(
                                     "Tap + to assign teachers to subjects before generating a schedule.",
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    textAlign = androidx.compose.ui.text.style.TextAlign.Center
                                 )
                             }
                         }
@@ -220,9 +238,10 @@ fun AssignTeacherSubjectDialog(
 
     AlertDialog(
         onDismissRequest = onDismiss,
+        shape = RoundedCornerShape(28.dp),
         title = {
-            Column {
-                Text("Assign Teacher to Subjects")
+            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Text("Assign Teacher", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.ExtraBold)
                 Text(
                     "One teacher can be assigned to multiple subjects.",
                     style = MaterialTheme.typography.bodySmall,
@@ -231,13 +250,18 @@ fun AssignTeacherSubjectDialog(
             }
         },
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
                 ExposedDropdownMenuBox(expanded = teacherExpanded, onExpandedChange = { teacherExpanded = it }) {
                     OutlinedTextField(
                         value = teachers.find { it.uid == selectedTeacherId }?.fullName ?: "Select Teacher",
                         onValueChange = {}, readOnly = true, label = { Text("Teacher") },
                         trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(teacherExpanded) },
-                        modifier = Modifier.fillMaxWidth().menuAnchor()
+                        modifier = Modifier.fillMaxWidth().menuAnchor(),
+                        shape = RoundedCornerShape(16.dp),
+                        colors = TextFieldDefaults.colors(
+                            unfocusedContainerColor = MaterialTheme.colorScheme.surface,
+                            focusedContainerColor = MaterialTheme.colorScheme.surface
+                        )
                     )
                     ExposedDropdownMenu(expanded = teacherExpanded, onDismissRequest = { teacherExpanded = false }) {
                         teachers.forEach { t ->
@@ -251,48 +275,61 @@ fun AssignTeacherSubjectDialog(
                         }
                     }
                 }
-                Text(
-                    "Select Subjects (${selectedSubjectIds.size} new selected)",
-                    style = MaterialTheme.typography.labelLarge
-                )
-                Column(
-                    modifier = Modifier
-                        .heightIn(max = 260.dp)
-                        .verticalScroll(rememberScrollState()),
-                    verticalArrangement = Arrangement.spacedBy(4.dp)
+                
+                Surface(
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(20.dp),
+                    color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.2f),
+                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.2f))
                 ) {
-                    subjects.forEach { s ->
-                        val alreadyAssigned = s.id in alreadyAssignedForTeacher
-                        val isChecked = alreadyAssigned || s.id in selectedSubjectIds
-                        Row(
+                    Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Text(
+                            "Select Subjects (${selectedSubjectIds.size} selected)",
+                            style = MaterialTheme.typography.labelLarge,
+                            fontWeight = FontWeight.Bold,
+                            color = MaterialTheme.colorScheme.primary
+                        )
+                        Column(
                             modifier = Modifier
-                                .fillMaxWidth()
-                                .clickable(enabled = !alreadyAssigned) {
-                                    if (s.id in selectedSubjectIds) selectedSubjectIds.remove(s.id)
-                                    else selectedSubjectIds.add(s.id)
-                                }
-                                .padding(vertical = 2.dp),
-                            verticalAlignment = Alignment.CenterVertically
+                                .heightIn(max = 240.dp)
+                                .verticalScroll(rememberScrollState()),
+                            verticalArrangement = Arrangement.spacedBy(4.dp)
                         ) {
-                            Checkbox(
-                                checked = isChecked,
-                                enabled = !alreadyAssigned,
-                                onCheckedChange = { checked ->
-                                    if (checked && s.id !in selectedSubjectIds) selectedSubjectIds.add(s.id)
-                                    else if (!checked) selectedSubjectIds.remove(s.id)
+                            subjects.forEach { s ->
+                                val alreadyAssigned = s.id in alreadyAssignedForTeacher
+                                val isChecked = alreadyAssigned || s.id in selectedSubjectIds
+                                Row(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .clickable(enabled = !alreadyAssigned) {
+                                            if (s.id in selectedSubjectIds) selectedSubjectIds.remove(s.id)
+                                            else selectedSubjectIds.add(s.id)
+                                        }
+                                        .padding(vertical = 4.dp),
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    Checkbox(
+                                        checked = isChecked,
+                                        enabled = !alreadyAssigned,
+                                        onCheckedChange = { checked ->
+                                            if (checked && s.id !in selectedSubjectIds) selectedSubjectIds.add(s.id)
+                                            else if (!checked) selectedSubjectIds.remove(s.id)
+                                        }
+                                    )
+                                    Column(modifier = Modifier.weight(1f)) {
+                                        Text(
+                                            text = if (s.code.isNotBlank()) "${s.code} • ${s.name}" else s.name,
+                                            style = MaterialTheme.typography.bodyMedium,
+                                            fontWeight = if (isChecked) FontWeight.Bold else FontWeight.Normal
+                                        )
+                                        Text(
+                                            text = if (alreadyAssigned) "Already assigned" else "${s.creditHours} credit hours",
+                                            style = MaterialTheme.typography.labelSmall,
+                                            color = if (alreadyAssigned) MaterialTheme.colorScheme.primary
+                                            else MaterialTheme.colorScheme.onSurfaceVariant
+                                        )
+                                    }
                                 }
-                            )
-                            Column(modifier = Modifier.weight(1f)) {
-                                Text(
-                                    text = if (s.code.isNotBlank()) "${s.code} • ${s.name}" else s.name,
-                                    style = MaterialTheme.typography.bodySmall
-                                )
-                                Text(
-                                    text = if (alreadyAssigned) "Already assigned" else "${s.creditHours} cr",
-                                    style = MaterialTheme.typography.labelSmall,
-                                    color = if (alreadyAssigned) MaterialTheme.colorScheme.primary
-                                    else MaterialTheme.colorScheme.onSurfaceVariant
-                                )
                             }
                         }
                     }
@@ -302,8 +339,9 @@ fun AssignTeacherSubjectDialog(
         confirmButton = {
             Button(
                 onClick = { onConfirm(selectedTeacherId, selectedSubjectIds.toList()) },
-                enabled = selectedTeacherId.isNotBlank() && selectedSubjectIds.isNotEmpty()
-            ) { Text("Assign (${selectedSubjectIds.size})") }
+                enabled = selectedTeacherId.isNotBlank() && selectedSubjectIds.isNotEmpty(),
+                shape = RoundedCornerShape(12.dp)
+            ) { Text("Assign (${selectedSubjectIds.size})", fontWeight = FontWeight.Bold) }
         },
         dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } }
     )
@@ -314,6 +352,7 @@ fun AssignTeacherSubjectDialog(
 @Composable
 fun GeneratePanel(uiState: ScheduleUiState, viewModel: ScheduleViewModel) {
     var showDeletePublishedConfirm by remember { mutableStateOf(false) }
+    var showGenerateConfirm by remember { mutableStateOf(false) }
 
     val missingPrereqs = buildList {
         if (uiState.activeAcademicPeriod == null) add("Activate an academic term")
@@ -324,62 +363,99 @@ fun GeneratePanel(uiState: ScheduleUiState, viewModel: ScheduleViewModel) {
         if (uiState.teacherSubjects.isEmpty()) add("Assign teachers to subjects")
     }
     val canGenerate = missingPrereqs.isEmpty() && !uiState.isGenerating
+    val hasExistingSchedule = uiState.publishedEntries.isNotEmpty() || uiState.generatedEntries.isNotEmpty()
 
     LazyColumn(
-        contentPadding = PaddingValues(16.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp)
+        contentPadding = PaddingValues(horizontal = 24.dp, vertical = 24.dp),
+        verticalArrangement = Arrangement.spacedBy(20.dp)
     ) {
-        item { Text("Constraints", style = MaterialTheme.typography.titleMedium) }
-
         item {
-            ConstraintSlider(
-                label = "Max classes per day per section: ${uiState.maxClassesPerDay}",
-                value = uiState.maxClassesPerDay.toFloat(),
-                range = 1f..8f,
-                onValueChange = { viewModel.setMaxClassesPerDay(it.toInt()) }
+            Text(
+                "Generation Engine",
+                style = MaterialTheme.typography.headlineSmall,
+                fontWeight = FontWeight.ExtraBold,
+                modifier = Modifier.padding(start = 8.dp)
             )
         }
 
-        item { HorizontalDivider() }
+        item {
+            Surface(
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(24.dp),
+                color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.2f),
+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.1f))
+            ) {
+                Column(modifier = Modifier.padding(24.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+                    Text("Scheduling Constraints", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.ExtraBold)
+                    ConstraintSlider(
+                        label = "Max classes per day per section: ${uiState.maxClassesPerDay}",
+                        value = uiState.maxClassesPerDay.toFloat(),
+                        range = 1f..8f,
+                        onValueChange = { viewModel.setMaxClassesPerDay(it.toInt()) }
+                    )
+                }
+            }
+        }
 
         item {
-            Card(modifier = Modifier.fillMaxWidth()) {
-                Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    Text("Input Summary", style = MaterialTheme.typography.titleSmall)
-                    Text("Sections: ${uiState.sections.size}")
-                    Text("Subjects: ${uiState.subjects.size} (${uiState.subjects.sumOf { it.creditHours }} total credit hours)")
-                    Text("Teachers: ${uiState.teachers.size}")
-                    Text("Rooms: ${uiState.rooms.size}")
-                    Text("Time Slots: ${uiState.timeSlots.size}")
-                    Text("Teacher-Subject links: ${uiState.teacherSubjects.size}")
+            Surface(
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(24.dp),
+                color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.2f),
+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.1f))
+            ) {
+                Column(modifier = Modifier.padding(24.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Text("Input Summary", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.ExtraBold)
+                    val items = listOf(
+                        "Sections" to uiState.sections.size,
+                        "Subjects" to uiState.subjects.size,
+                        "Total Credit Hours" to uiState.subjects.sumOf { it.creditHours },
+                        "Teachers" to uiState.teachers.size,
+                        "Rooms" to uiState.rooms.size,
+                        "Time Slots" to uiState.timeSlots.size,
+                        "Teacher Assignments" to uiState.teacherSubjects.size
+                    )
+                    items.forEach { (label, count) ->
+                        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                            Text(label, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            Text(count.toString(), style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.ExtraBold)
+                        }
+                    }
                 }
             }
         }
 
         if (missingPrereqs.isNotEmpty()) {
             item {
-                Card(
-                    colors = CardDefaults.cardColors(
-                        containerColor = MaterialTheme.colorScheme.secondaryContainer
-                    )
+                Surface(
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(24.dp),
+                    color = MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.1f),
+                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.error.copy(alpha = 0.2f))
                 ) {
                     Column(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(12.dp),
-                        verticalArrangement = Arrangement.spacedBy(4.dp)
+                            .padding(24.dp),
+                        verticalArrangement = Arrangement.spacedBy(12.dp)
                     ) {
-                        Text(
-                            "Complete these before generating",
-                            style = MaterialTheme.typography.titleSmall,
-                            color = MaterialTheme.colorScheme.onSecondaryContainer
-                        )
-                        missingPrereqs.forEach { item ->
+                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                            Icon(Icons.Default.Warning, null, tint = MaterialTheme.colorScheme.error, modifier = Modifier.size(20.dp))
                             Text(
-                                "• $item",
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSecondaryContainer
+                                "Incomplete Requirements",
+                                style = MaterialTheme.typography.titleSmall,
+                                fontWeight = FontWeight.ExtraBold,
+                                color = MaterialTheme.colorScheme.error
                             )
+                        }
+                        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                            missingPrereqs.forEach { item ->
+                                Text(
+                                    "• $item",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onErrorContainer
+                                )
+                            }
                         }
                     }
                 }
@@ -387,31 +463,57 @@ fun GeneratePanel(uiState: ScheduleUiState, viewModel: ScheduleViewModel) {
         }
 
         item {
+            val buttonColor = if (hasExistingSchedule) {
+                ButtonDefaults.buttonColors(
+                    containerColor = MaterialTheme.colorScheme.secondaryContainer,
+                    contentColor = MaterialTheme.colorScheme.onSecondaryContainer
+                )
+            } else {
+                ButtonDefaults.buttonColors()
+            }
+
             Button(
-                onClick = { viewModel.generateSchedule() },
-                modifier = Modifier.fillMaxWidth().height(52.dp),
-                enabled = canGenerate
+                onClick = {
+                    if (hasExistingSchedule) {
+                        showGenerateConfirm = true
+                    } else {
+                        viewModel.generateSchedule()
+                    }
+                },
+                modifier = Modifier.fillMaxWidth().height(56.dp),
+                enabled = canGenerate,
+                colors = buttonColor,
+                shape = RoundedCornerShape(16.dp)
             ) {
                 if (uiState.isGenerating) {
-                    CircularProgressIndicator(modifier = Modifier.size(20.dp),
-                        color = MaterialTheme.colorScheme.onPrimary, strokeWidth = 2.dp)
-                    Spacer(Modifier.width(8.dp))
-                    Text("Generating...")
+                    CircularProgressIndicator(modifier = Modifier.size(24.dp),
+                        color = MaterialTheme.colorScheme.onPrimary, strokeWidth = 2.5.dp)
+                    Spacer(Modifier.width(12.dp))
+                    Text("Generating Schedule...", fontWeight = FontWeight.ExtraBold)
                 } else {
-                    Icon(Icons.Default.AutoAwesome, null)
-                    Spacer(Modifier.width(8.dp))
-                    Text("Generate Timetable")
+                    Icon(if (hasExistingSchedule) Icons.Default.Refresh else Icons.Default.AutoAwesome, null)
+                    Spacer(Modifier.width(12.dp))
+                    Text(
+                        if (hasExistingSchedule) "Regenerate Timetable" else "Generate Timetable",
+                        style = MaterialTheme.typography.titleSmall,
+                        fontWeight = FontWeight.ExtraBold
+                    )
                 }
             }
         }
 
         if (uiState.unscheduledWarnings.isNotEmpty()) {
             item {
-                Card(colors = CardDefaults.cardColors(
-                    containerColor = MaterialTheme.colorScheme.errorContainer)) {
-                    Column(modifier = Modifier.padding(12.dp)) {
+                Surface(
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(24.dp),
+                    color = MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.15f),
+                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.error.copy(alpha = 0.1f))
+                ) {
+                    Column(modifier = Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         Text("Unscheduled Items", style = MaterialTheme.typography.titleSmall,
-                            color = MaterialTheme.colorScheme.onErrorContainer)
+                            fontWeight = FontWeight.ExtraBold,
+                            color = MaterialTheme.colorScheme.error)
                         uiState.unscheduledWarnings.forEach { w ->
                             Text("• $w", style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onErrorContainer)
@@ -423,50 +525,51 @@ fun GeneratePanel(uiState: ScheduleUiState, viewModel: ScheduleViewModel) {
 
         if (uiState.generatedEntries.isNotEmpty()) {
             item {
-                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Column(verticalArrangement = Arrangement.spacedBy(4.dp), modifier = Modifier.padding(start = 8.dp)) {
                     Text(
-                        "Draft Schedule (${uiState.generatedEntries.size} sessions)",
-                        style = MaterialTheme.typography.titleMedium
+                        "Draft Schedule",
+                        style = MaterialTheme.typography.headlineSmall,
+                        fontWeight = FontWeight.ExtraBold
                     )
-                    if (uiState.publishedEntries.isNotEmpty()) {
-                        Text(
-                            "Publishing will replace the current published schedule (${uiState.publishedEntries.size} sessions).",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                    }
+                    Text(
+                        "${uiState.generatedEntries.size} sessions created. Review before publishing.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
                 }
             }
             item {
                 WeeklyGridView(entries = uiState.generatedEntries)
             }
             item {
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                         OutlinedButton(
                             onClick = { viewModel.generateSchedule() },
-                            modifier = Modifier.weight(1f),
-                            enabled = !uiState.isGenerating
+                            modifier = Modifier.weight(1f).height(52.dp),
+                            enabled = !uiState.isGenerating,
+                            shape = RoundedCornerShape(16.dp)
                         ) {
-                            Icon(Icons.Default.Refresh, null, modifier = Modifier.size(16.dp))
-                            Spacer(Modifier.width(4.dp))
-                            Text("Regenerate")
+                            Icon(Icons.Default.Refresh, null, modifier = Modifier.size(18.dp))
+                            Spacer(Modifier.width(8.dp))
+                            Text("Regenerate", fontWeight = FontWeight.ExtraBold)
                         }
                         Button(
                             onClick = { viewModel.publishSchedule() },
-                            modifier = Modifier.weight(1f),
-                            enabled = !uiState.isLoading
+                            modifier = Modifier.weight(1f).height(52.dp),
+                            enabled = !uiState.isLoading,
+                            shape = RoundedCornerShape(16.dp)
                         ) {
-                            Icon(Icons.Default.Publish, null, modifier = Modifier.size(16.dp))
-                            Spacer(Modifier.width(4.dp))
-                            Text("Publish")
+                            Icon(Icons.Default.Publish, null, modifier = Modifier.size(18.dp))
+                            Spacer(Modifier.width(8.dp))
+                            Text("Publish Now", fontWeight = FontWeight.ExtraBold)
                         }
                     }
                     TextButton(
                         onClick = { viewModel.discardGeneratedSchedule() },
                         modifier = Modifier.fillMaxWidth()
                     ) {
-                        Text("Discard Draft")
+                        Text("Discard Draft Schedule", color = MaterialTheme.colorScheme.error, fontWeight = FontWeight.Bold)
                     }
                 }
             }
@@ -474,26 +577,55 @@ fun GeneratePanel(uiState: ScheduleUiState, viewModel: ScheduleViewModel) {
 
         if (uiState.publishedEntries.isNotEmpty() && uiState.generatedEntries.isEmpty()) {
             item {
-                Text("Published Schedule (${uiState.publishedEntries.size} sessions)",
-                    style = MaterialTheme.typography.titleMedium,
-                    color = MaterialTheme.colorScheme.primary)
+                Text("Published Schedule",
+                    style = MaterialTheme.typography.headlineSmall,
+                    fontWeight = FontWeight.ExtraBold,
+                    color = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.padding(start = 8.dp, top = 8.dp))
             }
             item {
                 WeeklyGridView(entries = uiState.publishedEntries)
             }
             item {
-                Spacer(modifier = Modifier.height(12.dp))
+                Spacer(modifier = Modifier.height(8.dp))
                 Button(
                     onClick = { showDeletePublishedConfirm = true },
-                    modifier = Modifier.fillMaxWidth().height(52.dp),
-                    colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.error)
+                    modifier = Modifier.fillMaxWidth().height(56.dp),
+                    colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.error),
+                    shape = RoundedCornerShape(16.dp)
                 ) {
                     Icon(Icons.Default.Delete, null)
-                    Spacer(Modifier.width(8.dp))
-                    Text("Delete Published Schedule")
+                    Spacer(Modifier.width(12.dp))
+                    Text("Delete Published Timetable", fontWeight = FontWeight.ExtraBold)
                 }
             }
         }
+    }
+
+    if (showGenerateConfirm) {
+        AlertDialog(
+            onDismissRequest = { showGenerateConfirm = false },
+            title = { Text(if (uiState.publishedEntries.isNotEmpty()) "Overwrite Published Schedule?" else "Discard Draft and Regenerate?") },
+            text = {
+                Text(
+                    if (uiState.publishedEntries.isNotEmpty())
+                        "A schedule is already published. Generating a new one will create a new draft. You will need to publish it again to replace the current one."
+                    else
+                        "This will discard your current draft and generate a new one based on current constraints."
+                )
+            },
+            confirmButton = {
+                Button(
+                    onClick = {
+                        viewModel.generateSchedule()
+                        showGenerateConfirm = false
+                    }
+                ) { Text("Regenerate") }
+            },
+            dismissButton = {
+                TextButton(onClick = { showGenerateConfirm = false }) { Text("Cancel") }
+            }
+        )
     }
 
     if (showDeletePublishedConfirm) {
@@ -538,18 +670,30 @@ fun ConstraintSlider(
 @Composable
 fun ListItemCard(title: String, subtitle: String, onDelete: (() -> Unit)?) {
     var showConfirm by remember { mutableStateOf(false) }
-    Card(modifier = Modifier.fillMaxWidth()) {
-        Row(modifier = Modifier.padding(12.dp).fillMaxWidth(),
+    Surface(
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(24.dp),
+        color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.2f),
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.1f))
+    ) {
+        Row(modifier = Modifier.padding(20.dp).fillMaxWidth(),
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically) {
-            Column(modifier = Modifier.weight(1f)) {
-                Text(title, style = MaterialTheme.typography.titleSmall)
-                Text(subtitle, style = MaterialTheme.typography.bodySmall,
+            Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Text(title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.ExtraBold)
+                Text(subtitle, style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
             if (onDelete != null) {
-                IconButton(onClick = { showConfirm = true }) {
-                    Icon(Icons.Default.Delete, null, tint = MaterialTheme.colorScheme.error)
+                Surface(
+                    onClick = { showConfirm = true },
+                    shape = CircleShape,
+                    color = MaterialTheme.colorScheme.error.copy(alpha = 0.1f),
+                    modifier = Modifier.size(40.dp)
+                ) {
+                    Box(contentAlignment = Alignment.Center) {
+                        Icon(Icons.Default.DeleteOutline, null, tint = MaterialTheme.colorScheme.error, modifier = Modifier.size(20.dp))
+                    }
                 }
             }
         }
@@ -557,11 +701,13 @@ fun ListItemCard(title: String, subtitle: String, onDelete: (() -> Unit)?) {
     if (showConfirm && onDelete != null) {
         AlertDialog(
             onDismissRequest = { showConfirm = false },
-            title = { Text("Delete") },
-            text = { Text("Delete '$title'?") },
+            shape = RoundedCornerShape(28.dp),
+            title = { Text("Remove Assignment", fontWeight = FontWeight.ExtraBold) },
+            text = { Text("Are you sure you want to remove the assignment for $title?") },
             confirmButton = {
                 Button(onClick = { onDelete(); showConfirm = false },
-                    colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.error)) { Text("Delete") }
+                    colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.error),
+                    shape = RoundedCornerShape(12.dp)) { Text("Remove", fontWeight = FontWeight.ExtraBold) }
             },
             dismissButton = { TextButton(onClick = { showConfirm = false }) { Text("Cancel") } }
         )

@@ -16,8 +16,10 @@ import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.foundation.BorderStroke
 import com.fams.app.domain.model.AcademicStream
 import com.fams.app.domain.model.Section
 import com.fams.app.domain.model.Subject
@@ -114,7 +116,7 @@ fun SectionsTab(uiState: CoordinatorUiState, viewModel: CoordinatorViewModel) {
                         Column(modifier = Modifier.weight(1f)) {
                             Text(
                                 "Sections (${filteredSections.size}/${uiState.sections.size})",
-                                style = MaterialTheme.typography.titleMedium
+                                style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.ExtraBold)
                             )
                             Text(
                                 uiState.activeAcademicPeriod?.displayName
@@ -174,7 +176,7 @@ fun SectionsTab(uiState: CoordinatorUiState, viewModel: CoordinatorViewModel) {
                     }
                 }
             }
-            HorizontalDivider()
+            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
         }
 
         Box(modifier = Modifier.weight(1f)) {
@@ -183,8 +185,8 @@ fun SectionsTab(uiState: CoordinatorUiState, viewModel: CoordinatorViewModel) {
             } else {
                 LazyColumn(
                     modifier = Modifier.fillMaxSize(),
-                    contentPadding = PaddingValues(16.dp),
-                    verticalArrangement = Arrangement.spacedBy(14.dp)
+                    contentPadding = PaddingValues(24.dp),
+                    verticalArrangement = Arrangement.spacedBy(16.dp)
                 ) {
                     item {
                         if (!isSelectionMode) {
@@ -243,15 +245,15 @@ fun SectionsTab(uiState: CoordinatorUiState, viewModel: CoordinatorViewModel) {
                                     }
                                 }
                             } else {
-                                Card(
+                                Surface(
                                     modifier = Modifier.fillMaxWidth(),
-                                    colors = CardDefaults.cardColors(
-                                        containerColor = MaterialTheme.colorScheme.secondaryContainer
-                                    )
+                                    shape = RoundedCornerShape(24.dp),
+                                    color = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.4f),
+                                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.secondary.copy(alpha = 0.1f))
                                 ) {
                                     Text(
                                         "Create a Natural Science or Social Science stream in Schedule > Term before creating sections.",
-                                        modifier = Modifier.padding(12.dp),
+                                        modifier = Modifier.padding(16.dp),
                                         style = MaterialTheme.typography.bodySmall
                                     )
                                 }
@@ -309,9 +311,11 @@ fun SectionsTab(uiState: CoordinatorUiState, viewModel: CoordinatorViewModel) {
                     if (filteredSections.isEmpty()) {
                         item {
                             val hasFilter = searchQuery.isNotBlank() || selectedFilterStreamId != "All"
-                            Card(
+                            Surface(
                                 modifier = Modifier.fillMaxWidth(),
-                                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)
+                                shape = RoundedCornerShape(24.dp),
+                                color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.2f),
+                                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.1f))
                             ) {
                                 Column(
                                     modifier = Modifier
@@ -379,7 +383,8 @@ fun SectionsTab(uiState: CoordinatorUiState, viewModel: CoordinatorViewModel) {
     if (showDeleteConfirm) {
         AlertDialog(
             onDismissRequest = { if (!uiState.isLoading) showDeleteConfirm = false },
-            title = { Text("Delete ${selectedSections.size} Sections?") },
+            shape = RoundedCornerShape(28.dp),
+            title = { Text("Delete ${selectedSections.size} Sections?", fontWeight = FontWeight.ExtraBold) },
             text = { Text("This will permanently delete the selected sections.") },
             confirmButton = {
                 Button(
@@ -485,7 +490,8 @@ fun MaxStudentsConfigDialog(
     var value by remember { mutableStateOf(current.toString()) }
     AlertDialog(
         onDismissRequest = { if (!isLoading) onDismiss() },
-        title = { Text("Max Students per Section") },
+        shape = RoundedCornerShape(28.dp),
+        title = { Text("Max Students per Section", fontWeight = FontWeight.ExtraBold) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text("Used to auto-calculate how many sections are needed.",
@@ -543,14 +549,19 @@ fun AutoGenerateAllStreamsDialog(
 
     AlertDialog(
         onDismissRequest = { if (!isLoading) onDismiss() },
-        title = { Text("Auto-Generate All Streams") },
+        shape = RoundedCornerShape(28.dp),
+        title = { Text("Auto-Generate All Streams", fontWeight = FontWeight.ExtraBold) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 Text("This will calculate the required number of sections for every stream based on unassigned students and the current max capacity.",
                     style = MaterialTheme.typography.bodySmall)
                 
-                Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)) {
-                    Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Surface(
+                    shape = RoundedCornerShape(24.dp),
+                    color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.2f),
+                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.1f))
+                ) {
+                    Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                         Text("Unassigned Students: ${unassignedStudents.size}")
                         Text("Max per section: ${uiState.maxStudentsPerSection}")
                         
@@ -571,7 +582,10 @@ fun AutoGenerateAllStreamsDialog(
                         }.filter { it.second > 0 }
 
                         if (streamCounts.isNotEmpty()) {
-                            HorizontalDivider(modifier = Modifier.padding(vertical = 4.dp))
+                            HorizontalDivider(
+                                modifier = Modifier.padding(vertical = 8.dp),
+                                color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)
+                            )
                             streamCounts.forEach { (name, needed) ->
                                 Text("$name: $needed sections", style = MaterialTheme.typography.labelMedium)
                             }
@@ -621,15 +635,23 @@ fun AutoGenerateSectionsDialog(
     val sectionsNeeded = if (maxPerSection > 0) ceil(totalStudents.toDouble() / maxPerSection).toInt() else 0
     AlertDialog(
         onDismissRequest = { if (!isLoading) onDismiss() },
-        title = { Text("Auto-Generate Sections") },
+        shape = RoundedCornerShape(28.dp),
+        title = { Text("Auto-Generate Sections", fontWeight = FontWeight.ExtraBold) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)) {
-                    Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Surface(
+                    shape = RoundedCornerShape(24.dp),
+                    color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.2f),
+                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.1f))
+                ) {
+                    Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                         Text("Students in this stream: $totalStudents")
                         Text("Max per section: $maxPerSection")
                         Text("Stream: $streamName")
-                        HorizontalDivider(modifier = Modifier.padding(vertical = 4.dp))
+                        HorizontalDivider(
+                            modifier = Modifier.padding(vertical = 8.dp),
+                            color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)
+                        )
                         Text("Sections to create: $sectionsNeeded",
                             style = MaterialTheme.typography.titleMedium,
                             color = MaterialTheme.colorScheme.primary)
@@ -680,7 +702,13 @@ fun SectionCard(
     var showDeleteConfirm by remember { mutableStateOf(false) }
     val fillPercent = if (section.maxCapacity > 0) section.studentCount.toFloat() / section.maxCapacity else 0f
 
-    Card(modifier = Modifier.fillMaxWidth()) {
+    Surface(
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(24.dp),
+        color = MaterialTheme.colorScheme.surface,
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.1f)),
+        tonalElevation = 1.dp
+    ) {
         Column(modifier = Modifier.padding(16.dp)) {
             Row(modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
@@ -690,7 +718,10 @@ fun SectionCard(
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
-                        Text(section.name, style = MaterialTheme.typography.titleMedium)
+                        Text(
+                            section.name,
+                            style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.ExtraBold)
+                        )
                         val isFull = section.maxCapacity > 0 && section.studentCount >= section.maxCapacity
                         val spotsOpen = (section.maxCapacity - section.studentCount).coerceAtLeast(0)
                         Surface(
@@ -745,7 +776,8 @@ fun SectionCard(
     if (showDeleteConfirm && onDelete != null) {
         AlertDialog(
             onDismissRequest = { if (!isLoading) showDeleteConfirm = false },
-            title = { Text("Delete Section") },
+            shape = RoundedCornerShape(28.dp),
+            title = { Text("Delete Section", fontWeight = FontWeight.ExtraBold) },
             text = { Text("Delete '${section.name}'? This cannot be undone.") },
             confirmButton = {
                 Button(
@@ -804,7 +836,8 @@ fun AddSectionDialog(
 
     AlertDialog(
         onDismissRequest = { if (!isLoading) onDismiss() },
-        title = { Text("Add Section") },
+        shape = RoundedCornerShape(28.dp),
+        title = { Text("Add Section", fontWeight = FontWeight.ExtraBold) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 OutlinedTextField(
@@ -854,12 +887,14 @@ fun AddSectionDialog(
                 )
 
                 if (selectedStream != null && streamSubjects.isNotEmpty()) {
-                    Card(
-                        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)
+                    Surface(
+                        shape = RoundedCornerShape(24.dp),
+                        color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.2f),
+                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.1f))
                     ) {
                         Text(
                             text = "${selectedStream.name} courses: ${streamSubjects.size} (${streamCredits}/$MAX_STREAM_CREDIT_HOURS cr)",
-                            modifier = Modifier.padding(10.dp),
+                            modifier = Modifier.padding(12.dp),
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
@@ -928,9 +963,10 @@ fun StreamCoursesChecklistDialog(
 
     AlertDialog(
         onDismissRequest = { if (!isLoading) onDismiss() },
+        shape = RoundedCornerShape(28.dp),
         title = {
             Column {
-                Text("${stream.name} Courses", style = MaterialTheme.typography.titleMedium)
+                Text("${stream.name} Courses", style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.ExtraBold))
                 Text(
                     "Select courses ($RECOMMENDED_STREAM_CREDIT_HOURS cr recommended, max $MAX_STREAM_CREDIT_HOURS cr)",
                     style = MaterialTheme.typography.bodySmall,
@@ -972,11 +1008,13 @@ fun StreamCoursesChecklistDialog(
                     }
                 }
                 if (exceedsMax) {
-                    Card(
-                        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.errorContainer)
+                    Surface(
+                        shape = RoundedCornerShape(24.dp),
+                        color = MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.8f),
+                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.error.copy(alpha = 0.2f))
                     ) {
                         Row(
-                            modifier = Modifier.padding(10.dp),
+                            modifier = Modifier.padding(12.dp),
                             horizontalArrangement = Arrangement.spacedBy(8.dp),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
@@ -994,11 +1032,13 @@ fun StreamCoursesChecklistDialog(
                         }
                     }
                 } else if (isOverloaded) {
-                    Card(
-                        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.tertiaryContainer)
+                    Surface(
+                        shape = RoundedCornerShape(24.dp),
+                        color = MaterialTheme.colorScheme.tertiaryContainer.copy(alpha = 0.8f),
+                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.tertiary.copy(alpha = 0.2f))
                     ) {
                         Row(
-                            modifier = Modifier.padding(10.dp),
+                            modifier = Modifier.padding(12.dp),
                             horizontalArrangement = Arrangement.spacedBy(8.dp),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
