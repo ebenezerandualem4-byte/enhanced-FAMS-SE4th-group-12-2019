@@ -12,7 +12,11 @@ data class AttendanceRecord(
     val subjectName: String = "",
     val date: String = "",           // "2024-01-15"
     val status: AttendanceStatus = AttendanceStatus.ABSENT,
-    val sessionId: String = ""
+    val sessionId: String = "",
+    val entryId: String = "",
+    val startTime: String = "",
+    val endTime: String = "",
+    val rescheduleReason: String? = null
 )
 
 data class TeacherAttendanceRecord(
@@ -24,7 +28,10 @@ data class TeacherAttendanceRecord(
     val subjectName: String = "",
     val date: String = "",
     val status: AttendanceStatus = AttendanceStatus.ABSENT,
-    val markedByRepId: String = ""
+    val markedByRepId: String = "",
+    val startTime: String = "",
+    val endTime: String = "",
+    val rescheduleReason: String? = null
 )
 
 data class AttendanceSession(
@@ -38,7 +45,11 @@ data class AttendanceSession(
     val date: String = "",
     val createdAt: Long = 0L,
     val expiresAt: Long = 0L,
-    val isActive: Boolean = true
+    val isActive: Boolean = true,
+    val entryId: String = "",
+    val startTime: String = "",
+    val endTime: String = "",
+    val rescheduleReason: String? = null
 )
 
 enum class AttendanceStatus(val value: String) {

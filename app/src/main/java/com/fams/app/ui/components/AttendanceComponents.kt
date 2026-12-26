@@ -206,11 +206,23 @@ private fun AttendanceRecordCard(record: AttendanceRecord) {
                 )
             }
             Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    record.date,
-                    style = MaterialTheme.typography.bodyMedium,
-                    fontWeight = FontWeight.Medium
-                )
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(4.dp)
+                ) {
+                    Text(
+                        record.date,
+                        style = MaterialTheme.typography.bodyMedium,
+                        fontWeight = FontWeight.Medium
+                    )
+                    if (record.startTime.isNotBlank() && record.endTime.isNotBlank()) {
+                        Text(
+                            "• ${record.startTime} - ${record.endTime}",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                }
                 Text(
                     record.subjectName,
                     style = MaterialTheme.typography.bodySmall,

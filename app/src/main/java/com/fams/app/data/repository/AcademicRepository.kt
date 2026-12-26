@@ -130,13 +130,17 @@ class AcademicRepository(
         studentId: String,
         sectionId: String,
         subjectId: String,
-        date: String
-    ): String = "${studentId}_${sectionId}_${subjectId}_${date}"
+        date: String,
+        entryId: String = ""
+    ): String = "${studentId}_${sectionId}_${subjectId}_${date}_$entryId"
         .replace(Regex("[^A-Za-z0-9_-]"), "_")
 
     suspend fun submitAttendance(
         records: List<AttendanceRecord>,
-        allowUpdate: Boolean = false
+        allowUpdate: Boolean = false,
+        rescheduleReason: String? = null,
+        startTime: String? = null,
+        endTime: String? = null
     ): Result<Unit> {
         if (records.isEmpty()) return Result.success(Unit)
         return try {
@@ -158,13 +162,16 @@ class AcademicRepository(
 
             val batch = db.batch()
             records.forEach { r ->
-                val docId = attendanceDocId(r.studentId, r.sectionId, r.subjectId, r.date)
+                val docId = attendanceDocId(r.studentId, r.sectionId, r.subjectId, r.date, r.entryId)
                 val ref = db.collection("attendance").document(docId)
                 batch.set(ref, mapOf(
                     "studentId" to r.studentId, "studentName" to r.studentName,
                     "teacherId" to r.teacherId, "sectionId" to r.sectionId,
                     "subjectId" to r.subjectId, "subjectName" to r.subjectName,
-                    "date" to r.date, "status" to r.status.value, "sessionId" to r.sessionId
+                    "date" to r.date, "status" to r.status.value, "sessionId" to r.sessionId,
+                    "entryId" to r.entryId, "startTime" to (startTime ?: r.startTime),
+                    "endTime" to (endTime ?: r.endTime),
+                    "rescheduleReason" to (rescheduleReason ?: r.rescheduleReason)
                 ))
             }
             batch.commit().await()
@@ -175,14 +182,20 @@ class AcademicRepository(
     suspend fun getAttendanceForClassDate(
         sectionId: String,
         subjectId: String,
-        date: String
+        date: String,
+        entryId: String? = null
     ): Result<List<AttendanceRecord>> {
         return try {
-            val snap = db.collection("attendance")
+            var query = db.collection("attendance")
                 .whereEqualTo("sectionId", sectionId)
                 .whereEqualTo("subjectId", subjectId)
                 .whereEqualTo("date", date)
-                .getCacheAware()
+            
+            if (!entryId.isNullOrBlank()) {
+                query = query.whereEqualTo("entryId", entryId)
+            }
+            
+            val snap = query.getCacheAware()
             Result.success(snap.documents.map { doc ->
                 AttendanceRecord(
                     id = doc.id,
@@ -194,7 +207,11 @@ class AcademicRepository(
                     subjectName = doc.getString("subjectName") ?: "",
                     date = doc.getString("date") ?: "",
                     status = AttendanceStatus.from(doc.getString("status") ?: ""),
-                    sessionId = doc.getString("sessionId") ?: ""
+                    sessionId = doc.getString("sessionId") ?: "",
+                    entryId = doc.getString("entryId") ?: "",
+                    startTime = doc.getString("startTime") ?: "",
+                    endTime = doc.getString("endTime") ?: "",
+                    rescheduleReason = doc.getString("rescheduleReason")
                 )
             })
         } catch (e: Exception) { Result.failure(e) }
@@ -216,7 +233,11 @@ class AcademicRepository(
                         subjectName = doc.getString("subjectName") ?: "",
                         date = doc.getString("date") ?: "",
                         status = AttendanceStatus.from(doc.getString("status") ?: ""),
-                        sessionId = doc.getString("sessionId") ?: ""
+                        sessionId = doc.getString("sessionId") ?: "",
+                        entryId = doc.getString("entryId") ?: "",
+                        startTime = doc.getString("startTime") ?: "",
+                        endTime = doc.getString("endTime") ?: "",
+                        rescheduleReason = doc.getString("rescheduleReason")
                     )
                 }.sortedBy { it.studentName }
                 trySend(records)
@@ -230,14 +251,14 @@ class AcademicRepository(
     ): Result<Int> {
         return try {
             closeAttendanceSession(session.id)
-            val existing = getAttendanceForClassDate(session.sectionId, session.subjectId, session.date)
+            val existing = getAttendanceForClassDate(session.sectionId, session.subjectId, session.date, session.entryId)
                 .getOrElse { emptyList() }
             val recordedIds = existing.map { it.studentId }.toSet()
             val missingStudents = sectionStudents.filter { it.uid !in recordedIds }
             if (missingStudents.isNotEmpty()) {
                 val batch = db.batch()
                 missingStudents.forEach { student ->
-                    val docId = attendanceDocId(student.uid, session.sectionId, session.subjectId, session.date)
+                    val docId = attendanceDocId(student.uid, session.sectionId, session.subjectId, session.date, session.entryId)
                     val ref = db.collection("attendance").document(docId)
                     batch.set(
                         ref,
@@ -250,7 +271,11 @@ class AcademicRepository(
                             "subjectName" to session.subjectName,
                             "date" to session.date,
                             "status" to AttendanceStatus.ABSENT.value,
-                            "sessionId" to session.id
+                            "sessionId" to session.id,
+                            "entryId" to session.entryId,
+                            "startTime" to session.startTime,
+                            "endTime" to session.endTime,
+                            "rescheduleReason" to session.rescheduleReason
                         )
                     )
                 }
@@ -266,6 +291,11 @@ class AcademicRepository(
         sectionId: String,
         subjectId: String,
         subjectName: String,
+        entryId: String,
+        startTime: String = "",
+        endTime: String = "",
+        date: String? = null,
+        rescheduleReason: String? = null,
         durationMinutes: Int = 15
     ): Result<AttendanceSession> {
         return try {
@@ -274,7 +304,7 @@ class AcademicRepository(
             val code = buildString { repeat(6) { append(chars[rng.nextInt(chars.length)]) } }
             val now = System.currentTimeMillis()
             val expiresAt = now + durationMinutes * 60_000L
-            val date = today()
+            val sessionDate = date ?: today()
             val ref = db.collection("attendanceSessions").document()
             val data = mapOf(
                 "code" to code,
@@ -283,7 +313,11 @@ class AcademicRepository(
                 "sectionId" to sectionId,
                 "subjectId" to subjectId,
                 "subjectName" to subjectName,
-                "date" to date,
+                "date" to sessionDate,
+                "entryId" to entryId,
+                "startTime" to startTime,
+                "endTime" to endTime,
+                "rescheduleReason" to rescheduleReason,
                 "createdAt" to now,
                 "expiresAt" to expiresAt,
                 "isActive" to true
@@ -298,7 +332,11 @@ class AcademicRepository(
                     sectionId = sectionId,
                     subjectId = subjectId,
                     subjectName = subjectName,
-                    date = date,
+                    date = sessionDate,
+                    entryId = entryId,
+                    startTime = startTime,
+                    endTime = endTime,
+                    rescheduleReason = rescheduleReason,
                     createdAt = now,
                     expiresAt = expiresAt,
                     isActive = true
@@ -350,7 +388,11 @@ class AcademicRepository(
             val subjectName = doc.getString("subjectName") ?: ""
             val teacherId = doc.getString("teacherId") ?: ""
             val date = doc.getString("date") ?: today()
-            val docId = attendanceDocId(student.uid, sectionId, subjectId, date)
+            val entryId = doc.getString("entryId") ?: ""
+            val startTime = doc.getString("startTime") ?: ""
+            val endTime = doc.getString("endTime") ?: ""
+            val rescheduleReason = doc.getString("rescheduleReason")
+            val docId = attendanceDocId(student.uid, sectionId, subjectId, date, entryId)
             val attRef = db.collection("attendance").document(docId)
             val existing = attRef.get().await()
             if (existing.exists()) {
@@ -367,7 +409,11 @@ class AcademicRepository(
                 subjectName = subjectName,
                 date = date,
                 status = AttendanceStatus.PRESENT,
-                sessionId = doc.id
+                sessionId = doc.id,
+                entryId = entryId,
+                startTime = startTime,
+                endTime = endTime,
+                rescheduleReason = rescheduleReason
             )
             attRef.set(
                 mapOf(
@@ -379,7 +425,11 @@ class AcademicRepository(
                     "subjectName" to record.subjectName,
                     "date" to record.date,
                     "status" to record.status.value,
-                    "sessionId" to record.sessionId
+                    "sessionId" to record.sessionId,
+                    "entryId" to record.entryId,
+                    "startTime" to record.startTime,
+                    "endTime" to record.endTime,
+                    "rescheduleReason" to record.rescheduleReason
                 )
             ).await()
             Result.success(record)
@@ -401,7 +451,11 @@ class AcademicRepository(
                     subjectName = doc.getString("subjectName") ?: "",
                     date = doc.getString("date") ?: "",
                     status = AttendanceStatus.from(doc.getString("status") ?: ""),
-                    sessionId = doc.getString("sessionId") ?: ""
+                    sessionId = doc.getString("sessionId") ?: "",
+                    entryId = doc.getString("entryId") ?: "",
+                    startTime = doc.getString("startTime") ?: "",
+                    endTime = doc.getString("endTime") ?: "",
+                    rescheduleReason = doc.getString("rescheduleReason")
                 )
             })
         } catch (e: Exception) { Result.failure(e) }
@@ -424,7 +478,11 @@ class AcademicRepository(
                     subjectName = doc.getString("subjectName") ?: "",
                     date = doc.getString("date") ?: "",
                     status = AttendanceStatus.from(doc.getString("status") ?: ""),
-                    sessionId = doc.getString("sessionId") ?: ""
+                    sessionId = doc.getString("sessionId") ?: "",
+                    entryId = doc.getString("entryId") ?: "",
+                    startTime = doc.getString("startTime") ?: "",
+                    endTime = doc.getString("endTime") ?: "",
+                    rescheduleReason = doc.getString("rescheduleReason")
                 )
             })
         } catch (e: Exception) { Result.failure(e) }
@@ -461,10 +519,17 @@ class AcademicRepository(
                 record.date
             )
             db.collection("teacherAttendance").document(docId).set(mapOf(
-                "teacherId" to record.teacherId, "teacherName" to record.teacherName,
-                "sectionId" to record.sectionId, "subjectId" to record.subjectId,
-                "subjectName" to record.subjectName, "date" to record.date,
-                "status" to record.status.value, "markedByRepId" to record.markedByRepId
+                "teacherId" to record.teacherId,
+                "teacherName" to record.teacherName,
+                "sectionId" to record.sectionId,
+                "subjectId" to record.subjectId,
+                "subjectName" to record.subjectName,
+                "date" to record.date,
+                "status" to record.status.value,
+                "markedByRepId" to record.markedByRepId,
+                "startTime" to record.startTime,
+                "endTime" to record.endTime,
+                "rescheduleReason" to record.rescheduleReason
             )).await()
             Result.success(Unit)
         } catch (e: Exception) { Result.failure(e) }
@@ -486,7 +551,10 @@ class AcademicRepository(
                     subjectName = doc.getString("subjectName") ?: "",
                     date = doc.getString("date") ?: "",
                     status = AttendanceStatus.from(doc.getString("status") ?: ""),
-                    markedByRepId = doc.getString("markedByRepId") ?: ""
+                    markedByRepId = doc.getString("markedByRepId") ?: "",
+                    startTime = doc.getString("startTime") ?: "",
+                    endTime = doc.getString("endTime") ?: "",
+                    rescheduleReason = doc.getString("rescheduleReason")
                 )
             })
         } catch (e: Exception) { Result.failure(e) }
@@ -506,7 +574,10 @@ class AcademicRepository(
                     subjectName = doc.getString("subjectName") ?: "",
                     date = doc.getString("date") ?: "",
                     status = AttendanceStatus.from(doc.getString("status") ?: ""),
-                    markedByRepId = doc.getString("markedByRepId") ?: ""
+                    markedByRepId = doc.getString("markedByRepId") ?: "",
+                    startTime = doc.getString("startTime") ?: "",
+                    endTime = doc.getString("endTime") ?: "",
+                    rescheduleReason = doc.getString("rescheduleReason")
                 )
             })
         } catch (e: Exception) { Result.failure(e) }

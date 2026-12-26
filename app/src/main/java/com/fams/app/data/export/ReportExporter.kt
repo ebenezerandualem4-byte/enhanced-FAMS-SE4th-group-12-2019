@@ -142,6 +142,38 @@ object ReportExporter {
             }
         }
         document.add(summaryTable)
+
+        document.add(Paragraph(" "))
+        document.add(Paragraph("Detailed Attendance Records", sectionFont))
+        document.add(Paragraph(" "))
+
+        val detailTable = PdfPTable(floatArrayOf(1.5f, 2.5f, 1.2f, 1.2f, 1.2f, 2.4f)).apply {
+            widthPercentage = 100f
+        }
+        addHeaderRow(detailTable, listOf("Date", "Student", "Status", "Start", "End", "Justification"))
+
+        if (records.isEmpty()) {
+            val emptyCell = PdfPCell(Phrase("No detailed records found.", bodyFont)).apply {
+                colspan = 6
+                setPadding(8f)
+            }
+            detailTable.addCell(emptyCell)
+        } else {
+            records.forEach { r ->
+                addBodyRow(
+                    detailTable,
+                    listOf(
+                        r.date,
+                        r.studentName,
+                        r.status.value,
+                        r.startTime.ifBlank { "--" },
+                        r.endTime.ifBlank { "--" },
+                        r.rescheduleReason ?: "--"
+                    )
+                )
+            }
+        }
+        document.add(detailTable)
         document.close()
     }
 
@@ -176,7 +208,7 @@ object ReportExporter {
 
             val detailSheet = workbook.createSheet("Records")
             val detHeader = detailSheet.createRow(0)
-            listOf("Date", "Student", "Section", "Subject", "Status")
+            listOf("Date", "Student", "Section", "Subject", "Status", "Start Time", "End Time", "Reschedule Reason")
                 .forEachIndexed { idx, title -> detHeader.createCell(idx).setCellValue(title) }
 
             records.forEachIndexed { index, r ->
@@ -186,6 +218,9 @@ object ReportExporter {
                 row.createCell(2).setCellValue(r.sectionId)
                 row.createCell(3).setCellValue(r.subjectName)
                 row.createCell(4).setCellValue(r.status.value)
+                row.createCell(5).setCellValue(r.startTime)
+                row.createCell(6).setCellValue(r.endTime)
+                row.createCell(7).setCellValue(r.rescheduleReason ?: "")
             }
 
             setContentBasedColumnWidths(summarySheet)

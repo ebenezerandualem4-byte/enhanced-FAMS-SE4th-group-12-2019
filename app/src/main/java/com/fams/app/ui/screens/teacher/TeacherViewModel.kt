@@ -41,6 +41,7 @@ data class TeacherUiState(
     val submissions: List<Submission> = emptyList(),
     val quizzes: List<Quiz> = emptyList(),
     val quizSessions: List<QuizSession> = emptyList(),
+    val activePeriod: AcademicPeriod? = null,
     val semesterSchedule: SemesterSchedule? = null,
     val grades: List<Grade> = emptyList(),
     val assessmentSchemes: List<SectionAssessmentScheme> = emptyList(),
@@ -53,7 +54,11 @@ data class TeacherUiState(
     val availableUsers: List<User> = emptyList(),  // users this teacher can chat with
     val activeQrSession: AttendanceSession? = null,
     val qrSessionCheckIns: List<AttendanceRecord> = emptyList(),
+    val selectedAttendanceDate: String = SimpleDateFormat("yyyy-MM-dd", Locale.US).apply {
+        timeZone = TimeZone.getTimeZone("UTC")
+    }.format(Date()),
     val todayClassAttendance: List<AttendanceRecord> = emptyList(),
+    val isOverrideMode: Boolean = false,
     val isLoading: Boolean = false,
     val hasLoaded: Boolean = false,
     val uploadProgress: Float? = null,
@@ -80,7 +85,9 @@ class TeacherViewModel(
     private var qrObserverJob: kotlinx.coroutines.Job? = null
     private var messageObserverJob: kotlinx.coroutines.Job? = null
 
-    private val dayFormat = SimpleDateFormat("EEEE", Locale.getDefault())
+    private val dayFormat = SimpleDateFormat("EEEE", Locale.US).apply {
+        timeZone = TimeZone.getTimeZone("UTC")
+    }
     private fun todayName() = dayFormat.format(Date())
 
     init { loadCurrentUser() }
@@ -114,10 +121,12 @@ class TeacherViewModel(
             } else {
                 null
             }
-            val activePeriodId = activePeriodResult.getOrNull()?.id
+            val activePeriod = activePeriodResult.getOrNull()
+            val activePeriodId = activePeriod?.id
                 ?: legacyPeriodResult?.getOrNull().orEmpty()
             val sectionById = sectionsResult.getOrElse { emptyList() }.associateBy { it.id }
             val periodsById = periodsResult.getOrElse { emptyList() }.associateBy { it.id }
+            val finalActivePeriod = activePeriod ?: periodsById[activePeriodId]
             val scheduledSectionIds = schedule.map { it.sectionId }
                 .filter { it.isNotBlank() }
                 .toSet()
@@ -203,7 +212,9 @@ class TeacherViewModel(
                 todayClasses = today,
                 notifications = notifications,
                 complaints = complaints, chatThreads = chatThreads,
-                quizzes = quizzes, semesterSchedule = semesterSchedule, isLoading = false,
+                quizzes = quizzes,
+                activePeriod = finalActivePeriod,
+                semesterSchedule = semesterSchedule, isLoading = false,
                 hasLoaded = true
             )
         }
@@ -293,19 +304,31 @@ class TeacherViewModel(
         }
     }
 
-    fun loadTodayClassAttendance(sectionId: String, subjectId: String, date: String) {
+    fun loadClassAttendance(sectionId: String, subjectId: String, date: String, entryId: String? = null) {
         viewModelScope.launch {
             _state.value = _state.value.copy(isLoading = true)
-            val existing = repo.getAttendanceForClassDate(sectionId, subjectId, date)
+            val existing = repo.getAttendanceForClassDate(sectionId, subjectId, date, entryId)
                 .getOrElse { emptyList() }
             _state.value = _state.value.copy(todayClassAttendance = existing, isLoading = false)
         }
     }
 
-    fun submitAttendance(records: List<AttendanceRecord>, allowUpdate: Boolean = false) {
+    fun submitAttendance(
+        records: List<AttendanceRecord>,
+        allowUpdate: Boolean = false,
+        rescheduleReason: String? = null,
+        startTime: String? = null,
+        endTime: String? = null
+    ) {
         viewModelScope.launch {
             _state.value = _state.value.copy(isLoading = true)
-            repo.submitAttendance(records, allowUpdate = allowUpdate).fold(
+            repo.submitAttendance(
+                records,
+                allowUpdate = allowUpdate,
+                rescheduleReason = rescheduleReason,
+                startTime = startTime,
+                endTime = endTime
+            ).fold(
                 onSuccess = {
                     _state.value = _state.value.copy(
                         isLoading = false,
@@ -317,7 +340,21 @@ class TeacherViewModel(
         }
     }
 
-    fun startQrSession(entry: ScheduleEntry) {
+    fun setSelectedAttendanceDate(date: String) {
+        _state.value = _state.value.copy(selectedAttendanceDate = date)
+    }
+
+    fun setOverrideMode(enabled: Boolean) {
+        _state.value = _state.value.copy(isOverrideMode = enabled)
+    }
+
+    fun startQrSession(
+        entry: ScheduleEntry,
+        date: String? = null,
+        rescheduleReason: String? = null,
+        customStartTime: String? = null,
+        customEndTime: String? = null
+    ) {
         val user = _state.value.currentUser ?: return
         viewModelScope.launch {
             repo.createAttendanceSession(
@@ -325,7 +362,12 @@ class TeacherViewModel(
                 teacherName = user.fullName,
                 sectionId = entry.sectionId,
                 subjectId = entry.subjectId,
-                subjectName = entry.subjectName
+                subjectName = entry.subjectName,
+                entryId = entry.id,
+                startTime = customStartTime ?: entry.startTime,
+                endTime = customEndTime ?: entry.endTime,
+                date = date,
+                rescheduleReason = rescheduleReason
             ).fold(
                 onSuccess = { session ->
                     qrObserverJob?.cancel()

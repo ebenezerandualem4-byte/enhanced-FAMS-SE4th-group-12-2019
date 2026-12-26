@@ -44,10 +44,34 @@ import java.util.*
 
 @Composable
 fun AttendanceTab(state: TeacherUiState, viewModel: TeacherViewModel, sectionId: String) {
-    val today = SimpleDateFormat("yyyy-MM-dd", Locale.getDefault()).format(Date())
-    val todaySubjects = state.schedule.filter { it.sectionId == sectionId }
+    val sdf = remember {
+        SimpleDateFormat("yyyy-MM-dd", Locale.US).apply {
+            timeZone = TimeZone.getTimeZone("UTC")
+        }
+    }
+    val dayFormat = remember {
+        SimpleDateFormat("EEEE", Locale.US).apply {
+            timeZone = TimeZone.getTimeZone("UTC")
+        }
+    }
+    
+    val selectedDate = state.selectedAttendanceDate
+    val selectedDayName = remember(selectedDate) {
+        try {
+            val date = sdf.parse(selectedDate)
+            dayFormat.format(date ?: Date())
+        } catch (e: Exception) { "" }
+    }
+
+    val todaySubjects = state.schedule.filter { 
+        it.sectionId == sectionId && it.day.equals(selectedDayName, ignoreCase = true) 
+    }
+    
     var selectedEntry by remember { mutableStateOf<ScheduleEntry?>(null) }
     val attendanceMap = remember { mutableStateMapOf<String, AttendanceStatus>() }
+    
+    var showRescheduleDialog by remember { mutableStateOf<ScheduleEntry?>(null) }
+    var rescheduleFlowType by remember { mutableStateOf("QR") } // "QR" or "MANUAL"
 
     LaunchedEffect(selectedEntry, state.todayClassAttendance, state.sectionStudents) {
         if (selectedEntry != null) {
@@ -71,126 +95,93 @@ fun AttendanceTab(state: TeacherUiState, viewModel: TeacherViewModel, sectionId:
                     color = MaterialTheme.colorScheme.onSurface
                 )
                 Text(
-                    "Choose a class to mark students or start a QR session.",
+                    "Select a date and choose a class session.",
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.padding(top = 8.dp)
                 )
             }
+
+            item {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            "Schedule Override",
+                            style = MaterialTheme.typography.titleMedium,
+                            fontWeight = FontWeight.Bold
+                        )
+                        Text(
+                            "Enable to select any date or reschedule classes",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                    Switch(
+                        checked = state.isOverrideMode,
+                        onCheckedChange = { viewModel.setOverrideMode(it) }
+                    )
+                }
+            }
+
+            item {
+                 EnhancedDatePicker(
+                    selectedDate = selectedDate,
+                    academicPeriod = state.activePeriod,
+                    schedule = state.schedule.filter { it.sectionId == sectionId },
+                    isOverrideMode = state.isOverrideMode,
+                    onDateSelected = { viewModel.setSelectedAttendanceDate(it) }
+                )
+            }
+
             if (todaySubjects.isEmpty()) {
-                item {
-                    Surface(
-                        modifier = Modifier.fillMaxWidth(),
-                        shape = RoundedCornerShape(28.dp),
-                        color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.3f),
-                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.3f))
-                    ) {
-                        Column(
-                            modifier = Modifier.padding(32.dp),
-                            horizontalAlignment = Alignment.CenterHorizontally,
-                            verticalArrangement = Arrangement.spacedBy(12.dp)
-                        ) {
-                            Icon(
-                                Icons.Default.EventBusy,
-                                contentDescription = null,
-                                modifier = Modifier.size(48.dp),
-                                tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f)
-                            )
+                if (state.isOverrideMode) {
+                    val allSectionSubjects = state.schedule.filter { it.sectionId == sectionId }
+                        .distinctBy { it.subjectId }
+                    
+                    if (allSectionSubjects.isNotEmpty()) {
+                        item {
                             Text(
-                                "No classes assigned",
-                                style = MaterialTheme.typography.titleLarge,
-                                fontWeight = FontWeight.ExtraBold
-                            )
-                            Text(
-                                "Attendance can be taken when a class is added to your schedule.",
-                                style = MaterialTheme.typography.bodyMedium,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                textAlign = TextAlign.Center
+                                "Reschedule a class for today",
+                                style = MaterialTheme.typography.titleMedium,
+                                fontWeight = FontWeight.Bold,
+                                modifier = Modifier.padding(top = 8.dp)
                             )
                         }
+                        items(allSectionSubjects) { entry ->
+                            OverrideClassCard(
+                                entry = entry,
+                                date = selectedDate,
+                                onReschedule = { type -> 
+                                    rescheduleFlowType = type
+                                    showRescheduleDialog = entry 
+                                }
+                            )
+                        }
+                    } else {
+                        item { EmptyStateCard(selectedDayName, selectedDate) }
                     }
+                } else {
+                    item { EmptyStateCard(selectedDayName, selectedDate) }
                 }
             }
             items(todaySubjects) { entry ->
-                Surface(
-                    modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(24.dp),
-                    color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.3f),
-                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.3f)),
-                    onClick = {
+                AttendanceClassCard(
+                    entry = entry,
+                    date = selectedDate,
+                    state = state,
+                    onManual = { 
                         selectedEntry = entry
-                        viewModel.loadTodayClassAttendance(sectionId, entry.subjectId, today)
+                        viewModel.loadClassAttendance(sectionId, entry.subjectId, selectedDate, entry.id)
+                    },
+                    onQr = { 
+                        rescheduleFlowType = "QR"
+                        showRescheduleDialog = entry
                     }
-                ) {
-                    Column(
-                        modifier = Modifier.padding(20.dp),
-                        verticalArrangement = Arrangement.spacedBy(16.dp)
-                    ) {
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.spacedBy(16.dp),
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Surface(
-                                shape = RoundedCornerShape(16.dp),
-                                color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.7f)
-                            ) {
-                                Icon(
-                                    Icons.Default.MenuBook,
-                                    contentDescription = null,
-                                    tint = MaterialTheme.colorScheme.primary,
-                                    modifier = Modifier.padding(12.dp)
-                                )
-                            }
-                            Column(modifier = Modifier.weight(1f)) {
-                                Text(
-                                    entry.subjectName,
-                                    style = MaterialTheme.typography.titleLarge,
-                                    fontWeight = FontWeight.ExtraBold
-                                )
-                                Text(
-                                    "${entry.day} · ${entry.startTime}–${entry.endTime}",
-                                    style = MaterialTheme.typography.bodyMedium,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                                )
-                            }
-                            Icon(
-                                Icons.Default.ChevronRight,
-                                contentDescription = null,
-                                tint = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                        }
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.spacedBy(12.dp)
-                        ) {
-                            OutlinedButton(
-                                onClick = {
-                                    selectedEntry = entry
-                                    viewModel.loadTodayClassAttendance(sectionId, entry.subjectId, today)
-                                },
-                                modifier = Modifier.weight(1f).height(48.dp),
-                                shape = RoundedCornerShape(14.dp)
-                            ) {
-                                Icon(Icons.Default.HowToReg, null, modifier = Modifier.size(18.dp))
-                                Spacer(Modifier.width(8.dp))
-                                Text("Mark manually")
-                            }
-                            Button(
-                                onClick = { viewModel.startQrSession(entry) },
-                                modifier = Modifier.weight(1f).height(48.dp),
-                                shape = RoundedCornerShape(14.dp),
-                                colors = ButtonDefaults.buttonColors(
-                                    containerColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.9f)
-                                )
-                            ) {
-                                Icon(Icons.Default.QrCode2, null, modifier = Modifier.size(18.dp))
-                                Spacer(Modifier.width(8.dp))
-                                Text("Start QR")
-                            }
-                        }
-                    }
-                }
+                )
             }
         }
     } else {
@@ -215,9 +206,14 @@ fun AttendanceTab(state: TeacherUiState, viewModel: TeacherViewModel, sectionId:
                         style = MaterialTheme.typography.titleLarge,
                         fontWeight = FontWeight.ExtraBold
                     )
+                    Text(
+                        "$selectedDayName, $selectedDate · ${entry.startTime}–${entry.endTime}",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
                     if (hasExistingToday) {
                         Text(
-                            "Existing attendance loaded · edit mode",
+                            "Existing records loaded · Edit mode",
                             style = MaterialTheme.typography.labelMedium,
                             color = MaterialTheme.colorScheme.primary,
                             fontWeight = FontWeight.Bold
@@ -254,7 +250,8 @@ fun AttendanceTab(state: TeacherUiState, viewModel: TeacherViewModel, sectionId:
                 items(state.sectionStudents) { student ->
                     val status = attendanceMap[student.uid] ?: AttendanceStatus.PRESENT
                     val existingRec = existingByStudent[student.uid]
-                    val viaQr = existingRec != null && !existingRec.sessionId.endsWith(today)
+                    // A QR check-in might have a different sessionId pattern than manual
+                    val isFromQr = existingRec?.sessionId?.startsWith("QR_") == true
                     val statusPresentation = attendanceStatusPresentation(status)
                     Surface(
                         modifier = Modifier.fillMaxWidth(),
@@ -290,9 +287,9 @@ fun AttendanceTab(state: TeacherUiState, viewModel: TeacherViewModel, sectionId:
                                         fontWeight = FontWeight.ExtraBold
                                     )
                                     Text(
-                                        if (viaQr) "Checked in via QR" else "Tap a status to change",
+                                        if (isFromQr) "Checked in via QR" else "Tap a status to change",
                                         style = MaterialTheme.typography.bodySmall,
-                                        color = if (viaQr) MaterialTheme.colorScheme.primary
+                                        color = if (isFromQr) MaterialTheme.colorScheme.primary
                                         else MaterialTheme.colorScheme.onSurfaceVariant
                                     )
                                 }
@@ -348,6 +345,7 @@ fun AttendanceTab(state: TeacherUiState, viewModel: TeacherViewModel, sectionId:
             Button(
                 onClick = {
                     val records = state.sectionStudents.map { student ->
+                        val existing = existingByStudent[student.uid]
                         AttendanceRecord(
                             studentId = student.uid,
                             studentName = student.fullName,
@@ -355,14 +353,20 @@ fun AttendanceTab(state: TeacherUiState, viewModel: TeacherViewModel, sectionId:
                             sectionId = sectionId,
                             subjectId = entry.subjectId,
                             subjectName = entry.subjectName,
-                            date = today,
+                            date = selectedDate,
                             status = attendanceMap[student.uid] ?: AttendanceStatus.PRESENT,
-                            sessionId = existingByStudent[student.uid]?.sessionId
-                                ?.ifBlank { "${entry.subjectId}_$today" }
-                                ?: "${entry.subjectId}_$today"
+                            sessionId = existing?.sessionId?.ifBlank { "${entry.id}_$selectedDate" }
+                                ?: "${entry.id}_$selectedDate",
+                            entryId = entry.id
                         )
                     }
-                    viewModel.submitAttendance(records, allowUpdate = hasExistingToday)
+                    viewModel.submitAttendance(
+                        records = records,
+                        allowUpdate = hasExistingToday,
+                        rescheduleReason = if (state.isOverrideMode) "Manual marking in override mode" else null,
+                        startTime = entry.startTime,
+                        endTime = entry.endTime
+                    )
                     selectedEntry = null
                 },
                 modifier = Modifier
@@ -387,6 +391,30 @@ fun AttendanceTab(state: TeacherUiState, viewModel: TeacherViewModel, sectionId:
                 )
             }
         }
+    }
+
+    showRescheduleDialog?.let { entry ->
+        RescheduleSessionDialog(
+            entry = entry,
+            date = selectedDate,
+            isOverride = state.isOverrideMode,
+            onDismiss = { showRescheduleDialog = null },
+            onConfirm = { reason: String, start: String, end: String ->
+                if (rescheduleFlowType == "QR") {
+                    viewModel.startQrSession(
+                        entry = entry,
+                        date = selectedDate,
+                        rescheduleReason = if (reason.isBlank()) null else reason,
+                        customStartTime = start,
+                        customEndTime = end
+                    )
+                } else {
+                    selectedEntry = entry.copy(startTime = start, endTime = end)
+                    viewModel.loadClassAttendance(sectionId, entry.subjectId, selectedDate, entry.id)
+                }
+                showRescheduleDialog = null
+            }
+        )
     }
 
     state.activeQrSession?.let { session ->
@@ -540,6 +568,195 @@ private fun AttendanceCountSummary(label: String, count: Int, color: Color) {
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             fontWeight = FontWeight.Bold
         )
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun EnhancedDatePicker(
+    selectedDate: String,
+    academicPeriod: AcademicPeriod?,
+    schedule: List<ScheduleEntry>,
+    isOverrideMode: Boolean = false,
+    onDateSelected: (String) -> Unit
+) {
+    val sdfUtc = remember {
+        SimpleDateFormat("yyyy-MM-dd", Locale.US).apply {
+            timeZone = TimeZone.getTimeZone("UTC")
+        }
+    }
+    var showPicker by remember { mutableStateOf(false) }
+
+    val minDateMillis = remember(academicPeriod) {
+        try {
+            sdfUtc.parse(academicPeriod?.startDate ?: "")?.time
+        } catch (e: Exception) { null }
+    }
+    val maxDateMillis = remember(academicPeriod) {
+        try {
+            sdfUtc.parse(academicPeriod?.endDate ?: "")?.time
+        } catch (e: Exception) { null }
+    }
+
+    val datePickerState = rememberDatePickerState(
+        initialSelectedDateMillis = remember(selectedDate) {
+            try {
+                sdfUtc.parse(selectedDate)?.time
+            } catch (e: Exception) {
+                val cal = Calendar.getInstance(TimeZone.getTimeZone("UTC"))
+                cal.set(Calendar.HOUR_OF_DAY, 0)
+                cal.set(Calendar.MINUTE, 0)
+                cal.set(Calendar.SECOND, 0)
+                cal.set(Calendar.MILLISECOND, 0)
+                cal.timeInMillis
+            }
+        },
+        selectableDates = object : SelectableDates {
+            override fun isSelectableDate(utcTimeMillis: Long): Boolean {
+                val withinBounds = (minDateMillis == null || utcTimeMillis >= minDateMillis) &&
+                        (maxDateMillis == null || utcTimeMillis <= maxDateMillis)
+                if (!withinBounds) return false
+                if (isOverrideMode) return true
+
+                val dayNameFormat = SimpleDateFormat("EEEE", Locale.US).apply {
+                    timeZone = TimeZone.getTimeZone("UTC")
+                }
+                val dayOfWeek = dayNameFormat.format(Date(utcTimeMillis))
+                return schedule.any { it.day.equals(dayOfWeek, ignoreCase = true) }
+            }
+        }
+    )
+
+    Surface(
+        onClick = { showPicker = true },
+        shape = RoundedCornerShape(20.dp),
+        color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.3f),
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.2f)),
+        modifier = Modifier.fillMaxWidth()
+    ) {
+        Row(
+            modifier = Modifier.padding(16.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(16.dp)
+        ) {
+            Surface(
+                shape = RoundedCornerShape(12.dp),
+                color = MaterialTheme.colorScheme.primary
+            ) {
+                Icon(
+                    Icons.Default.CalendarMonth,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.onPrimary,
+                    modifier = Modifier.padding(10.dp)
+                )
+            }
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    "Selected Date",
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                Text(
+                    try {
+                        val date = sdfUtc.parse(selectedDate)
+                        SimpleDateFormat("EEEE, MMM d, yyyy", Locale.getDefault()).apply {
+                            timeZone = TimeZone.getTimeZone("UTC")
+                        }.format(date ?: Date())
+                    } catch (e: Exception) { selectedDate },
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.Bold
+                )
+            }
+            Icon(
+                Icons.Default.EditCalendar,
+                contentDescription = "Change Date",
+                tint = MaterialTheme.colorScheme.primary
+            )
+        }
+    }
+
+    if (showPicker) {
+        DatePickerDialog(
+            onDismissRequest = { showPicker = false },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        datePickerState.selectedDateMillis?.let {
+                            onDateSelected(sdfUtc.format(Date(it)))
+                        }
+                        showPicker = false
+                    }
+                ) { Text("OK") }
+            },
+            dismissButton = {
+                TextButton(onClick = { showPicker = false }) { Text("Cancel") }
+            }
+        ) {
+            DatePicker(state = datePickerState)
+        }
+    }
+}
+
+
+@Composable
+fun HorizontalDatePicker(
+    selectedDate: String,
+    onDateSelected: (String) -> Unit
+) {
+    val sdf = remember { SimpleDateFormat("yyyy-MM-dd", Locale.getDefault()) }
+    val dayFormat = remember { SimpleDateFormat("EEE", Locale.getDefault()) }
+    val dayNumberFormat = remember { SimpleDateFormat("d", Locale.getDefault()) }
+
+    val dates = remember {
+        val list = mutableListOf<Date>()
+        val cal = Calendar.getInstance()
+        // Show 7 days before and 7 days after today
+        cal.add(Calendar.DAY_OF_YEAR, -7)
+        repeat(15) {
+            list.add(cal.time)
+            cal.add(Calendar.DAY_OF_YEAR, 1)
+        }
+        list
+    }
+
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .horizontalScroll(rememberScrollState())
+            .padding(vertical = 8.dp),
+        horizontalArrangement = Arrangement.spacedBy(12.dp)
+    ) {
+        dates.forEach { date ->
+            val dateString = sdf.format(date)
+            val isSelected = dateString == selectedDate
+            
+            Surface(
+                onClick = { onDateSelected(dateString) },
+                shape = RoundedCornerShape(16.dp),
+                color = if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.3f),
+                border = if (isSelected) null else BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.3f)),
+                modifier = Modifier.width(64.dp)
+            ) {
+                Column(
+                    modifier = Modifier.padding(vertical = 12.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(4.dp)
+                ) {
+                    Text(
+                        text = dayFormat.format(date).uppercase(),
+                        style = MaterialTheme.typography.labelMedium,
+                        color = if (isSelected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant,
+                        fontWeight = FontWeight.Bold
+                    )
+                    Text(
+                        text = dayNumberFormat.format(date),
+                        style = MaterialTheme.typography.titleLarge,
+                        color = if (isSelected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface,
+                        fontWeight = FontWeight.ExtraBold
+                    )
+                }
+            }
+        }
     }
 }
 
@@ -872,8 +1089,248 @@ fun AddMaterialDialog(
                 Text("Add Material")
             }
         },
+    )
+}
+
+@Composable
+fun AttendanceClassCard(
+    entry: ScheduleEntry,
+    date: String,
+    state: TeacherUiState,
+    onManual: () -> Unit,
+    onQr: () -> Unit
+) {
+    Surface(
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(24.dp),
+        color = MaterialTheme.colorScheme.surface,
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.3f)),
+        tonalElevation = 2.dp
+    ) {
+        Column(modifier = Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        entry.subjectName,
+                        style = MaterialTheme.typography.titleLarge,
+                        fontWeight = FontWeight.ExtraBold
+                    )
+                    Text(
+                        "${entry.startTime} – ${entry.endTime} • ${entry.roomName}",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+                Surface(
+                    shape = RoundedCornerShape(12.dp),
+                    color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.7f)
+                ) {
+                    Text(
+                        "Scheduled",
+                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
+                        style = MaterialTheme.typography.labelMedium,
+                        fontWeight = FontWeight.Bold,
+                        color = MaterialTheme.colorScheme.primary
+                    )
+                }
+            }
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                Button(
+                    onClick = onManual,
+                    modifier = Modifier.weight(1f).height(48.dp),
+                    shape = RoundedCornerShape(12.dp),
+                    enabled = !state.isLoading
+                ) {
+                    Icon(Icons.Default.Edit, contentDescription = null, modifier = Modifier.size(18.dp))
+                    Spacer(Modifier.width(8.dp))
+                    Text("Manual")
+                }
+                OutlinedButton(
+                    onClick = onQr,
+                    modifier = Modifier.weight(1f).height(48.dp),
+                    shape = RoundedCornerShape(12.dp),
+                    enabled = !state.isLoading
+                ) {
+                    Icon(Icons.Default.QrCode, contentDescription = null, modifier = Modifier.size(18.dp))
+                    Spacer(Modifier.width(8.dp))
+                    Text("QR Code")
+                }
+            }
+        }
+    }
+}
+
+@Composable
+fun OverrideClassCard(
+    entry: ScheduleEntry,
+    date: String,
+    onReschedule: (String) -> Unit
+) {
+    Surface(
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(24.dp),
+        color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.3f),
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.2f))
+    ) {
+        Column(modifier = Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+                Surface(
+                    shape = RoundedCornerShape(12.dp),
+                    color = MaterialTheme.colorScheme.primary.copy(alpha = 0.1f)
+                ) {
+                    Icon(
+                        Icons.Default.EventRepeat,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier.padding(10.dp)
+                    )
+                }
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        entry.subjectName,
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.ExtraBold
+                    )
+                    Text(
+                        "Normal schedule: ${entry.day}, ${entry.startTime}",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+            }
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Button(
+                    onClick = { onReschedule("MANUAL") },
+                    shape = RoundedCornerShape(12.dp),
+                    modifier = Modifier.weight(1f)
+                ) { Text("Reschedule Manual") }
+                OutlinedButton(
+                    onClick = { onReschedule("QR") },
+                    shape = RoundedCornerShape(12.dp),
+                    modifier = Modifier.weight(1f)
+                ) { Text("Reschedule QR") }
+            }
+        }
+    }
+}
+
+@Composable
+fun EmptyStateCard(dayName: String, date: String) {
+    Surface(
+        modifier = Modifier.fillMaxWidth().padding(vertical = 16.dp),
+        shape = RoundedCornerShape(28.dp),
+        color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.3f),
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.3f))
+    ) {
+        Column(
+            modifier = Modifier.padding(32.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(16.dp)
+        ) {
+            Icon(
+                Icons.Default.EventBusy,
+                contentDescription = null,
+                modifier = Modifier.size(48.dp),
+                tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f)
+            )
+            Text(
+                "No classes scheduled",
+                style = MaterialTheme.typography.titleLarge,
+                fontWeight = FontWeight.ExtraBold,
+                textAlign = TextAlign.Center
+            )
+            Text(
+                "There are no classes scheduled for $dayName, $date.",
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                textAlign = TextAlign.Center
+            )
+        }
+    }
+}
+
+@Composable
+fun RescheduleSessionDialog(
+    entry: ScheduleEntry,
+    date: String,
+    isOverride: Boolean,
+    onDismiss: () -> Unit,
+    onConfirm: (reason: String, start: String, end: String) -> Unit
+) {
+    var reason by remember { mutableStateOf("") }
+    var startTime by remember { mutableStateOf(entry.startTime) }
+    var endTime by remember { mutableStateOf(entry.endTime) }
+    
+    val isRequiredFieldsFilled = if (isOverride) reason.isNotBlank() else true
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = {
+            Text(
+                if (isOverride) "Reschedule Session" else "Start Session",
+                fontWeight = FontWeight.ExtraBold
+            )
+        },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
+                Text(
+                    "Session: ${entry.subjectName}\nDate: $date",
+                    style = MaterialTheme.typography.bodyMedium
+                )
+                
+                if (isOverride) {
+                    OutlinedTextField(
+                        value = reason,
+                        onValueChange = { reason = it },
+                        label = { Text("Reason for Rescheduling (Mandatory)") },
+                        modifier = Modifier.fillMaxWidth(),
+                        minLines = 2
+                    )
+                }
+
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    OutlinedTextField(
+                        value = startTime,
+                        onValueChange = { startTime = it },
+                        label = { Text("Start Time") },
+                        modifier = Modifier.weight(1f),
+                        placeholder = { Text("HH:mm") }
+                    )
+                    OutlinedTextField(
+                        value = endTime,
+                        onValueChange = { endTime = it },
+                        label = { Text("End Time") },
+                        modifier = Modifier.weight(1f),
+                        placeholder = { Text("HH:mm") }
+                    )
+                }
+                
+                if (isOverride) {
+                    Text(
+                        "Note: Rescheduled sessions are flagged in reports.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.error
+                    )
+                }
+            }
+        },
+        confirmButton = {
+            Button(
+                onClick = { onConfirm(reason, startTime, endTime) },
+                enabled = isRequiredFieldsFilled
+            ) {
+                Text("Confirm")
+            }
+        },
         dismissButton = {
-            TextButton(onClick = onDismiss, enabled = !isLoading) { Text("Cancel") }
+            TextButton(onClick = onDismiss) { Text("Cancel") }
         }
     )
 }
@@ -1162,11 +1619,9 @@ fun GradeDialog(isLoading: Boolean, onDismiss: () -> Unit, onConfirm: (Double, S
                 Text("Save Grade")
             }
         },
-        dismissButton = {
-            TextButton(onClick = onDismiss, enabled = !isLoading) { Text("Cancel") }
-        }
     )
 }
+
 
 @Composable
 fun CreateAssignmentDialog(subjects: List<Pair<String,String>>, isLoading: Boolean, onDismiss: () -> Unit,
@@ -1983,11 +2438,9 @@ private fun SectionAssessmentDesignDialog(
                 Text("Save Changes")
             }
         },
-        dismissButton = {
-            TextButton(onClick = onDismiss, enabled = !isLoading) { Text("Cancel") }
-        }
     )
 }
+
 
 @Composable
 private fun StudentMarksDialog(
@@ -2099,8 +2552,5 @@ private fun StudentMarksDialog(
                 Text("Save Marks")
             }
         },
-        dismissButton = {
-            TextButton(onClick = onDismiss, enabled = !isLoading) { Text("Cancel") }
-        }
     )
 }

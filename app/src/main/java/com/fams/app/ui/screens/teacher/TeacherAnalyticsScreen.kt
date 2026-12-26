@@ -314,6 +314,62 @@ fun TeacherAnalyticsScreen(
                     }
                 }
 
+                item {
+                    Text(
+                        "Attendance justifications",
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.Bold
+                    )
+                }
+
+                val rescheduled = state.attendanceRecords.filter { !it.rescheduleReason.isNullOrBlank() }
+                if (rescheduled.isEmpty()) {
+                    item {
+                        AnalyticsEmptyState("No rescheduling justifications found.")
+                    }
+                } else {
+                    items(rescheduled) { record ->
+                        ElevatedCard(
+                            modifier = Modifier.fillMaxWidth(),
+                            shape = RoundedCornerShape(12.dp)
+                        ) {
+                            Column(Modifier.padding(16.dp)) {
+                                Row(
+                                    Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.SpaceBetween
+                                ) {
+                                    Text(
+                                        record.studentName,
+                                        style = MaterialTheme.typography.titleSmall,
+                                        fontWeight = FontWeight.Bold
+                                    )
+                                    Text(
+                                        record.date,
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                                    )
+                                }
+                                Text(
+                                    "${record.subjectName} (${record.startTime} - ${record.endTime})",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.primary
+                                )
+                                Spacer(Modifier.height(8.dp))
+                                Surface(
+                                    color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f),
+                                    shape = RoundedCornerShape(8.dp)
+                                ) {
+                                    Text(
+                                        record.rescheduleReason ?: "",
+                                        modifier = Modifier.padding(8.dp),
+                                        style = MaterialTheme.typography.bodyMedium
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
+
                 item { Spacer(Modifier.height(8.dp)) }
             }
         }
